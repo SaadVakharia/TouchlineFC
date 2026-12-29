@@ -1,39 +1,15 @@
 class_name SquadTacticsView
 extends Control
 
-## Milestone 3A: Interactive 7v7 Squad Builder on a mowed 16-bit pixel turf pitch
-## paired with paginated Reserves (8/page), drag-and-drop custom formations,
-## and the deep anti-meta OSM Tactical Clipboard.
+## Interactive 7v7 Squad Builder backed by res://scenes/views/SquadTacticsView.tscn.
+## Preserves drag-and-drop custom formations, bench-to-pitch swaps, paginated Reserves,
+## eFootball bust cards, and live OSM Tactical Clipboard.
 
 signal open_club_designer_requested
 
 const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
 const RESERVES_PAGE_SIZE: int = 8
 const SQUAD_CARD_SIZE: Vector2 = Vector2(118.0, 98.0)
-
-
-class TacticalPitchBackdrop extends Control:
-	func _draw() -> void:
-		var sz: Vector2 = size
-		if sz.x < 64.0 or sz.y < 64.0:
-			return
-		var turf_a: Color = Color.html("#1F5A36")
-		var turf_b: Color = Color.html("#24663E")
-		var stripes: int = 10
-		var sh: float = sz.y / float(stripes)
-		for i in range(stripes):
-			draw_rect(Rect2(0.0, float(i) * sh, sz.x, sh + 1.0), turf_a if i % 2 == 0 else turf_b)
-		var chalk := Color(0.94, 0.96, 0.94, 0.34)
-		var pad: float = 10.0
-		draw_rect(Rect2(pad, pad, sz.x - pad * 2.0, sz.y - pad * 2.0), chalk, false, 2.0)
-		draw_line(Vector2(pad, sz.y * 0.5), Vector2(sz.x - pad, sz.y * 0.5), chalk, 2.0)
-		draw_arc(sz * 0.5, minf(sz.x, sz.y) * 0.14, 0.0, TAU, 36, chalk, 2.0)
-		draw_circle(sz * 0.5, 3.0, chalk)
-		var box_w: float = sz.x * 0.44
-		var box_h: float = sz.y * 0.16
-		var box_x: float = (sz.x - box_w) * 0.5
-		draw_rect(Rect2(box_x, pad, box_w, box_h), chalk, false, 2.0)
-		draw_rect(Rect2(box_x, sz.y - pad - box_h, box_w, box_h), chalk, false, 2.0)
 
 
 class BenchPlayerCard extends PanelContainer:
@@ -109,119 +85,66 @@ class PitchSlotChip extends PanelContainer:
 			SquadManager.assign_player_to_slot(slot_index, pid)
 
 
-class InfoPopoverBadge extends CenterContainer:
-	var title_text: String = ""
-	var body_bbcode: String = ""
-
-	func _make_custom_tooltip(_for_text: String) -> Object:
-		var vbox := VBoxContainer.new()
-		vbox.custom_minimum_size = Vector2(272, 0)
-		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_theme_constant_override("separation", 6)
-		if not title_text.is_empty():
-			var t_lbl := Label.new()
-			t_lbl.text = title_text
-			t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			t_lbl.add_theme_font_size_override("font_size", 17)
-			t_lbl.add_theme_color_override("font_color", UiTheme.ACCENT)
-			vbox.add_child(t_lbl)
-			vbox.add_child(UiTheme.make_chalk_rule())
-		var body := RichTextLabel.new()
-		body.bbcode_enabled = true
-		body.fit_content = true
-		body.scroll_active = false
-		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.custom_minimum_size = Vector2(272, 0)
-		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		body.add_theme_font_size_override("normal_font_size", 15)
-		body.add_theme_color_override("default_color", UiTheme.TEXT_SECONDARY)
-		body.add_theme_constant_override("line_separation", 4)
-		body.text = body_bbcode
-		vbox.add_child(body)
-		return vbox
-
-
-class BenchTabButton extends Button:
-	var target_reserves: bool = false
-	var _drop_hovering: bool = false
-
-	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-		var valid: bool = typeof(data) == TYPE_STRING and not str(data).is_empty()
-		if valid and not _drop_hovering:
-			_drop_hovering = true
-			modulate = Color(0.75, 1.15, 0.92, 1.0)
-		return valid
-
-	func _process(_delta: float) -> void:
-		if _drop_hovering and (not get_viewport().gui_is_dragging() or not get_global_rect().has_point(get_global_mouse_position())):
-			_drop_hovering = false
-			modulate = Color.WHITE
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_DRAG_END and _drop_hovering:
-			_drop_hovering = false
-			modulate = Color.WHITE
-
-	func _drop_data(_at_position: Vector2, data: Variant) -> void:
-		_drop_hovering = false
-		modulate = Color.WHITE
-		var pid: String = str(data)
-		if pid.is_empty():
-			return
-		var is_sub: bool = SquadManager.sub_player_ids.has(pid)
-		if target_reserves and is_sub:
-			SquadManager.toggle_sub_reserve(pid)
-		elif not target_reserves and not is_sub:
-			SquadManager.toggle_sub_reserve(pid)
-
-
 var _renderer_scene: PackedScene
-var _formation_select: OptionButton
-var _team_summary_label: Label
-var _split: BoxContainer
-var _pitch_canvas: Control
-var _bench_list: GridContainer
-var _subs_tab_btn: BenchTabButton
-var _reserves_tab_btn: BenchTabButton
+
+@onready var _formation_select: OptionButton = %FormationSelect
+@onready var _auto_pick_btn: Button = %AutoPickButton
+@onready var _kit_badge_btn: Button = %KitBadgeButton
+@onready var _reset_shape_btn: Button = %ResetShapeButton
+@onready var _team_summary_label: Label = %TeamSummaryLabel
+@onready var _split: BoxContainer = %Split
+@onready var _pitch_backdrop: TacticalPitchBackdrop = %TacticalPitchBackdrop
+@onready var _pitch_canvas: Control = %PitchCanvas
+@onready var _bench_list: GridContainer = %BenchList
+@onready var _subs_tab_btn: BenchTabButton = %SubsTabButton
+@onready var _reserves_tab_btn: BenchTabButton = %ReservesTabButton
+@onready var _bench_scroll: ScrollContainer = %BenchScroll
+@onready var _reserves_pager: HBoxContainer = %ReservesPager
+@onready var _res_prev_btn: Button = %ResPrevButton
+@onready var _res_next_btn: Button = %ResNextButton
+@onready var _res_page_lbl: Label = %ResPageLabel
+@onready var _player_modal: PlayerDetailModal = %PlayerDetailModal
+
+@onready var _style_select: OptionButton = %StyleSelect
+@onready var _att_line_select: OptionButton = %AttLineSelect
+@onready var _mid_line_select: OptionButton = %MidLineSelect
+@onready var _def_line_select: OptionButton = %DefLineSelect
+@onready var _marking_select: OptionButton = %MarkingSelect
+@onready var _tackling_select: OptionButton = %TacklingSelect
+
+@onready var _pressing_slider: HSlider = %PressingSlider
+@onready var _pressing_val: Label = %PressingVal
+@onready var _press_minus: Button = %PressMinus
+@onready var _press_plus: Button = %PressPlus
+
+@onready var _mentality_slider: HSlider = %MentalitySlider
+@onready var _mentality_val: Label = %MentalityVal
+@onready var _ment_minus: Button = %MentMinus
+@onready var _ment_plus: Button = %MentPlus
+
+@onready var _tempo_slider: HSlider = %TempoSlider
+@onready var _tempo_val: Label = %TempoVal
+@onready var _tempo_minus: Button = %TempoMinus
+@onready var _tempo_plus: Button = %TempoPlus
+
+@onready var _trade_off_box: RichTextLabel = %TradeOffBox
+
 var _showing_reserves: bool = false
 var _reserves_page: int = 0
 var _reserves_total_pages: int = 1
-var _bench_scroll: ScrollContainer
-var _reserves_pager: HBoxContainer
-var _res_prev_btn: Button
-var _res_next_btn: Button
-var _res_page_lbl: Label
-var _player_modal: PlayerDetailModal
-
-var _style_select: OptionButton
-var _att_line_select: OptionButton
-var _mid_line_select: OptionButton
-var _def_line_select: OptionButton
-var _marking_select: OptionButton
-var _tackling_select: OptionButton
-
-var _pressing_slider: HSlider
-var _pressing_val: Label
-var _mentality_slider: HSlider
-var _mentality_val: Label
-var _tempo_slider: HSlider
-var _tempo_val: Label
-var _trade_off_box: RichTextLabel
-
 var _selected_slot_index: int = -1
 var _dragging_slot_index: int = -1
 var _dragging_chip: Control = null
 var _drag_pointer_start: Vector2 = Vector2.ZERO
 var _drag_chip_start: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
-var _reset_shape_btn: Button
 var _suppress_callbacks: bool = false
 var _dirty: bool = true
 
 
 func _ready() -> void:
 	_renderer_scene = ResourceLoader.load(RENDERER_SCENE_PATH) as PackedScene
-	_build_layout()
+	_wire_controls()
 	SquadManager.changed.connect(_on_squad_changed)
 	CollectionManager.changed_detailed.connect(_on_collection_changed)
 	_dirty = true
@@ -232,6 +155,50 @@ func _exit_tree() -> void:
 		SquadManager.changed.disconnect(_on_squad_changed)
 	if CollectionManager.changed_detailed.is_connected(_on_collection_changed):
 		CollectionManager.changed_detailed.disconnect(_on_collection_changed)
+
+
+func _wire_controls() -> void:
+	_formation_select.item_selected.connect(_on_formation_selected)
+	_auto_pick_btn.pressed.connect(func() -> void: SquadManager.auto_pick_best_lineup())
+	_kit_badge_btn.pressed.connect(func() -> void: open_club_designer_requested.emit())
+	_reset_shape_btn.pressed.connect(func() -> void: SquadManager.reset_custom_formation())
+
+	resized.connect(func() -> void:
+		if _split != null:
+			_split.vertical = size.x < 980.0
+	)
+	_pitch_canvas.resized.connect(func() -> void:
+		_pitch_backdrop.queue_redraw()
+		_refresh_pitch_nodes()
+	)
+
+	_subs_tab_btn.pressed.connect(func() -> void: _showing_reserves = false; _refresh_bench())
+	_reserves_tab_btn.pressed.connect(func() -> void: _showing_reserves = true; _refresh_bench())
+	_res_prev_btn.pressed.connect(func() -> void:
+		if _reserves_page > 0:
+			_reserves_page -= 1
+			_refresh_bench()
+			_bench_scroll.scroll_vertical = 0
+	)
+	_res_next_btn.pressed.connect(func() -> void:
+		if _reserves_page < _reserves_total_pages - 1:
+			_reserves_page += 1
+			_refresh_bench()
+			_bench_scroll.scroll_vertical = 0
+	)
+
+	for opt in [_style_select, _att_line_select, _mid_line_select, _def_line_select, _marking_select, _tackling_select]:
+		opt.item_selected.connect(func(_i: int) -> void: _push_tactics_from_ui())
+
+	for sl in [_pressing_slider, _mentality_slider, _tempo_slider]:
+		sl.value_changed.connect(func(_v: float) -> void: _push_tactics_from_ui())
+
+	_press_minus.pressed.connect(func() -> void: _pressing_slider.value = maxf(0.0, _pressing_slider.value - 10.0))
+	_press_plus.pressed.connect(func() -> void: _pressing_slider.value = minf(100.0, _pressing_slider.value + 10.0))
+	_ment_minus.pressed.connect(func() -> void: _mentality_slider.value = maxf(0.0, _mentality_slider.value - 10.0))
+	_ment_plus.pressed.connect(func() -> void: _mentality_slider.value = minf(100.0, _mentality_slider.value + 10.0))
+	_tempo_minus.pressed.connect(func() -> void: _tempo_slider.value = maxf(0.0, _tempo_slider.value - 10.0))
+	_tempo_plus.pressed.connect(func() -> void: _tempo_slider.value = minf(100.0, _tempo_slider.value + 10.0))
 
 
 func _on_squad_changed() -> void:
@@ -252,394 +219,6 @@ func _on_collection_changed(kind: int) -> void:
 func ensure_fresh() -> void:
 	if _dirty:
 		refresh_all()
-
-
-func _build_layout() -> void:
-	var root_vbox := VBoxContainer.new()
-	root_vbox.anchor_right = 1.0
-	root_vbox.anchor_bottom = 1.0
-	root_vbox.add_theme_constant_override("separation", 12)
-	add_child(root_vbox)
-
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 8)
-	root_vbox.add_child(top_bar)
-
-	var title := Label.new()
-	title.text = "Squad & tactics"
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(title, 32)
-	title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	top_bar.add_child(title)
-
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(12, 0)
-	top_bar.add_child(sp)
-
-	_formation_select = OptionButton.new()
-	_formation_select.custom_minimum_size = Vector2(216, 40)
-	UiTheme.style_dropdown(_formation_select)
-	_formation_select.item_selected.connect(_on_formation_selected)
-	top_bar.add_child(_formation_select)
-
-	var auto_btn := Button.new()
-	auto_btn.text = "Auto-pick best"
-	UiTheme.style_secondary_button(auto_btn, 40)
-	auto_btn.pressed.connect(func() -> void: SquadManager.auto_pick_best_lineup())
-	top_bar.add_child(auto_btn)
-
-	var kit_btn := Button.new()
-	kit_btn.text = "Kit & badge"
-	kit_btn.icon = ResourceLoader.load("res://assets/icons/icon_squad.png") as Texture2D
-	UiTheme.style_secondary_button(kit_btn, 40)
-	kit_btn.pressed.connect(func() -> void: open_club_designer_requested.emit())
-	top_bar.add_child(kit_btn)
-
-	_reset_shape_btn = Button.new()
-	_reset_shape_btn.text = "Reset shape"
-	_reset_shape_btn.visible = false
-	UiTheme.style_secondary_button(_reset_shape_btn, 40)
-	_reset_shape_btn.pressed.connect(func() -> void: SquadManager.reset_custom_formation())
-	top_bar.add_child(_reset_shape_btn)
-
-	_team_summary_label = Label.new()
-	_team_summary_label.text = "Team OVR 0 · 0/7 fit"
-	_team_summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_team_summary_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_team_summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_team_summary_label.add_theme_font_size_override("font_size", 18)
-	_team_summary_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	top_bar.add_child(_team_summary_label)
-
-	_split = BoxContainer.new()
-	_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_split.add_theme_constant_override("separation", 14)
-	root_vbox.add_child(_split)
-	resized.connect(func() -> void:
-		if _split != null:
-			_split.vertical = size.x < 980.0
-	)
-
-	# LEFT: SUBS & RESERVES
-	var subs_panel := PanelContainer.new()
-	subs_panel.custom_minimum_size = Vector2(264, 0)
-	subs_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	subs_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	subs_panel.size_flags_stretch_ratio = 0.85
-	subs_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 16, 12, 14))
-	_split.add_child(subs_panel)
-
-	var subs_vbox := VBoxContainer.new()
-	subs_vbox.add_theme_constant_override("separation", 8)
-	subs_panel.add_child(subs_vbox)
-
-	var subs_head := HBoxContainer.new()
-	subs_head.add_theme_constant_override("separation", 6)
-	subs_vbox.add_child(subs_head)
-
-	_subs_tab_btn = BenchTabButton.new()
-	_subs_tab_btn.target_reserves = false
-	_subs_tab_btn.text = "Subs"
-	_subs_tab_btn.icon = ResourceLoader.load("res://assets/icons/icon_subs.png") as Texture2D
-	_subs_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_subs_tab_btn.pressed.connect(func() -> void: _showing_reserves = false; _refresh_bench())
-	subs_head.add_child(_subs_tab_btn)
-
-	_reserves_tab_btn = BenchTabButton.new()
-	_reserves_tab_btn.target_reserves = true
-	_reserves_tab_btn.text = "Reserves"
-	_reserves_tab_btn.icon = ResourceLoader.load("res://assets/icons/icon_reserves.png") as Texture2D
-	_reserves_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reserves_tab_btn.pressed.connect(func() -> void: _showing_reserves = true; _refresh_bench())
-	subs_head.add_child(_reserves_tab_btn)
-
-	subs_head.add_child(_make_info_icon(
-		"Squad & bench controls",
-		"[color=#EEF1EF]Drag to pitch:[/color] Drop any Sub or Reserve onto a pitch slot to start them.\n" +
-		"[color=#EEF1EF]Manage subs:[/color] Drag a player onto the [color=#4CC38A]Subs[/color] or [color=#4CC38A]Reserves[/color] tab to swap lists.\n" +
-		"[color=#EEF1EF]Inspect player:[/color] Click any card to view full stats & live league record."
-	))
-
-	_bench_scroll = ScrollContainer.new()
-	_bench_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bench_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_bench_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	subs_vbox.add_child(_bench_scroll)
-
-	var subs_margin := MarginContainer.new()
-	subs_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	subs_margin.add_theme_constant_override("margin_right", 8)
-	_bench_scroll.add_child(subs_margin)
-
-	_bench_list = GridContainer.new()
-	_bench_list.columns = 2
-	_bench_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bench_list.add_theme_constant_override("h_separation", 8)
-	_bench_list.add_theme_constant_override("v_separation", 8)
-	subs_margin.add_child(_bench_list)
-
-	_reserves_pager = HBoxContainer.new()
-	_reserves_pager.visible = false
-	_reserves_pager.alignment = BoxContainer.ALIGNMENT_CENTER
-	_reserves_pager.add_theme_constant_override("separation", 8)
-	subs_vbox.add_child(_reserves_pager)
-
-	_res_prev_btn = Button.new()
-	_res_prev_btn.text = "<"
-	_res_prev_btn.custom_minimum_size = Vector2(36, 30)
-	UiTheme.style_secondary_button(_res_prev_btn, 30)
-	_res_prev_btn.pressed.connect(func() -> void:
-		if _reserves_page > 0:
-			_reserves_page -= 1
-			_refresh_bench()
-			_bench_scroll.scroll_vertical = 0
-	)
-	_reserves_pager.add_child(_res_prev_btn)
-
-	_res_page_lbl = Label.new()
-	_res_page_lbl.text = "1 / 1"
-	_res_page_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_res_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_res_page_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_res_page_lbl.add_theme_font_size_override("font_size", 14)
-	_res_page_lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	_reserves_pager.add_child(_res_page_lbl)
-
-	_res_next_btn = Button.new()
-	_res_next_btn.text = ">"
-	_res_next_btn.custom_minimum_size = Vector2(36, 30)
-	UiTheme.style_secondary_button(_res_next_btn, 30)
-	_res_next_btn.pressed.connect(func() -> void:
-		if _reserves_page < _reserves_total_pages - 1:
-			_reserves_page += 1
-			_refresh_bench()
-			_bench_scroll.scroll_vertical = 0
-	)
-	_reserves_pager.add_child(_res_next_btn)
-
-	# MIDDLE: 7v7 PITCH
-	var pitch_frame := PanelContainer.new()
-	pitch_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pitch_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pitch_frame.size_flags_stretch_ratio = 1.45
-	pitch_frame.clip_contents = true
-	pitch_frame.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.TURF_BG, 16, 0, 0, UiTheme.TURF_LINE, 1))
-	_split.add_child(pitch_frame)
-
-	var pitch_host := Control.new()
-	pitch_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pitch_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pitch_frame.add_child(pitch_host)
-
-	var backdrop := TacticalPitchBackdrop.new()
-	backdrop.anchor_right = 1.0
-	backdrop.anchor_bottom = 1.0
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pitch_host.add_child(backdrop)
-
-	_pitch_canvas = Control.new()
-	_pitch_canvas.anchor_right = 1.0
-	_pitch_canvas.anchor_bottom = 1.0
-	_pitch_canvas.clip_contents = true
-	_pitch_canvas.resized.connect(func() -> void:
-		backdrop.queue_redraw()
-		_refresh_pitch_nodes()
-	)
-	pitch_host.add_child(_pitch_canvas)
-
-	# RIGHT: TACTICAL CLIPBOARD
-	var tactics_panel := PanelContainer.new()
-	tactics_panel.custom_minimum_size = Vector2(360, 0)
-	tactics_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tactics_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tactics_panel.size_flags_stretch_ratio = 1.1
-	tactics_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 16, 16, 16))
-	_split.add_child(tactics_panel)
-
-	var t_scroll := ScrollContainer.new()
-	t_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	t_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tactics_panel.add_child(t_scroll)
-
-	var t_margin := MarginContainer.new()
-	t_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t_margin.add_theme_constant_override("margin_right", 12)
-	t_scroll.add_child(t_margin)
-
-	var t_vbox := VBoxContainer.new()
-	t_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t_vbox.add_theme_constant_override("separation", 6)
-	t_margin.add_child(t_vbox)
-
-	var t_head_row := HBoxContainer.new()
-	t_head_row.add_theme_constant_override("separation", 8)
-	t_vbox.add_child(t_head_row)
-
-	var t_head := Label.new()
-	t_head.text = "Tactical clipboard"
-	t_head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t_head.add_theme_font_size_override("font_size", 22)
-	t_head.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	t_head_row.add_child(t_head)
-
-	t_head_row.add_child(_make_info_icon(
-		"Anti-meta tactics",
-		"Every tactical lever has both a [color=#4CC38A]counter[/color] and a [color=#D9A441]physical trade-off[/color].\n\nScout your opponent and adjust before kick-off — there is no single unbeatable meta."
-	))
-
-	_style_select = _add_dropdown_row(t_vbox, "style", "Play style",
-		["Passing game", "Counter attack", "Wing play", "Long ball", "Shoot on sight"],
-		"[color=#EEF1EF]Passing game:[/color] Beats Deep blocks & Long ball.\n[color=#EEF1EF]Counter attack:[/color] Punishes High lines & Wing play.\n[color=#EEF1EF]Wing play:[/color] Stretches narrow central formations.\n[color=#EEF1EF]Long ball:[/color] Bypasses High Pressing traps.\n[color=#EEF1EF]Shoot on sight:[/color] Tests weaker GKs from range.")
-	_att_line_select = _add_dropdown_row(t_vbox, "attack", "Attack line",
-		["Hold position", "Push forward", "Drop deep"],
-		"Controls where forwards position out of possession.\n\n[color=#4CC38A]Push forward:[/color] Higher goal threat.\n[color=#D9A441]Drop deep:[/color] Helps midfield, extra stamina drain.")
-	_mid_line_select = _add_dropdown_row(t_vbox, "midfield", "Midfield line",
-		["Hold position", "Push forward", "Drop deep"],
-		"[color=#4CC38A]Push forward:[/color] Supports attacks (+stamina).\n[color=#4CC38A]Drop deep:[/color] Shields defense against counters.")
-	_def_line_select = _add_dropdown_row(t_vbox, "defense", "Defense line",
-		["Hold position", "Push forward", "Drop deep"],
-		"[color=#4CC38A]Push forward:[/color] Midfield overloads.\n[color=#E5484D]Risk:[/color] Space behind for Counter & Long Ball.")
-	_marking_select = _add_dropdown_row(t_vbox, "marking", "Marking",
-		["Zonal marking", "Man marking"],
-		"[color=#EEF1EF]Zonal:[/color] Compact shape vs Passing.\n[color=#EEF1EF]Man:[/color] Shuts down stars, pulled out of shape by movement.")
-	_tackling_select = _add_dropdown_row(t_vbox, "tackling", "Tackling",
-		["Careful", "Normal", "Aggressive", "Reckless"],
-		"Higher tackling wins more duels but raises foul & card risk vs Referee Strictness (1–5).")
-
-	t_vbox.add_child(UiTheme.make_chalk_rule())
-
-	var p_res: Dictionary = _add_slider_row(t_vbox, "pressing", "Pressing", "How aggressively defenders close down the carrier.")
-	_pressing_slider = p_res["slider"] as HSlider; _pressing_val = p_res["label"] as Label
-	var m_res: Dictionary = _add_slider_row(t_vbox, "mentality", "Mentality", "0 Park bus · 50 Balanced · 100 All-out attack.")
-	_mentality_slider = m_res["slider"] as HSlider; _mentality_val = m_res["label"] as Label
-	var t_res: Dictionary = _add_slider_row(t_vbox, "tempo", "Tempo", "Controls pass speed and transition urgency.")
-	_tempo_slider = t_res["slider"] as HSlider; _tempo_val = t_res["label"] as Label
-
-	t_vbox.add_child(UiTheme.make_chalk_rule())
-
-	var analyzer_row := HBoxContainer.new()
-	analyzer_row.add_theme_constant_override("separation", 6)
-	t_vbox.add_child(analyzer_row)
-	var analyzer_title := Label.new()
-	analyzer_title.text = "Trade-off analyzer"
-	analyzer_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	analyzer_title.add_theme_font_size_override("font_size", 18)
-	analyzer_title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	analyzer_row.add_child(analyzer_title)
-	analyzer_row.add_child(_make_info_icon("Trade-off analyzer", "Live breakdown of strengths, vulnerabilities, stamina drain, and card risk."))
-
-	_trade_off_box = RichTextLabel.new()
-	_trade_off_box.bbcode_enabled = true
-	_trade_off_box.fit_content = true
-	_trade_off_box.scroll_active = false
-	_trade_off_box.add_theme_font_size_override("normal_font_size", 16)
-	_trade_off_box.add_theme_color_override("default_color", UiTheme.TEXT_SECONDARY)
-	t_vbox.add_child(_trade_off_box)
-
-	_player_modal = PlayerDetailModal.new()
-	add_child(_player_modal)
-
-
-static func _make_icon(icon_name: String, tint: Color, px_size: int = 16) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ResourceLoader.load("res://assets/icons/icon_%s.png" % icon_name) as Texture2D
-	tr.custom_minimum_size = Vector2(px_size, px_size)
-	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tr.modulate = tint
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return tr
-
-
-static func _make_info_icon(title_text: String, body_bbcode: String) -> Control:
-	var wrap := InfoPopoverBadge.new()
-	wrap.title_text = title_text
-	wrap.body_bbcode = body_bbcode
-	wrap.custom_minimum_size = Vector2(20, 20)
-	wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	wrap.tooltip_text = title_text
-	wrap.mouse_filter = Control.MOUSE_FILTER_STOP
-	wrap.mouse_default_cursor_shape = Control.CURSOR_HELP
-	var icon := _make_icon("info", UiTheme.TEXT_MUTED, 14)
-	wrap.add_child(icon)
-	wrap.mouse_entered.connect(func() -> void: icon.modulate = UiTheme.ACCENT)
-	wrap.mouse_exited.connect(func() -> void: icon.modulate = UiTheme.TEXT_MUTED)
-	return wrap
-
-
-func _add_dropdown_row(parent: VBoxContainer, icon_name: String, label_text: String, items: Array[String], tooltip_bbcode: String) -> OptionButton:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	parent.add_child(row)
-	row.add_child(_make_icon(icon_name, UiTheme.TEXT_SECONDARY, 16))
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(96, 0)
-	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lbl.add_theme_font_size_override("font_size", 16)
-	lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	row.add_child(lbl)
-	row.add_child(_make_info_icon(label_text, tooltip_bbcode))
-	var opt := OptionButton.new()
-	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for item in items:
-		opt.add_item(item)
-	UiTheme.style_dropdown(opt, 32)
-	opt.item_selected.connect(func(_i: int) -> void: _push_tactics_from_ui())
-	row.add_child(opt)
-	return opt
-
-
-func _add_slider_row(parent: VBoxContainer, icon_name: String, label_text: String, tooltip_bbcode: String) -> Dictionary:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	parent.add_child(row)
-	row.add_child(_make_icon(icon_name, UiTheme.TEXT_SECONDARY, 16))
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(72, 0)
-	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lbl.add_theme_font_size_override("font_size", 16)
-	lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	row.add_child(lbl)
-	row.add_child(_make_info_icon(label_text, tooltip_bbcode))
-
-	var minus_btn := Button.new()
-	minus_btn.text = "-"
-	minus_btn.custom_minimum_size = Vector2(28, 28)
-	UiTheme.style_secondary_button(minus_btn, 28)
-	row.add_child(minus_btn)
-
-	var slider := HSlider.new()
-	slider.min_value = 0
-	slider.max_value = 100
-	slider.step = 5
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.value_changed.connect(func(_v: float) -> void: _push_tactics_from_ui())
-	row.add_child(slider)
-
-	var plus_btn := Button.new()
-	plus_btn.text = "+"
-	plus_btn.custom_minimum_size = Vector2(28, 28)
-	UiTheme.style_secondary_button(plus_btn, 28)
-	row.add_child(plus_btn)
-
-	minus_btn.pressed.connect(func() -> void: slider.value = maxf(0.0, slider.value - 10.0))
-	plus_btn.pressed.connect(func() -> void: slider.value = minf(100.0, slider.value + 10.0))
-
-	var val := Label.new()
-	val.text = "55"
-	val.custom_minimum_size = Vector2(32, 0)
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	val.add_theme_font_size_override("font_size", 16)
-	val.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	row.add_child(val)
-	return {"slider": slider, "label": val}
 
 
 func _on_formation_selected(idx: int) -> void:
@@ -1023,8 +602,8 @@ func _refresh_bench() -> void:
 
 	_subs_tab_btn.text = "Subs (%d/%d)" % [subs_list.size(), SquadManager.MAX_MATCHDAY_SUBS]
 	_reserves_tab_btn.text = "Reserves (%d)" % reserves_list.size()
-	UiTheme.style_nav_tab(_subs_tab_btn, not _showing_reserves)
-	UiTheme.style_nav_tab(_reserves_tab_btn, _showing_reserves)
+	_subs_tab_btn.theme_type_variation = &"NavTabActiveButton" if not _showing_reserves else &"NavTabButton"
+	_reserves_tab_btn.theme_type_variation = &"NavTabActiveButton" if _showing_reserves else &"NavTabButton"
 
 	var bench_players: Array[CharacterData] = reserves_list if _showing_reserves else subs_list
 	if _showing_reserves and not reserves_list.is_empty():

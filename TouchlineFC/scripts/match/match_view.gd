@@ -692,7 +692,9 @@ func _build_layout() -> void:
 		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SUBSTITUTE, true, 0, out_id, in_id))
 	)
 	add_child(_subs_overlay)
-	_detail_modal = PlayerDetailModal.new(); _detail_modal.z_index = 75; add_child(_detail_modal)
+	_detail_modal = preload("res://scenes/modals/PlayerDetailModal.tscn").instantiate() as PlayerDetailModal
+	_detail_modal.z_index = 75
+	add_child(_detail_modal)
 
 	var ctrl_panel := PanelContainer.new(); ctrl_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 12, 14, 10)); left_col.add_child(ctrl_panel)
 	var cr := HBoxContainer.new(); cr.add_theme_constant_override("separation", 6); ctrl_panel.add_child(cr)

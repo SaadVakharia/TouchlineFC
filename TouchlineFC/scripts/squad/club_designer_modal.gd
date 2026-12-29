@@ -1,20 +1,23 @@
 class_name ClubDesignerModal
 extends Control
 
-## Club Identity & Kit Designer modal: customize Club Name, Team Crest/Badge,
-## uniform Home Outfield Kit (pattern + colors), and GK Kit.
-
-const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
+## Club Identity & Kit Designer modal backed by res://scenes/modals/ClubDesignerModal.tscn.
+## Dynamic pattern/shape/emblem/palette chips populate from ClubIdentity catalogs.
 
 var _draft: Dictionary = {}
 var _sample_outfield_base: AppearanceConfig
 var _sample_gk_base: AppearanceConfig
 
-var _preview_badge: ClubBadgeControl
-var _preview_club_title: Label
-var _preview_outfield: CharacterRenderer
-var _preview_gk: CharacterRenderer
-var _name_edit: LineEdit
+@onready var _backdrop: ColorRect = %Backdrop
+@onready var _close_btn: Button = %CloseButton
+@onready var _cancel_btn: Button = %CancelButton
+@onready var _save_btn: Button = %SaveButton
+@onready var _preview_badge: ClubBadgeControl = %PreviewBadge
+@onready var _preview_club_title: Label = %PreviewClubTitle
+@onready var _preview_outfield: CharacterRenderer = %PreviewOutfield
+@onready var _preview_gk: CharacterRenderer = %PreviewGk
+@onready var _controls_vbox: VBoxContainer = %ControlsVBox
+@onready var _name_edit: LineEdit = %NameEdit
 
 var _pattern_btns: Dictionary = {}
 var _shape_btns: Dictionary = {}
@@ -22,15 +25,27 @@ var _emblem_btns: Dictionary = {}
 
 
 func _ready() -> void:
-	anchor_right = 1.0
-	anchor_bottom = 1.0
-	z_index = 65
-	visible = false
-
 	var gen := CharacterGenerator.new()
 	_sample_outfield_base = gen.generate_by_id("FC-0007", CharacterEnums.PlayerPosition.ATT, CharacterEnums.PlayerRarity.RARE).appearance
 	_sample_gk_base = gen.generate_by_id("FC-0002", CharacterEnums.PlayerPosition.GK, CharacterEnums.PlayerRarity.RARE).appearance
-	_build_layout()
+
+	_backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb: InputEventMouseButton = ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				visible = false
+	)
+	_close_btn.pressed.connect(func() -> void: visible = false)
+	_cancel_btn.pressed.connect(func() -> void: visible = false)
+	_save_btn.pressed.connect(func() -> void:
+		ClubIdentity.update_and_save(_draft)
+		visible = false
+	)
+	_name_edit.text_changed.connect(func(txt: String) -> void:
+		_draft["ClubName"] = txt
+		_preview_club_title.text = "Touchline FC" if txt.strip_edges().is_empty() else txt
+	)
+	_build_dynamic_controls()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -48,128 +63,12 @@ func open() -> void:
 	visible = true
 
 
-func _build_layout() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.035, 0.80)
-	backdrop.anchor_right = 1.0
-	backdrop.anchor_bottom = 1.0
-	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton:
-			var mb: InputEventMouseButton = ev as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				visible = false
-	)
-	add_child(backdrop)
-
-	var center := CenterContainer.new()
-	center.anchor_right = 1.0
-	center.anchor_bottom = 1.0
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(880, 0)
-	panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 16, 22, 18, UiTheme.HAIRLINE_STRONG, 1))
-	center.add_child(panel)
-
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
-	panel.add_child(root)
-
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 10)
-	root.add_child(hdr)
-
-	var title := Label.new()
-	title.text = "Club identity & kit designer"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(title, 28)
-	title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	hdr.add_child(title)
-
-	var close_btn := Button.new()
-	close_btn.text = "X Close"
-	close_btn.custom_minimum_size = Vector2(88, 34)
-	UiTheme.style_secondary_button(close_btn, 34)
-	close_btn.pressed.connect(func() -> void: visible = false)
-	hdr.add_child(close_btn)
-
-	var split := HBoxContainer.new()
-	split.add_theme_constant_override("separation", 18)
-	root.add_child(split)
-
-	var left_card := PanelContainer.new()
-	left_card.custom_minimum_size = Vector2(290, 0)
-	left_card.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 12, 14, 16, UiTheme.HAIRLINE, 1))
-	split.add_child(left_card)
-
-	var lv := VBoxContainer.new()
-	lv.alignment = BoxContainer.ALIGNMENT_CENTER
-	lv.add_theme_constant_override("separation", 10)
-	left_card.add_child(lv)
-
-	var badge_center := CenterContainer.new()
-	_preview_badge = ClubBadgeControl.new()
-	_preview_badge.custom_minimum_size = Vector2(96, 96)
-	badge_center.add_child(_preview_badge)
-	lv.add_child(badge_center)
-
-	_preview_club_title = Label.new()
-	_preview_club_title.text = "Touchline FC"
-	_preview_club_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_display_font(_preview_club_title, 26)
-	_preview_club_title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	lv.add_child(_preview_club_title)
-
-	var sub_note := Label.new()
-	sub_note.text = "Live Matchday uniform"
-	sub_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_note.add_theme_font_size_override("font_size", 13)
-	sub_note.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-	lv.add_child(sub_note)
-
-	var renderer_scene: PackedScene = ResourceLoader.load(RENDERER_SCENE_PATH) as PackedScene
-	var kit_row := HBoxContainer.new()
-	kit_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	kit_row.add_theme_constant_override("separation", 8)
-	lv.add_child(kit_row)
-
-	var out_res: Dictionary = _build_kit_preview_box(renderer_scene, "Outfield")
-	_preview_outfield = out_res["renderer"] as CharacterRenderer
-	kit_row.add_child(out_res["box"] as Control)
-	var gk_res: Dictionary = _build_kit_preview_box(renderer_scene, "Keeper")
-	_preview_gk = gk_res["renderer"] as CharacterRenderer
-	kit_row.add_child(gk_res["box"] as Control)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 440)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(scroll)
-
-	var rv := VBoxContainer.new()
-	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rv.add_theme_constant_override("separation", 10)
-	scroll.add_child(rv)
-
-	rv.add_child(_make_sec_label("Club name"))
-	_name_edit = LineEdit.new()
-	_name_edit.max_length = 20
-	_name_edit.placeholder_text = "Touchline FC"
-	_name_edit.custom_minimum_size = Vector2(0, 36)
-	UiTheme.style_input(_name_edit, 36)
-	_name_edit.text_changed.connect(func(txt: String) -> void:
-		_draft["ClubName"] = txt
-		_preview_club_title.text = "Touchline FC" if txt.strip_edges().is_empty() else txt
-	)
-	rv.add_child(_name_edit)
-
-	rv.add_child(_make_sec_label("Jersey pattern"))
+func _build_dynamic_controls() -> void:
+	_controls_vbox.add_child(_make_sec_label("Jersey pattern"))
 	var pat_flow := HFlowContainer.new()
 	pat_flow.add_theme_constant_override("h_separation", 6)
 	pat_flow.add_theme_constant_override("v_separation", 6)
-	rv.add_child(pat_flow)
+	_controls_vbox.add_child(pat_flow)
 	for entry in ClubIdentity.KIT_PATTERNS:
 		var pid: String = str(entry[0])
 		var plbl: String = str(entry[1])
@@ -180,19 +79,19 @@ func _build_layout() -> void:
 		_pattern_btns[pid] = b
 		pat_flow.add_child(b)
 
-	rv.add_child(_make_swatch_row("Jersey primary", func(hex: String) -> void: _draft["KitPrimaryHex"] = hex; _refresh_preview()))
-	rv.add_child(_make_swatch_row("Pattern / trim", func(hex: String) -> void: _draft["KitSecondaryHex"] = hex; _refresh_preview()))
-	rv.add_child(_make_swatch_row("Shorts color", func(hex: String) -> void: _draft["ShortsHex"] = hex; _refresh_preview()))
-	rv.add_child(_make_swatch_row("Socks color", func(hex: String) -> void: _draft["SocksHex"] = hex; _refresh_preview()))
-	rv.add_child(_make_swatch_row("Keeper jersey", func(hex: String) -> void: _draft["GkPrimaryHex"] = hex; _draft["GkSocksHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Jersey primary", func(hex: String) -> void: _draft["KitPrimaryHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Pattern / trim", func(hex: String) -> void: _draft["KitSecondaryHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Shorts color", func(hex: String) -> void: _draft["ShortsHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Socks color", func(hex: String) -> void: _draft["SocksHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Keeper jersey", func(hex: String) -> void: _draft["GkPrimaryHex"] = hex; _draft["GkSocksHex"] = hex; _refresh_preview()))
 
-	rv.add_child(UiTheme.make_chalk_rule())
+	_controls_vbox.add_child(UiTheme.make_chalk_rule())
 
-	rv.add_child(_make_sec_label("Badge shape"))
+	_controls_vbox.add_child(_make_sec_label("Badge shape"))
 	var sh_flow := HFlowContainer.new()
 	sh_flow.add_theme_constant_override("h_separation", 6)
 	sh_flow.add_theme_constant_override("v_separation", 6)
-	rv.add_child(sh_flow)
+	_controls_vbox.add_child(sh_flow)
 	for sh in range(ClubIdentity.BADGE_SHAPE_NAMES.size()):
 		var b := Button.new()
 		b.text = ClubIdentity.BADGE_SHAPE_NAMES[sh]
@@ -201,11 +100,11 @@ func _build_layout() -> void:
 		_shape_btns[sh] = b
 		sh_flow.add_child(b)
 
-	rv.add_child(_make_sec_label("Badge emblem"))
+	_controls_vbox.add_child(_make_sec_label("Badge emblem"))
 	var em_flow := HFlowContainer.new()
 	em_flow.add_theme_constant_override("h_separation", 6)
 	em_flow.add_theme_constant_override("v_separation", 6)
-	rv.add_child(em_flow)
+	_controls_vbox.add_child(em_flow)
 	for em in range(ClubIdentity.BADGE_EMBLEM_NAMES.size()):
 		var b := Button.new()
 		b.text = ClubIdentity.BADGE_EMBLEM_NAMES[em]
@@ -214,65 +113,8 @@ func _build_layout() -> void:
 		_emblem_btns[em] = b
 		em_flow.add_child(b)
 
-	rv.add_child(_make_swatch_row("Badge primary", func(hex: String) -> void: _draft["BadgePrimaryHex"] = hex; _refresh_preview()))
-	rv.add_child(_make_swatch_row("Badge trim", func(hex: String) -> void: _draft["BadgeSecondaryHex"] = hex; _refresh_preview()))
-
-	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 10)
-	root.add_child(footer)
-
-	var cancel_btn := Button.new()
-	cancel_btn.text = "Cancel"
-	cancel_btn.custom_minimum_size = Vector2(110, 40)
-	UiTheme.style_secondary_button(cancel_btn, 40)
-	cancel_btn.pressed.connect(func() -> void: visible = false)
-	footer.add_child(cancel_btn)
-
-	var save_btn := Button.new()
-	save_btn.text = "Save club kit & badge"
-	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_primary_button(save_btn, 40)
-	save_btn.pressed.connect(func() -> void:
-		ClubIdentity.update_and_save(_draft)
-		visible = false
-	)
-	footer.add_child(save_btn)
-
-
-static func _build_kit_preview_box(renderer_scene: PackedScene, caption: String) -> Dictionary:
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 2)
-
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(120, 148)
-	frame.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.TURF_BG, 10, 2, 2, UiTheme.TURF_LINE, 1))
-	var vpc := SubViewportContainer.new()
-	vpc.custom_minimum_size = Vector2(116, 144)
-	vpc.stretch = false
-	vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var vp := SubViewport.new()
-	vp.size = Vector2i(116, 144)
-	vp.transparent_bg = true
-	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
-	var rend := renderer_scene.instantiate() as CharacterRenderer
-	rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48
-	rend.position = Vector2(58, 134)
-	rend.scale = Vector2(2.7, 2.7)
-	rend.enable_idle_animation = true
-	vp.add_child(rend)
-	vpc.add_child(vp)
-	frame.add_child(vpc)
-	box.add_child(frame)
-
-	var lbl := Label.new()
-	lbl.text = caption
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 13)
-	lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	box.add_child(lbl)
-	return {"box": box, "renderer": rend}
+	_controls_vbox.add_child(_make_swatch_row("Badge primary", func(hex: String) -> void: _draft["BadgePrimaryHex"] = hex; _refresh_preview()))
+	_controls_vbox.add_child(_make_swatch_row("Badge trim", func(hex: String) -> void: _draft["BadgeSecondaryHex"] = hex; _refresh_preview()))
 
 
 static func _make_sec_label(text: String) -> Label:
@@ -305,14 +147,8 @@ static func _make_swatch_row(label_text: String, on_pick: Callable) -> HBoxConta
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color.html(hex)
 		sb.border_color = Color(1.0, 1.0, 1.0, 0.28)
-		sb.border_width_top = 1
-		sb.border_width_bottom = 1
-		sb.border_width_left = 1
-		sb.border_width_right = 1
-		sb.corner_radius_top_left = 5
-		sb.corner_radius_top_right = 5
-		sb.corner_radius_bottom_left = 5
-		sb.corner_radius_bottom_right = 5
+		sb.border_width_top = 1; sb.border_width_bottom = 1; sb.border_width_left = 1; sb.border_width_right = 1
+		sb.corner_radius_top_left = 5; sb.corner_radius_top_right = 5; sb.corner_radius_bottom_left = 5; sb.corner_radius_bottom_right = 5
 		sw.add_theme_stylebox_override("normal", sb)
 		sw.add_theme_stylebox_override("hover", sb)
 		sw.add_theme_stylebox_override("pressed", sb)
@@ -346,17 +182,10 @@ func _refresh_preview() -> void:
 
 	var cur_pat: String = str(_draft.get("KitPatternId", "stripes"))
 	for pid in _pattern_btns.keys():
-		_style_chip(_pattern_btns[pid] as Button, str(pid) == cur_pat)
+		(_pattern_btns[pid] as Button).theme_type_variation = &"PrimaryButton" if str(pid) == cur_pat else &"SecondaryButton"
 	var cur_sh: int = int(_draft.get("BadgeShape", 0))
 	for sh in _shape_btns.keys():
-		_style_chip(_shape_btns[sh] as Button, int(sh) == cur_sh)
+		(_shape_btns[sh] as Button).theme_type_variation = &"PrimaryButton" if int(sh) == cur_sh else &"SecondaryButton"
 	var cur_em: int = int(_draft.get("BadgeEmblem", 0))
 	for em in _emblem_btns.keys():
-		_style_chip(_emblem_btns[em] as Button, int(em) == cur_em)
-
-
-static func _style_chip(btn: Button, active: bool) -> void:
-	if active:
-		UiTheme.style_primary_button(btn, 30)
-	else:
-		UiTheme.style_secondary_button(btn, 30)
+		(_emblem_btns[em] as Button).theme_type_variation = &"PrimaryButton" if int(em) == cur_em else &"SecondaryButton"

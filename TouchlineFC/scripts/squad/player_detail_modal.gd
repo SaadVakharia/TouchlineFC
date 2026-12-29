@@ -1,119 +1,37 @@
 class_name PlayerDetailModal
 extends Control
 
-## Modal player profile overlay showing a large 48x48 pixel portrait, full 6-stat breakdown,
-## permanent play style, live league stats, jersey number editor, and quick training.
+## Modal player profile overlay backed by res://scenes/modals/PlayerDetailModal.tscn.
+## Shows large 48x48 portrait, attributes, permanent play style, live league stats, jersey editor, and training.
 
-const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
-
-var _renderer_scene: PackedScene
 var _player: CharacterData = null
-
-var _portrait_renderer: CharacterRenderer
-var _name_label: Label
-var _meta_label: Label
-var _flag_host: HBoxContainer
-var _attr_grid: GridContainer
-var _ability_title: Label
-var _ability_desc: Label
-var _league_stats_grid: GridContainer
-var _jersey_spin: SpinBox
-var _save_num_btn: Button
-var _train_btn: Button
-var _train_msg: Label
 var _read_only_mode: bool = false
 var _override_shirt_num: int = 0
 
+@onready var _backdrop: ColorRect = %Backdrop
+@onready var _portrait_renderer: CharacterRenderer = %PortraitRenderer
+@onready var _name_label: Label = %NameLabel
+@onready var _meta_label: Label = %MetaLabel
+@onready var _flag_host: HBoxContainer = %FlagHost
+@onready var _attr_grid: GridContainer = %AttrGrid
+@onready var _ability_title: Label = %AbilityTitle
+@onready var _ability_desc: Label = %AbilityDesc
+@onready var _league_stats_grid: GridContainer = %LeagueStatsGrid
+@onready var _jersey_spin: SpinBox = %JerseySpin
+@onready var _save_num_btn: Button = %SaveNumButton
+@onready var _close_btn: Button = %CloseButton
+@onready var _train_btn: Button = %TrainButton
+@onready var _train_msg: Label = %TrainMsg
+
 
 func _ready() -> void:
-	_renderer_scene = ResourceLoader.load(RENDERER_SCENE_PATH) as PackedScene
-	anchor_right = 1.0
-	anchor_bottom = 1.0
-	z_index = 50
-	visible = false
-	_build_layout()
-
-
-func _build_layout() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.03, 0.04, 0.035, 0.78)
-	backdrop.anchor_right = 1.0
-	backdrop.anchor_bottom = 1.0
-	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+	_backdrop.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 				visible = false
 	)
-	add_child(backdrop)
-
-	var center := CenterContainer.new()
-	center.anchor_right = 1.0
-	center.anchor_bottom = 1.0
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center)
-
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 16, 20, 18, UiTheme.HAIRLINE_STRONG, 1))
-	center.add_child(card)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
-	card.add_child(vbox)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	vbox.add_child(header)
-
-	_flag_host = HBoxContainer.new()
-	_flag_host.add_theme_constant_override("separation", 8)
-	header.add_child(_flag_host)
-
-	_name_label = Label.new()
-	_name_label.text = "Player Name"
-	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(_name_label, 30)
-	_name_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	header.add_child(_name_label)
-
-	var close_btn := Button.new()
-	close_btn.text = "Close"
-	close_btn.custom_minimum_size = Vector2(84, 36)
-	UiTheme.style_secondary_button(close_btn, 36)
-	close_btn.pressed.connect(func() -> void: visible = false)
-	header.add_child(close_btn)
-
-	var meta_row := HBoxContainer.new()
-	meta_row.add_theme_constant_override("separation", 10)
-	vbox.add_child(meta_row)
-
-	_meta_label = Label.new()
-	_meta_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_meta_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_meta_label.add_theme_font_size_override("font_size", 15)
-	_meta_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-	meta_row.add_child(_meta_label)
-
-	var num_tag := Label.new()
-	num_tag.text = "Shirt #"
-	num_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	num_tag.add_theme_font_size_override("font_size", 14)
-	num_tag.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	meta_row.add_child(num_tag)
-
-	_jersey_spin = SpinBox.new()
-	_jersey_spin.min_value = 1
-	_jersey_spin.max_value = 99
-	_jersey_spin.step = 1
-	_jersey_spin.custom_minimum_size = Vector2(80, 32)
-	meta_row.add_child(_jersey_spin)
-
-	_save_num_btn = Button.new()
-	_save_num_btn.text = "Save #"
-	_save_num_btn.custom_minimum_size = Vector2(68, 32)
-	UiTheme.style_secondary_button(_save_num_btn, 32)
+	_close_btn.pressed.connect(func() -> void: visible = false)
 	_save_num_btn.pressed.connect(func() -> void:
 		if _player == null:
 			return
@@ -122,105 +40,7 @@ func _build_layout() -> void:
 		_train_msg.text = str(res.get("note", ""))
 		_refresh_display()
 	)
-	meta_row.add_child(_save_num_btn)
-
-	var body_row := HBoxContainer.new()
-	body_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(body_row)
-
-	var portrait_panel := PanelContainer.new()
-	portrait_panel.custom_minimum_size = Vector2(200, 204)
-	portrait_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 12, 4, 4))
-	body_row.add_child(portrait_panel)
-
-	var p_center := CenterContainer.new()
-	p_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	portrait_panel.add_child(p_center)
-
-	var vpc := SubViewportContainer.new()
-	vpc.custom_minimum_size = Vector2(192, 192)
-	vpc.stretch = false
-	vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p_center.add_child(vpc)
-
-	var vp := SubViewport.new()
-	vp.size = Vector2i(192, 192)
-	vp.transparent_bg = true
-	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
-	vpc.add_child(vp)
-
-	_portrait_renderer = _renderer_scene.instantiate() as CharacterRenderer
-	_portrait_renderer.scale_mode = CharacterEnums.CharacterScaleMode.CARD48
-	_portrait_renderer.position = Vector2(96, 178)
-	_portrait_renderer.scale = Vector2(4.0, 4.0)
-	_portrait_renderer.enable_idle_animation = true
-	vp.add_child(_portrait_renderer)
-
-	var right_col := VBoxContainer.new()
-	right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_col.add_theme_constant_override("separation", 8)
-	body_row.add_child(right_col)
-
-	var attr_head := Label.new()
-	attr_head.text = "Attributes"
-	attr_head.add_theme_font_size_override("font_size", 18)
-	attr_head.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	right_col.add_child(attr_head)
-
-	_attr_grid = GridContainer.new()
-	_attr_grid.columns = 3
-	_attr_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_attr_grid.add_theme_constant_override("h_separation", 8)
-	_attr_grid.add_theme_constant_override("v_separation", 6)
-	right_col.add_child(_attr_grid)
-
-	right_col.add_child(UiTheme.make_chalk_rule())
-
-	_ability_title = Label.new()
-	_ability_title.text = "Play style"
-	_ability_title.add_theme_font_size_override("font_size", 18)
-	_ability_title.add_theme_color_override("font_color", UiTheme.ACCENT)
-	right_col.add_child(_ability_title)
-
-	_ability_desc = Label.new()
-	_ability_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ability_desc.add_theme_font_size_override("font_size", 14)
-	_ability_desc.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	right_col.add_child(_ability_desc)
-
-	vbox.add_child(UiTheme.make_chalk_rule())
-
-	var league_head := Label.new()
-	league_head.text = "Live league stats"
-	league_head.add_theme_font_size_override("font_size", 20)
-	league_head.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	vbox.add_child(league_head)
-
-	_league_stats_grid = GridContainer.new()
-	_league_stats_grid.columns = 5
-	_league_stats_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_league_stats_grid.add_theme_constant_override("h_separation", 8)
-	_league_stats_grid.add_theme_constant_override("v_separation", 4)
-	vbox.add_child(_league_stats_grid)
-
-	var footer_row := HBoxContainer.new()
-	footer_row.add_theme_constant_override("separation", 12)
-	vbox.add_child(footer_row)
-
-	_train_btn = Button.new()
-	_train_btn.text = "Train player"
-	_train_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_primary_button(_train_btn, 42)
 	_train_btn.pressed.connect(_on_train_clicked)
-	footer_row.add_child(_train_btn)
-
-	_train_msg = Label.new()
-	_train_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_train_msg.add_theme_font_size_override("font_size", 15)
-	_train_msg.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-	vbox.add_child(_train_msg)
 
 
 func open_for_player(player: CharacterData) -> void:
@@ -271,7 +91,7 @@ func _refresh_display() -> void:
 		var val: int = int(s["value"])
 		var pill := PanelContainer.new()
 		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pill.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 8, 8, 6))
+		pill.theme_type_variation = &"DeepPanel"
 		var p_lbl := Label.new()
 		p_lbl.text = "%s  %d" % [str(s["label"]), val]
 		p_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -310,7 +130,7 @@ func _refresh_display() -> void:
 func _add_league_stat_tile(title_text: String, val: int) -> void:
 	var box := PanelContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 8, 6, 8))
+	box.theme_type_variation = &"DeepPanel"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	box.add_child(v)
@@ -318,7 +138,7 @@ func _add_league_stat_tile(title_text: String, val: int) -> void:
 	var num := Label.new()
 	num.text = str(val)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.apply_display_font(num, 26)
+	num.add_theme_font_size_override("font_size", 26)
 	num.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY if val > 0 else UiTheme.TEXT_MUTED)
 	v.add_child(num)
 

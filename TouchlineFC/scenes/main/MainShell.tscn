@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main_shell_controller.gd" id="1_shell"]
 [ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_dev.png" id="11_dev"]
 [ext_resource type="PackedScene" path="res://scenes/views/PackOpeningView.tscn" id="12_packs_view"]
 [ext_resource type="PackedScene" path="res://scenes/views/CollectionView.tscn" id="13_col_view"]
+[ext_resource type="PackedScene" path="res://scenes/views/SquadTacticsView.tscn" id="14_squad_view"]
+[ext_resource type="PackedScene" path="res://scenes/modals/ClubDesignerModal.tscn" id="15_club_modal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 20.0
@@ -339,6 +341,11 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
+[node name="SquadTacticsView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("14_squad_view")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
 [node name="MobileBottomNav" type="PanelContainer" parent="RootVBox"]
 unique_name_in_owner = true
 visible = false
@@ -351,3 +358,8 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
+
+[node name="ClubDesignerModal" parent="." instance=ExtResource("15_club_modal")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

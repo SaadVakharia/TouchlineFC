@@ -1,0 +1,234 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/squad/club_designer_modal.gd" id="1_modal"]
+[ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
+[ext_resource type="PackedScene" path="res://scenes/character_preview/CharacterRenderer.tscn" id="3_rig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kit_frame"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.121569, 0.305882, 0.196078, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.14)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="ClubDesignerModal" type="Control"]
+visible = false
+z_index = 65
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_modal")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.035, 0.8)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(880, 0)
+layout_mode = 2
+theme_type_variation = &"ModalPanel"
+
+[node name="RootVBox" type="VBoxContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Center/Panel/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Panel/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 28
+text = "Club identity & kit designer"
+
+[node name="CloseButton" type="Button" parent="Center/Panel/RootVBox/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(88, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Close"
+
+[node name="Split" type="HBoxContainer" parent="Center/Panel/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="LeftPreviewCard" type="PanelContainer" parent="Center/Panel/RootVBox/Split"]
+custom_minimum_size = Vector2(290, 0)
+layout_mode = 2
+theme_type_variation = &"DeepPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BadgeCenter" type="CenterContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox"]
+layout_mode = 2
+
+[node name="PreviewBadge" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/BadgeCenter" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 2
+
+[node name="PreviewClubTitle" type="Label" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Touchline FC"
+horizontal_alignment = 1
+
+[node name="SubNote" type="Label" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 13
+text = "Live Matchday uniform"
+horizontal_alignment = 1
+
+[node name="KitRow" type="HBoxContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="OutfieldBox" type="VBoxContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Frame" type="PanelContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/OutfieldBox"]
+custom_minimum_size = Vector2(120, 148)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_kit_frame")
+
+[node name="VPC" type="SubViewportContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/OutfieldBox/Frame"]
+texture_filter = 1
+custom_minimum_size = Vector2(116, 144)
+layout_mode = 2
+
+[node name="VP" type="SubViewport" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/OutfieldBox/Frame/VPC"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(116, 144)
+render_target_update_mode = 2
+
+[node name="PreviewOutfield" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/OutfieldBox/Frame/VPC/VP" instance=ExtResource("3_rig")]
+unique_name_in_owner = true
+position = Vector2(58, 134)
+scale = Vector2(2.7, 2.7)
+
+[node name="Lbl" type="Label" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/OutfieldBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 13
+text = "Outfield"
+horizontal_alignment = 1
+
+[node name="KeeperBox" type="VBoxContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow"]
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Frame" type="PanelContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/KeeperBox"]
+custom_minimum_size = Vector2(120, 148)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_kit_frame")
+
+[node name="VPC" type="SubViewportContainer" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/KeeperBox/Frame"]
+texture_filter = 1
+custom_minimum_size = Vector2(116, 144)
+layout_mode = 2
+
+[node name="VP" type="SubViewport" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/KeeperBox/Frame/VPC"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(116, 144)
+render_target_update_mode = 2
+
+[node name="PreviewGk" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/KeeperBox/Frame/VPC/VP" instance=ExtResource("3_rig")]
+unique_name_in_owner = true
+position = Vector2(58, 134)
+scale = Vector2(2.7, 2.7)
+
+[node name="Lbl" type="Label" parent="Center/Panel/RootVBox/Split/LeftPreviewCard/VBox/KitRow/KeeperBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 13
+text = "Keeper"
+horizontal_alignment = 1
+
+[node name="ControlsScroll" type="ScrollContainer" parent="Center/Panel/RootVBox/Split"]
+custom_minimum_size = Vector2(0, 440)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="ControlsVBox" type="VBoxContainer" parent="Center/Panel/RootVBox/Split/ControlsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="Center/Panel/RootVBox/Split/ControlsScroll/ControlsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Club name"
+
+[node name="NameEdit" type="LineEdit" parent="Center/Panel/RootVBox/Split/ControlsScroll/ControlsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+placeholder_text = "Touchline FC"
+max_length = 20
+
+[node name="Footer" type="HBoxContainer" parent="Center/Panel/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CancelButton" type="Button" parent="Center/Panel/RootVBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Cancel"
+
+[node name="SaveButton" type="Button" parent="Center/Panel/RootVBox/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+text = "Save club kit & badge"

@@ -33,10 +33,10 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 
 @onready var _packs_view: PackOpeningView = %PackOpeningView
 @onready var _collection_view: CollectionView = %CollectionView
-var _squad_view: SquadTacticsView
+@onready var _squad_view: SquadTacticsView = %SquadTacticsView
 var _match_view: MatchView
 var _lab_view: Control
-var _club_designer: ClubDesignerModal
+@onready var _club_designer: ClubDesignerModal = %ClubDesignerModal
 
 var _current_tab: int = 0
 var _is_mobile_nav: bool = false
@@ -84,10 +84,7 @@ func _wire_shell_controls() -> void:
 
 
 func _mount_views() -> void:
-	_squad_view = SquadTacticsView.new()
-	_squad_view.anchor_right = 1.0; _squad_view.anchor_bottom = 1.0
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
-	_content_host.add_child(_squad_view)
 
 	_match_view = MatchView.new()
 	_match_view.anchor_right = 1.0; _match_view.anchor_bottom = 1.0
@@ -97,9 +94,6 @@ func _mount_views() -> void:
 	_lab_view = lab_scene.instantiate() as Control
 	_lab_view.anchor_right = 1.0; _lab_view.anchor_bottom = 1.0
 	_content_host.add_child(_lab_view)
-
-	_club_designer = ClubDesignerModal.new()
-	add_child(_club_designer)
 
 
 func _update_club_brand_hud() -> void:
