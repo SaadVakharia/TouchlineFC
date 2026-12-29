@@ -1,3 +1,5 @@
+![Touchline FC](media/logo_banner.png)
+
 # Touchline FC — Core Game Loop & Anti-Meta Tactics Spec
 
 > **One-line pitch:** An OSM-inspired **7v7** football manager & 16-bit pixel card-collection game (built in **Godot 4.8 GDScript 2.0** for **Android & Browser HTML5 / itch.io**) where managers build clubs inside daily leagues, trade on a live transfer market, out-think opponents with deep counter-tactics + fixed player roles, and watch matches play out on a 2D pixel pitch.

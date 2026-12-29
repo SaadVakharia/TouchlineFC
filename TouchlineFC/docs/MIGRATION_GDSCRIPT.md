@@ -1,6 +1,8 @@
+![Touchline FC](media/logo_banner.png)
+
 # Touchline FC — C# to GDScript 2.0 Migration Plan
 
-> **Branch strategy:** `main` preserves the complete, verified **C# / .NET 10** codebase as a permanent backup (`a47ce8c`). All GDScript 2.0 porting happens on **`gdscript-web`**.  
+> **Branch strategy:** Port completed on `gdscript-web` and merged cleanly into **`main`** (`b8879df`). The complete, verified **C# / .NET 10** codebase is permanently preserved under tag **`csharp-backup`** (`a47ce8c`).  
 > **Target platforms:** **Android** (APK / Sensor Landscape) and **Browser (HTML5 / WebGL 2 on itch.io)** — covering desktop, Android Chrome, and iPhone Safari. Native iOS `.ipa` builds are out of scope for now.
 
 ---

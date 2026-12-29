@@ -1,8 +1,8 @@
-# Touchline FC
+![Touchline FC](TouchlineFC/docs/media/logo_banner.png)
 
 A **7v7 football card-collection and tactical matchday manager** built with **Godot 4.8 (GDScript 2.0)** and dual-scale 16-bit pixel art (`48×48` card portraits + `24×24` live pitch sprites), targeting **Android (Sensor Landscape)** and **Browser (HTML5 / WebGL 2 on itch.io)**.
 
-> **Branch note:** `gdscript-web` is the active **GDScript 2.0** port for native WebGL 2 + Android exports. The complete, verified **C# / .NET 10** implementation is preserved on `main`. See [`TouchlineFC/docs/MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md).
+> **Branch note:** `main` is now the **GDScript 2.0** version for native WebGL 2 + Android exports. The complete, verified **C# / .NET 10** backup is preserved under tag **`csharp-backup`** (`a47ce8c`). See [`TouchlineFC/docs/MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md).
 
 ![Touchline FC Squad and Tactics](TouchlineFC/docs/media/squad_tactics.png)
 

@@ -1,7 +1,9 @@
+![Touchline FC](media/logo_banner.png)
+
 # Touchline FC — Milestone & Feature Tracker
 
 > **Core Concept:** OSM (Online Soccer Manager)-inspired **7v7** Football Manager + Card Pack Collection  
-> **Engine & Language:** Godot `4.8` (**GDScript 2.0** on branch `gdscript-web`; verified **C# / .NET 10** backup preserved on `main`)  
+> **Engine & Language:** Godot `4.8` (**GDScript 2.0** on `main`; verified **C# / .NET 10** backup tagged **`csharp-backup`** at `a47ce8c`)  
 > **Target Platforms:** **Android** (APK / Sensor Landscape) & **Browser (HTML5 / WebGL 2 on itch.io)**  
 > **Multiplayer Lifecycle:** Create/Join League → Create Team & Custom Kit/Badge → Prep Cooldown (Open Packs & Manage Squad) → Bot Backfill for Open Slots → OSM Matchdays → League Completion Rewards (Trophies & Manager XP)  
 > **Player Generation:** Every league generates its own unique deterministic player pool (`LeagueId`-salted) across **40 real nations** with 4 dynamic talent tiers (e.g., Tier 4 nations like India produce ~1-in-1,000 Legendary wonderkids)  

@@ -1,0 +1,68 @@
+{
+  "brand": "Touchline FC",
+  "palette": {
+    "dugout_graphite": "#0E100F",
+    "turf_stripe": "#131815",
+    "pitch_emerald": "#34B36E",
+    "chalk_white": "#EEF2EF",
+    "hairline": "#2E3A33"
+  },
+  "typography": {
+    "display_font": "assets/fonts/Jersey15-Regular.ttf",
+    "license": "SIL Open Font License 1.1"
+  },
+  "assets": [
+    {
+      "path": "assets/branding/touchline_crest.png",
+      "purpose": "Transparent club shield crest for docs, splash screens, and store graphics",
+      "size": "512x512",
+      "format": "PNG RGBA",
+      "filter": "Linear",
+      "source": {
+        "kind": "ai_generated_and_normalized",
+        "tool": "image-generator (crest emblem) + Pillow flood-fill matte & Lanczos resize",
+        "note": "Zero text in generated image; outer matte removed deterministically and verified via asset_report.py"
+      },
+      "technical_checks_passed": true
+    },
+    {
+      "path": "assets/branding/app_icon.png",
+      "purpose": "Godot project.godot config/icon (window icon, Android launcher, Web favicon)",
+      "size": "512x512",
+      "format": "PNG RGBA",
+      "filter": "Linear",
+      "source": {
+        "kind": "derived",
+        "from": "assets/branding/touchline_crest.png",
+        "tool": "Pillow rounded Dugout Graphite tile compositing"
+      },
+      "technical_checks_passed": true
+    },
+    {
+      "path": "assets/branding/app_icon_foreground.png",
+      "purpose": "Android adaptive launcher icon foreground (60% safe zone)",
+      "size": "432x432",
+      "format": "PNG RGBA",
+      "filter": "Linear",
+      "source": {
+        "kind": "derived",
+        "from": "assets/branding/touchline_crest.png",
+        "tool": "Pillow safe-zone centering"
+      },
+      "technical_checks_passed": true
+    },
+    {
+      "path": "docs/media/logo_banner.png",
+      "purpose": "GitHub README and itch.io header banner",
+      "size": "1280x360",
+      "format": "PNG RGB",
+      "filter": "Linear",
+      "source": {
+        "kind": "derived",
+        "from": "assets/branding/touchline_crest.png + assets/fonts/Jersey15-Regular.ttf",
+        "tool": "Pillow 2x supersampled composite (zero AI text)"
+      },
+      "technical_checks_passed": true
+    }
+  ]
+}

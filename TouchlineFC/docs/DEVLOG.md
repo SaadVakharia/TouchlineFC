@@ -1,6 +1,8 @@
+![Touchline FC](media/logo_banner.png)
+
 # Touchline FC — Development Log
 
-> **Engine:** Godot `4.8` (**GDScript 2.0** on branch `gdscript-web`, GL Compatibility; C# / .NET 10 preserved on `main`)  
+> **Engine:** Godot `4.8` (**GDScript 2.0** on `main`; C# / .NET 10 backup tagged **`csharp-backup`** at `a47ce8c`)  
 > **Art Direction:** Dual-Scale 16-Bit Arcade Football Pixel Art (`48×48` Card/Portrait + `24×24` Pitch)  
 > **Target Platforms:** Browser (HTML5 / WebGL 2 on itch.io) & Android (APK, Sensor Landscape)
 
@@ -10,17 +12,32 @@
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Project setup & Godot 4.8 | **Implemented** | `GL Compatibility` + `Nearest` pixel filtering, GDScript 2.0 (`30/30` scripts, `0` broken) on `gdscript-web` |
+| Project setup & Godot 4.8 | **Implemented** | `GL Compatibility` + `Nearest` pixel filtering, GDScript 2.0 (`30/30` scripts, `0` broken) on `main`, custom crest app icon & banner |
 | M1: Procedural Character Generator | **Implemented** | 116 reusable pixel PNG layers, FNV-1a + SplitMix64 deterministic seeds, compatibility rules, dual-scale `CharacterRenderer`, centered 24-player preview + inspector |
 | M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, paginated `My collection` (`6/page`), OSM-style Lv.1–10 player training, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
 | M3: 7v7 Squad & OSM Tactics Manager | **Implemented** | 7v7 only (`10 min / 20 max`), drag-and-drop custom formations, `5` subs + paginated `Reserves` (`8/page`), 18 permanent per-player roles (`3 GK · 5 DEF · 5 MID · 5 ATT`), kit & badge customizer, jersey numbers `#1–#99`, OSM tactical clipboard |
 | M4: Deterministic 7v7 Match & 2D Viewer | **Implemented** | 45s halves + 15s halftime, added time, offside + VAR, `DEF→GK` back-passes, zone-aware free kicks, 2.5D lofted balls/corners/throw-ins, `5s` blind penalty duels, goal replays, live `Stats`/`Ratings`/`Lineups` sidebar, procedural crowd & pitch audio |
 | M5: OSM League & Season Mode | **Pending (`idea`)** | 8-team league table, fixtures, matchday rewards (offline AI clubs first) |
-| M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 port complete on `gdscript-web`; next: install standard Godot `4.8.stable` export templates, Android APK test, HTML5 WebGL 2 push to itch.io |
+| M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 port merged into `main` + brand crest/icons wired; next: install standard Godot `4.8.stable` export templates, Android APK test, HTML5 WebGL 2 push to itch.io |
 
 ---
 
 ## Devlog Entries
+
+### DL-073 — New Touchline FC Crest Logo, App Icons, Banner & Docs Branding
+- **Date:** 2026-12-29
+- **Milestone:** Branding & Export Readiness
+- **What changed:**
+  - **Generated & deterministically normalized brand suite (`assets/branding/`, `docs/media/logo_banner.png`):**
+    - `assets/branding/touchline_crest.png` (`512×512` RGBA, transparent cutout — Dugout Graphite `#0E100F`, Pitch Emerald `#34B36E`, Chalk `#EEF2EF`, diagonal touchline + classic ball, zero AI text, zero edge halos).
+    - `assets/branding/app_icon.png` (`512×512` RGBA rounded Dugout Graphite tile with mowed stripes) wired to `project.godot` → `config/icon="res://assets/branding/app_icon.png"` (desktop window, Android launcher, HTML5 favicon).
+    - `assets/branding/app_icon_foreground.png` (`432×432` RGBA inside Android's adaptive-icon safe zone).
+    - `docs/media/logo_banner.png` (`1280×360` PNG, 2× supersampled) combining the cutout crest with the game's actual **`Jersey15-Regular.ttf`** font, subtle pitch center-circle watermark, and platform chips (`GODOT 4.8`, `GDSCRIPT 2.0`, `ANDROID`, `HTML5 / WEBGL 2`).
+    - Added provenance manifest [`assets/branding/asset_manifest.json`](../assets/branding/asset_manifest.json).
+  - **Project & Docs:** Removed obsolete `[dotnet]` section from `project.godot`; added the banner header and updated branch notes (`main` = GDScript 2.0, `csharp-backup` tag = C# backup) across `README.md`, `TouchlineFC/README.md`, `docs/MILESTONES.md`, `docs/GAME_LOOP.md`, `docs/MIGRATION_GDSCRIPT.md`, and `docs/DEVLOG.md`.
+- **Verification:** `asset_report.py` passed (`ok: true`, `problems: []`) on all 3 RGBA icon PNGs; visually inspected `logo_banner.png` and alpha/scale QA sheet (`32px`–`192px`, checkerboard, and white background).
+
+---
 
 ### DL-072 — Complete C# → GDScript 2.0 Port for HTML5 / WebGL 2 & Android (`gdscript-web`)
 - **Date:** 2026-12-29
