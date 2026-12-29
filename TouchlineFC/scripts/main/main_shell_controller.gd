@@ -1,27 +1,35 @@
 class_name MainShellController
 extends Control
 
-## Top-level club navigation shell for Touchline FC (GDScript 2.0).
-## Clean player-only navigation, collapsible Dev tools bar, procedural SFX toggle,
-## responsive desktop top-bar / mobile bottom-bar (< 920px), and all CLI verification tools.
+## Top-level club navigation shell backed by res://scenes/main/MainShell.tscn.
+## Chrome, top nav bar, Dev drawer, HUD pills, and mobile bottom bar live visually in the .tscn.
 
 const GENERATOR_PREVIEW_SCENE_PATH: String = "res://scenes/character_preview/CharacterPreview.tscn"
+const MOBILE_NAV_BREAKPOINT: float = 1180.0
 
-var _coins_label: Label
-var _tokens_label: Label
-var _owned_label: Label
+@onready var _coins_label: Label = %CoinsLabel
+@onready var _tokens_label: Label = %TokensLabel
+@onready var _owned_label: Label = %OwnedLabel
 
-var _top_nav_tabs_host: HBoxContainer
-var _bottom_nav_panel: PanelContainer
-var _bottom_nav_tabs_host: HBoxContainer
-var _dev_bar_panel: PanelContainer
+@onready var _top_nav_tabs_host: HBoxContainer = %TopNavTabsHost
+@onready var _bottom_nav_panel: PanelContainer = %MobileBottomNav
+@onready var _bottom_nav_tabs_host: HBoxContainer = %BottomNavTabsHost
+@onready var _dev_bar_panel: PanelContainer = %DevBarPanel
 
-var _packs_tab_btn: Button
-var _collection_tab_btn: Button
-var _squad_tab_btn: Button
-var _match_tab_btn: Button
-var _mute_btn: Button
-var _dev_toggle_btn: Button
+@onready var _packs_tab_btn: Button = %PacksTabButton
+@onready var _collection_tab_btn: Button = %CollectionTabButton
+@onready var _squad_tab_btn: Button = %SquadTabButton
+@onready var _match_tab_btn: Button = %MatchTabButton
+@onready var _mute_btn: Button = %MuteButton
+@onready var _dev_toggle_btn: Button = %DevToggleButton
+@onready var _brand_btn: Button = %BrandButton
+@onready var _lab_btn: Button = %LabButton
+@onready var _dev_coins_btn: Button = %DevCoinsButton
+@onready var _dev_tokens_btn: Button = %DevTokensButton
+@onready var _content_host: Control = %ContentHost
+
+@onready var _top_club_badge: ClubBadgeControl = %ClubBadge
+@onready var _top_club_name: Label = %ClubNameLabel
 
 var _packs_view: PackOpeningView
 var _collection_view: CollectionView
@@ -29,16 +37,14 @@ var _squad_view: SquadTacticsView
 var _match_view: MatchView
 var _lab_view: Control
 var _club_designer: ClubDesignerModal
-var _top_club_badge: ClubBadgeControl
-var _top_club_name: Label
 
 var _current_tab: int = 0
 var _is_mobile_nav: bool = false
 
 
 func _ready() -> void:
-	theme = _build_global_theme()
-	_build_layout()
+	_wire_shell_controls()
+	_mount_views()
 	CollectionManager.changed.connect(_update_currency_hud)
 	ClubIdentity.changed.connect(_update_club_brand_hud)
 	resized.connect(_update_responsive_nav)
@@ -56,131 +62,52 @@ func _exit_tree() -> void:
 		ClubIdentity.changed.disconnect(_update_club_brand_hud)
 
 
-static func _build_global_theme() -> Theme:
-	var th := Theme.new()
-	var tip := StyleBoxFlat.new()
-	tip.bg_color = Color(0.075, 0.088, 0.082, 0.98)
-	tip.border_color = UiTheme.HAIRLINE_STRONG
-	tip.border_width_top = 2; tip.border_width_bottom = 1; tip.border_width_left = 1; tip.border_width_right = 1
-	tip.corner_radius_top_left = 10; tip.corner_radius_top_right = 10
-	tip.corner_radius_bottom_left = 10; tip.corner_radius_bottom_right = 10
-	tip.content_margin_left = 12; tip.content_margin_right = 12
-	tip.content_margin_top = 9; tip.content_margin_bottom = 9
-	tip.shadow_color = Color(0, 0, 0, 0.65); tip.shadow_size = 12; tip.shadow_offset = Vector2(0, 4)
-	th.set_stylebox("panel", "TooltipPanel", tip)
-	th.set_color("font_color", "TooltipLabel", UiTheme.TEXT_PRIMARY)
-	th.set_font_size("font_size", "TooltipLabel", 15)
-	return th
+func _wire_shell_controls() -> void:
+	_brand_btn.pressed.connect(func() -> void: AudioManager.play_click(); _club_designer.open())
+	_packs_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(0))
+	_collection_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(1))
+	_squad_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(2))
+	_match_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(3))
 
-
-func _build_layout() -> void:
-	var bg := ColorRect.new()
-	bg.color = UiTheme.BG_CANVAS; bg.anchor_right = 1.0; bg.anchor_bottom = 1.0; add_child(bg)
-
-	var root_vbox := VBoxContainer.new()
-	root_vbox.anchor_right = 1.0; root_vbox.anchor_bottom = 1.0
-	root_vbox.add_theme_constant_override("separation", 0); add_child(root_vbox)
-
-	var nav_panel := PanelContainer.new(); nav_panel.custom_minimum_size = Vector2(0, 60)
-	var nav_sb := StyleBoxFlat.new()
-	nav_sb.bg_color = UiTheme.BG_DEEP; nav_sb.border_color = UiTheme.HAIRLINE; nav_sb.border_width_bottom = 1
-	nav_sb.content_margin_left = 20; nav_sb.content_margin_right = 20
-	nav_sb.content_margin_top = 10; nav_sb.content_margin_bottom = 10
-	nav_panel.add_theme_stylebox_override("panel", nav_sb); root_vbox.add_child(nav_panel)
-
-	var nav_row := HBoxContainer.new(); nav_row.add_theme_constant_override("separation", 8); nav_panel.add_child(nav_row)
-
-	var brand_wrap := MarginContainer.new(); brand_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var brand_row := HBoxContainer.new(); brand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE; brand_row.add_theme_constant_override("separation", 8)
-	_top_club_badge = ClubBadgeControl.new(); _top_club_badge.custom_minimum_size = Vector2(30, 30); _top_club_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	brand_row.add_child(_top_club_badge)
-	_top_club_name = Label.new(); _top_club_name.text = str(ClubIdentity.data.get("ClubName", "Touchline FC"))
-	_top_club_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER; UiTheme.apply_display_font(_top_club_name, 26)
-	_top_club_name.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); brand_row.add_child(_top_club_name)
-	var brand_btn := Button.new(); brand_btn.flat = true; brand_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	brand_btn.tooltip_text = "Customize club name, badge & team kit"; brand_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	brand_btn.pressed.connect(func() -> void: AudioManager.play_click(); _club_designer.open())
-	brand_wrap.add_child(brand_row); brand_wrap.add_child(brand_btn); nav_row.add_child(brand_wrap)
-
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(12, 0); nav_row.add_child(gap)
-
-	_top_nav_tabs_host = HBoxContainer.new(); _top_nav_tabs_host.add_theme_constant_override("separation", 4); nav_row.add_child(_top_nav_tabs_host)
-	_packs_tab_btn = _make_nav_btn("Open packs", "packs", 0)
-	_collection_tab_btn = _make_nav_btn("My collection", "collection", 1)
-	_squad_tab_btn = _make_nav_btn("Squad & tactics", "squad", 2)
-	_match_tab_btn = _make_nav_btn("Matchday", "matchday", 3)
-	for b in [_packs_tab_btn, _collection_tab_btn, _squad_tab_btn, _match_tab_btn]:
-		_top_nav_tabs_host.add_child(b)
-
-	var spacer := Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nav_row.add_child(spacer)
-
-	var a_pill: Dictionary = _make_hud_pill("album", "12/400", UiTheme.TEXT_SECONDARY, UiTheme.TEXT_MUTED)
-	_owned_label = a_pill["label"] as Label; nav_row.add_child(a_pill["pill"] as Control)
-	var t_pill: Dictionary = _make_hud_pill("tokens", "50", Color.html("#67E8F9"), Color.html("#67E8F9"))
-	_tokens_label = t_pill["label"] as Label; nav_row.add_child(t_pill["pill"] as Control)
-	var c_pill: Dictionary = _make_hud_pill("coins", "1,000", Color.html("#F2B738"), UiTheme.TEXT_PRIMARY)
-	_coins_label = c_pill["label"] as Label; nav_row.add_child(c_pill["pill"] as Control)
-
-	var g2 := Control.new(); g2.custom_minimum_size = Vector2(4, 0); nav_row.add_child(g2)
-
-	_mute_btn = Button.new(); _mute_btn.text = "SFX"; _mute_btn.icon = _load_icon("sound_on"); _mute_btn.custom_minimum_size = Vector2(72, 36)
-	UiTheme.style_secondary_button(_mute_btn, 36)
 	_mute_btn.pressed.connect(func() -> void:
 		AudioManager.toggle_mute()
 		_mute_btn.icon = _load_icon("sound_off" if AudioManager.is_muted else "sound_on")
 		_mute_btn.text = "Muted" if AudioManager.is_muted else "SFX"
 	)
-	nav_row.add_child(_mute_btn)
+	_dev_toggle_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_dev_bar_panel.visible = not _dev_bar_panel.visible
+	)
+	_lab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(4))
+	_dev_coins_btn.pressed.connect(func() -> void: AudioManager.play_click(); CollectionManager.add_coins(500))
+	_dev_tokens_btn.pressed.connect(func() -> void: AudioManager.play_click(); CollectionManager.add_tokens(100))
 
-	_dev_toggle_btn = Button.new(); _dev_toggle_btn.text = "Dev"; _dev_toggle_btn.icon = _load_icon("dev"); _dev_toggle_btn.custom_minimum_size = Vector2(68, 36)
-	UiTheme.style_secondary_button(_dev_toggle_btn, 36)
-	_dev_toggle_btn.pressed.connect(func() -> void: AudioManager.play_click(); _dev_bar_panel.visible = not _dev_bar_panel.visible)
-	nav_row.add_child(_dev_toggle_btn)
 
-	_dev_bar_panel = PanelContainer.new(); _dev_bar_panel.visible = false
-	var d_sb := StyleBoxFlat.new(); d_sb.bg_color = UiTheme.BG_CARD; d_sb.border_color = UiTheme.HAIRLINE; d_sb.border_width_bottom = 1
-	d_sb.content_margin_left = 20; d_sb.content_margin_right = 20; d_sb.content_margin_top = 6; d_sb.content_margin_bottom = 6
-	_dev_bar_panel.add_theme_stylebox_override("panel", d_sb); root_vbox.add_child(_dev_bar_panel)
+func _mount_views() -> void:
+	_packs_view = PackOpeningView.new()
+	_packs_view.anchor_right = 1.0; _packs_view.anchor_bottom = 1.0
+	_content_host.add_child(_packs_view)
 
-	var dev_row := HBoxContainer.new(); dev_row.add_theme_constant_override("separation", 8); _dev_bar_panel.add_child(dev_row)
-	var dev_tag := Label.new(); dev_tag.text = "Developer tools"; dev_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dev_tag.add_theme_font_size_override("font_size", 16); dev_tag.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); dev_row.add_child(dev_tag)
-	var dsp := Control.new(); dsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dev_row.add_child(dsp)
+	_collection_view = CollectionView.new()
+	_collection_view.anchor_right = 1.0; _collection_view.anchor_bottom = 1.0
+	_content_host.add_child(_collection_view)
 
-	var lab_btn := Button.new(); lab_btn.text = "Generator lab"; UiTheme.style_secondary_button(lab_btn, 34)
-	lab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(4)); dev_row.add_child(lab_btn)
-	var dc_btn := Button.new(); dc_btn.text = "+500 coins"; UiTheme.style_secondary_button(dc_btn, 34)
-	dc_btn.pressed.connect(func() -> void: AudioManager.play_click(); CollectionManager.add_coins(500)); dev_row.add_child(dc_btn)
-	var dt_btn := Button.new(); dt_btn.text = "+100 tokens"; UiTheme.style_secondary_button(dt_btn, 34)
-	dt_btn.pressed.connect(func() -> void: AudioManager.play_click(); CollectionManager.add_tokens(100)); dev_row.add_child(dt_btn)
-
-	var content_margin := MarginContainer.new(); content_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_margin.add_theme_constant_override("margin_left", 20); content_margin.add_theme_constant_override("margin_right", 20)
-	content_margin.add_theme_constant_override("margin_top", 16); content_margin.add_theme_constant_override("margin_bottom", 16)
-	root_vbox.add_child(content_margin)
-
-	var content_host := Control.new(); content_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL; content_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_margin.add_child(content_host)
-
-	_packs_view = PackOpeningView.new(); _packs_view.anchor_right = 1.0; _packs_view.anchor_bottom = 1.0; content_host.add_child(_packs_view)
-	_collection_view = CollectionView.new(); _collection_view.anchor_right = 1.0; _collection_view.anchor_bottom = 1.0; content_host.add_child(_collection_view)
-	_squad_view = SquadTacticsView.new(); _squad_view.anchor_right = 1.0; _squad_view.anchor_bottom = 1.0
+	_squad_view = SquadTacticsView.new()
+	_squad_view.anchor_right = 1.0; _squad_view.anchor_bottom = 1.0
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
-	content_host.add_child(_squad_view)
-	_match_view = MatchView.new(); _match_view.anchor_right = 1.0; _match_view.anchor_bottom = 1.0; content_host.add_child(_match_view)
+	_content_host.add_child(_squad_view)
+
+	_match_view = MatchView.new()
+	_match_view.anchor_right = 1.0; _match_view.anchor_bottom = 1.0
+	_content_host.add_child(_match_view)
 
 	var lab_scene: PackedScene = ResourceLoader.load(GENERATOR_PREVIEW_SCENE_PATH) as PackedScene
 	_lab_view = lab_scene.instantiate() as Control
-	_lab_view.anchor_right = 1.0; _lab_view.anchor_bottom = 1.0; content_host.add_child(_lab_view)
+	_lab_view.anchor_right = 1.0; _lab_view.anchor_bottom = 1.0
+	_content_host.add_child(_lab_view)
 
-	_bottom_nav_panel = PanelContainer.new(); _bottom_nav_panel.visible = false; _bottom_nav_panel.custom_minimum_size = Vector2(0, 56)
-	var b_sb := StyleBoxFlat.new(); b_sb.bg_color = UiTheme.BG_DEEP; b_sb.border_color = UiTheme.HAIRLINE; b_sb.border_width_top = 1
-	b_sb.content_margin_left = 12; b_sb.content_margin_right = 12; b_sb.content_margin_top = 6; b_sb.content_margin_bottom = 6
-	_bottom_nav_panel.add_theme_stylebox_override("panel", b_sb); root_vbox.add_child(_bottom_nav_panel)
-	_bottom_nav_tabs_host = HBoxContainer.new(); _bottom_nav_tabs_host.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bottom_nav_tabs_host.add_theme_constant_override("separation", 6); _bottom_nav_panel.add_child(_bottom_nav_tabs_host)
-
-	_club_designer = ClubDesignerModal.new(); add_child(_club_designer)
+	_club_designer = ClubDesignerModal.new()
+	add_child(_club_designer)
 
 
 func _update_club_brand_hud() -> void:
@@ -192,27 +119,8 @@ static func _load_icon(icon_name: String) -> Texture2D:
 	return ResourceLoader.load("res://assets/icons/icon_%s.png" % icon_name) as Texture2D
 
 
-static func _make_hud_pill(icon_name: String, initial: String, icon_tint: Color, text_col: Color) -> Dictionary:
-	var pill := PanelContainer.new(); pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 8, 9, 5, UiTheme.HAIRLINE, 1))
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 5); pill.add_child(row)
-	var ico := TextureRect.new(); ico.texture = _load_icon(icon_name); ico.custom_minimum_size = Vector2(15, 15)
-	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; ico.modulate = icon_tint; ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(ico)
-	var lbl := Label.new(); lbl.text = initial; lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lbl.add_theme_font_size_override("font_size", 15); lbl.add_theme_color_override("font_color", text_col); row.add_child(lbl)
-	return {"pill": pill, "label": lbl}
-
-
-func _make_nav_btn(txt: String, icon_name: String, tab_idx: int) -> Button:
-	var btn := Button.new(); btn.text = txt; btn.icon = _load_icon(icon_name)
-	btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(tab_idx))
-	return btn
-
-
 func _update_responsive_nav() -> void:
-	var want_mobile: bool = size.x < 920.0
+	var want_mobile: bool = size.x < MOBILE_NAV_BREAKPOINT
 	if want_mobile == _is_mobile_nav and _bottom_nav_panel.visible == want_mobile:
 		return
 	_is_mobile_nav = want_mobile
@@ -234,10 +142,10 @@ func show_tab(index: int) -> void:
 	_match_view.visible = index == 3
 	_lab_view.visible = index == 4
 
-	UiTheme.style_nav_tab(_packs_tab_btn, index == 0)
-	UiTheme.style_nav_tab(_collection_tab_btn, index == 1)
-	UiTheme.style_nav_tab(_squad_tab_btn, index == 2)
-	UiTheme.style_nav_tab(_match_tab_btn, index == 3)
+	_packs_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 0 else &"NavTabButton"
+	_collection_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 1 else &"NavTabButton"
+	_squad_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 2 else &"NavTabButton"
+	_match_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 3 else &"NavTabButton"
 
 	if index != 3:
 		AudioManager.set_match_crowd_ambience(false)
