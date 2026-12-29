@@ -9,7 +9,7 @@
 > **Player Generation:** Every league generates its own unique deterministic player pool (`LeagueId`-salted) across **40 real nations** with 4 dynamic talent tiers (e.g., Tier 4 nations like India produce ~1-in-1,000 Legendary wonderkids)  
 > **Monetization:** 100% Free-to-Play (zero pay-to-win) — optional **cosmetic purchases** and **ad removal** only  
 > **Match Viewer:** Full 2D 16-bit Pixel Pitch (`24×24`) + Pure Tactics & Substitutions (no arcade buffs)  
-> **Migration Plan:** See [`docs/MIGRATION_GDSCRIPT.md`](MIGRATION_GDSCRIPT.md)  
+> **Scene Guide:** See [`docs/SCENE_ARCHITECTURE.md`](SCENE_ARCHITECTURE.md) and [`docs/DESIGN.md`](DESIGN.md)  
 > **Statuses:** `idea` → `designed` → `in progress` → `implemented`
 
 ## Milestone 1: Procedural Character Generator — `implemented`
@@ -66,8 +66,9 @@
 - [ ] Full cross-platform save/load (`scripts/systems/save_manager.gd`)
 
 ## Milestone 6: GDScript Web/Android Export, itch.io Launch & Online Multiplayer — `in progress`
-- [x] Port plan & architecture (`docs/MIGRATION_GDSCRIPT.md`) on branch `gdscript-web`
-- [ ] Complete C# → GDScript 2.0 port (`30` scripts, verified parity via `--test-match-sim`, `--test-freekicks`, `--capture-screens`)
+- [x] Complete C# → GDScript 2.0 port (`main`, C# backup tagged `csharp-backup`) & full native `.tscn` visual-editor migration (`tscn-migration`, `docs/SCENE_ARCHITECTURE.md`)
+- [x] Expand `names.json` to **`36,000` fictional everyday names** (40 nations × 30 × 30, scrubbed real footballer names)
+- [x] Brand crest, app icon (`config/icon`), adaptive foreground, header banner & `docs/DESIGN.md`
 - [ ] Android APK export & device testing (Sensor Landscape)
 - [ ] Single-threaded HTML5 / WebGL 2 export & itch.io release (`butler push`) — covers desktop, Android Chrome & iPhone Safari
 - [ ] Cloud backend (e.g. Supabase): accounts, friend leagues, live cooldown lobbies, bot backfill trigger, async PvP challenges

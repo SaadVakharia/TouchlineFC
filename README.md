@@ -2,7 +2,7 @@
 
 A **7v7 football card-collection and tactical matchday manager** built with **Godot 4.8 (GDScript 2.0)** and dual-scale 16-bit pixel art (`48×48` card portraits + `24×24` live pitch sprites), targeting **Android (Sensor Landscape)** and **Browser (HTML5 / WebGL 2 on itch.io)**.
 
-> **Branch note:** `main` is now the **GDScript 2.0** version for native WebGL 2 + Android exports. The complete, verified **C# / .NET 10** backup is preserved under tag **`csharp-backup`** (`a47ce8c`). See [`TouchlineFC/docs/MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md).
+> **Branch note:** `main` is now the **GDScript 2.0** version for native WebGL 2 + Android exports. The complete, verified **C# / .NET 10** backup is preserved under tag **`csharp-backup`** (`a47ce8c`). See [`TouchlineFC/docs/SCENE_ARCHITECTURE.md`](TouchlineFC/docs/SCENE_ARCHITECTURE.md) and [`TouchlineFC/docs/DESIGN.md`](TouchlineFC/docs/DESIGN.md).
 
 ![Touchline FC Squad and Tactics](TouchlineFC/docs/media/squad_tactics.png)
 
@@ -41,7 +41,7 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
   - `scripts/match/` — Deterministic `MatchSimulationEngine`, `MatchCommand`, overlays, broadcast `MatchView`
   - `scripts/systems/` — Procedural `AudioManager` (crowd bed + pitch foley)
   - `scripts/ui/` — `UiTheme` design tokens & `ClubBadgeControl`
-  - `docs/` — [`DESIGN.md`](TouchlineFC/docs/DESIGN.md), [`DEVLOG.md`](TouchlineFC/docs/DEVLOG.md), [`MILESTONES.md`](TouchlineFC/docs/MILESTONES.md), [`GAME_LOOP.md`](TouchlineFC/docs/GAME_LOOP.md), [`MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md)
+  - `docs/` — [`DESIGN.md`](TouchlineFC/docs/DESIGN.md), [`SCENE_ARCHITECTURE.md`](TouchlineFC/docs/SCENE_ARCHITECTURE.md), [`DEVLOG.md`](TouchlineFC/docs/DEVLOG.md), [`MILESTONES.md`](TouchlineFC/docs/MILESTONES.md), [`GAME_LOOP.md`](TouchlineFC/docs/GAME_LOOP.md)
 
 ## Running Locally
 

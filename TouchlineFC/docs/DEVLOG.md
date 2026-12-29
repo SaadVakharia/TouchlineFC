@@ -24,6 +24,22 @@
 
 ## Devlog Entries
 
+### DL-074 — Native Godot `.tscn` Migration (Phases 0–6), `DESIGN.md`, `SCENE_ARCHITECTURE.md` & 36,000 Safe Names
+- **Date:** 2026-12-29
+- **Milestone:** Architecture & Visual Editor Workflow (`tscn-migration`)
+- **What changed:**
+  - **Phase 0 (`dd48444`):** Added [`docs/DESIGN.md`](DESIGN.md), global [`assets/theme/dugout_theme.tres`](../assets/theme/dugout_theme.tres) (with Theme Type Variations), `20` reusable `StyleBoxFlat` `.tres` presets, `4` `ShaderMaterial` `.tres` presets (`foil_rare/epic/legendary`, `pixel_palette_base`), and multi-resolution headless layout test [`tests/test_ui_layout.gd`](../tests/test_ui_layout.gd).
+  - **Phase 1 (`a38ccb4` + `df27a45`):** Converted `CharacterRenderer.tscn` (all **4 pivots + 20 named `Sprite2D`s**, `@tool`), `ClubBadge.tscn` (`@tool`), `InfoBadge.tscn`, and `CardView.tscn` (with `AnimationPlayer` `flip_reveal` / `flip_reveal_big` + crest back + `.tres` foil). Unified Generator Lab cards with `CardView.tscn` and fixed `ecu.png` → `ECU.png` case sensitivity.
+  - **Safe fictional name bank (`a40c433`):** Scrubbed all real pro footballer names from `data/character_components/names.json` and expanded every nation from `20×20` to `30×30` (`36,000` ASCII-safe everyday regional combinations, `0` duplicates).
+  - **Phase 2 (`8de090d`):** Converted `MainShell.tscn` to a full editable node tree and raised compact mobile bottom-nav breakpoint from `920px` → `1180px`, fixing `1024×600` top-bar overflow.
+  - **Phase 3 (`1c3f046`):** Converted `PackBurstParticles.tscn` (`CPUParticles2D`), `PackShopCard.tscn` (`AnimationPlayer` `open_pop`), `PackOpeningView.tscn`, and `CollectionView.tscn`; mounted both inside `MainShell.tscn`. Hit **`0` layout issues across `1280×720`, `1600×720`, and `1024×600`**.
+  - **Phase 4 (`0898be4`):** Converted `SquadTacticsView.tscn` (with `@tool` `TacticalPitchBackdrop` + `BenchTabButton`), `PlayerDetailModal.tscn`, and `ClubDesignerModal.tscn`; mounted inside `MainShell.tscn` and wired `PlayerDetailModal.tscn` in `match_view.gd`.
+  - **Phase 5 (`6d74abe`):** Converted `MatchdayView.tscn` (scoreboard, pitch stage, editable `HalfTimeOverlay`, `ReplayBanner`, bottom controls, `Stats`/`Ratings`/`Lineups` tabs + all 8 comparison bar rows) and mounted inside `MainShell.tscn`.
+  - **Phase 6:** Converted `CharacterPreview.tscn` (mounted inside `MainShell.tscn` — **all 5 views now live in `MainShell.tscn`**!), removed dead `character_card_tile.gd`, and added [`docs/SCENE_ARCHITECTURE.md`](SCENE_ARCHITECTURE.md).
+- **Verification:** `check_godot_project.py` (`0` errors, `0` warnings), `check_scripts_compile.gd` (`0` broken), `test_ui_layout.gd` (`0` issues at `1280×720`, `1600×720`, `1024×600`), `--capture-screens` pixel-matched baseline across all screens, plus `--test-match-sim`, `--test-freekicks`, and `--profile-perf`.
+
+---
+
 ### DL-073 — New Touchline FC Crest Logo, App Icons, Banner & Docs Branding
 - **Date:** 2026-12-29
 - **Milestone:** Branding & Export Readiness
