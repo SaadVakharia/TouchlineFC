@@ -924,7 +924,7 @@ class LiveSubsOverlay extends Control:
 		vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pw.add_child(vpc)
 		var vp := SubViewport.new(); vp.size = Vector2i(60, 62); vp.transparent_bg = true
 		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE; vpc.add_child(vp)
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE; vpc.add_child(vp)
 		var rend := _renderer_scene.instantiate() as CharacterRenderer
 		rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48; rend.position = Vector2(30, 84); rend.scale = Vector2(1.8, 1.8)
 		rend.enable_idle_animation = false; vp.add_child(rend)
@@ -987,6 +987,7 @@ class LiveSubsOverlay extends Control:
 class FifaCornerPlayerHud extends PanelContainer:
 	var _is_home: bool = true
 	var _portrait: CharacterRenderer
+	var _vp: SubViewport
 	var _pos_label: Label
 	var _name_label: Label
 	var _rating_label: Label
@@ -997,6 +998,7 @@ class FifaCornerPlayerHud extends PanelContainer:
 	var _last_n: String = ""
 	var _last_pos: String = ""
 	var _last_sn: int = 0
+	var _last_stam_pct: int = -1
 
 	func setup(renderer_scene: PackedScene, is_home: bool) -> void:
 		_is_home = is_home
@@ -1018,9 +1020,12 @@ class FifaCornerPlayerHud extends PanelContainer:
 		var row := HBoxContainer.new(); row.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_theme_constant_override("separation", 8); add_child(row)
 		var vpc := SubViewportContainer.new(); vpc.custom_minimum_size = Vector2(36, 36); vpc.stretch = false
 		vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var vp := SubViewport.new(); vp.size = Vector2i(36, 36); vp.transparent_bg = true
+		var vp := SubViewport.new()
+		vp.size = Vector2i(36, 36); vp.transparent_bg = true
 		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE; vpc.add_child(vp)
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		vpc.add_child(vp)
+		_vp = vp
 		_portrait = renderer_scene.instantiate() as CharacterRenderer
 		_portrait.scale_mode = CharacterEnums.CharacterScaleMode.CARD48; _portrait.position = Vector2(18, 48); _portrait.scale = Vector2(0.95, 0.95)
 		_portrait.enable_idle_animation = false; vp.add_child(_portrait)
@@ -1052,6 +1057,7 @@ class FifaCornerPlayerHud extends PanelContainer:
 	func set_team_accent(accent: Color) -> void:
 		_box_style.border_color = accent
 		_pos_label.add_theme_color_override("font_color", accent.lightened(0.18))
+		_last_pid = ""
 
 	func update_agent(agent: MatchSimulationEngine.MatchAgent, has_pos: bool, team_win: bool, is_draw: bool, kit: AppearanceConfig) -> void:
 		if agent == null:
@@ -1060,7 +1066,10 @@ class FifaCornerPlayerHud extends PanelContainer:
 		modulate = Color.WHITE if has_pos else Color(1, 1, 1, 0.62)
 		var changed_p: bool = _last_pid != agent.player.player_id
 		if changed_p and kit != null:
-			_last_pid = agent.player.player_id; _portrait.apply_appearance(kit)
+			_last_pid = agent.player.player_id
+			_portrait.apply_appearance(kit)
+			if _vp != null:
+				_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var sn: int = SquadManager.get_jersey_number(agent.player) if agent.is_home else ((agent.index % 7) + 1)
 		if _last_pos != agent.slot_label:
 			_last_pos = agent.slot_label; _pos_label.text = agent.slot_label
@@ -1075,8 +1084,11 @@ class FifaCornerPlayerHud extends PanelContainer:
 		if _last_r != rt:
 			_last_r = rt; _rating_label.text = rt
 			_rating_label.add_theme_color_override("font_color", Color.html("#F2B738") if r >= 8.0 else (UiTheme.POSITIVE if r >= 7.0 else (UiTheme.TEXT_PRIMARY if r >= 6.0 else UiTheme.NEGATIVE)))
-		_stamina_fill.anchor_right = clampf(agent.stamina / 100.0, 0.04, 1.0)
-		_stamina_fill.color = UiTheme.POSITIVE if agent.stamina >= 70.0 else (UiTheme.WARNING if agent.stamina >= 45.0 else UiTheme.NEGATIVE)
+		var spct: int = int(clampf(agent.stamina, 4.0, 100.0))
+		if spct != _last_stam_pct:
+			_last_stam_pct = spct
+			_stamina_fill.anchor_right = float(spct) / 100.0
+			_stamina_fill.color = UiTheme.POSITIVE if spct >= 70 else (UiTheme.WARNING if spct >= 45 else UiTheme.NEGATIVE)
 
 
 class VarCheckOverlay extends PanelContainer:

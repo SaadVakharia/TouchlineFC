@@ -225,9 +225,12 @@ static func _make_wav(pcm: PackedByteArray, loop: bool = false) -> AudioStreamWA
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = SAMPLE_RATE
 	w.stereo = false
+	var sample_count: int = int(pcm.size() / 2)
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
 	w.loop_begin = 0
-	w.loop_end = int(pcm.size() / 2) if loop else 0
+	# Godot's AudioStreamPlaybackWAV mixer reads up to loop_end inclusively,
+	# so setting loop_end = sample_count reads past the end of data (SIGSEGV on Android).
+	w.loop_end = maxi(0, sample_count - 1) if loop else 0
 	return w
 
 

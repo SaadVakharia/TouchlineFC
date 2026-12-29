@@ -10,6 +10,8 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 @onready var _tokens_label: Label = %TokensLabel
 @onready var _owned_label: Label = %OwnedLabel
 
+@onready var _safe_area_margin: MarginContainer = %SafeAreaMargin
+@onready var _content_margin: MarginContainer = %ContentMargin
 @onready var _top_nav_tabs_host: HBoxContainer = %TopNavTabsHost
 @onready var _bottom_nav_panel: PanelContainer = %MobileBottomNav
 @onready var _bottom_nav_tabs_host: HBoxContainer = %BottomNavTabsHost
@@ -39,19 +41,64 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 
 var _current_tab: int = 0
 var _is_mobile_nav: bool = false
+var _sim_safe_area: Array[int] = []
 
 
 func _ready() -> void:
+	_parse_sim_safe_area()
 	_wire_shell_controls()
 	_mount_views()
 	CollectionManager.changed.connect(_update_currency_hud)
 	ClubIdentity.changed.connect(_update_club_brand_hud)
 	resized.connect(_update_responsive_nav)
+	resized.connect(_apply_safe_area)
 	_update_currency_hud()
 	_update_club_brand_hud()
 	show_tab(0)
 	_update_responsive_nav()
+	_apply_safe_area.call_deferred()
 	_check_cli_modes()
+
+
+func _parse_sim_safe_area() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--simulate-safe-area="):
+			var parts: PackedStringArray = arg.substr("--simulate-safe-area=".length()).split(",")
+			if parts.size() == 4:
+				_sim_safe_area = [parts[0].to_int(), parts[1].to_int(), parts[2].to_int(), parts[3].to_int()]
+
+
+func _apply_safe_area() -> void:
+	var ml: int = 0; var mt: int = 0; var mr: int = 0; var mb: int = 0
+	if _sim_safe_area.size() == 4:
+		ml = _sim_safe_area[0]; mt = _sim_safe_area[1]; mr = _sim_safe_area[2]; mb = _sim_safe_area[3]
+	elif OS.has_feature("mobile"):
+		var win_sz: Vector2i = DisplayServer.window_get_size()
+		var ui_sz: Vector2 = get_viewport_rect().size
+		if win_sz.x > 0 and win_sz.y > 0 and ui_sz.x > 0.0 and ui_sz.y > 0.0:
+			var win := Rect2(Vector2(DisplayServer.window_get_position()), Vector2(win_sz))
+			var safe := Rect2(DisplayServer.get_display_safe_area())
+			var inner: Rect2 = safe.intersection(win)
+			if inner.has_area():
+				var units: Vector2 = ui_sz / win.size
+				var first: Vector2 = (inner.position - win.position) * units
+				var last: Vector2 = (win.end - inner.end) * units
+				ml = ceili(first.x); mt = ceili(first.y)
+				mr = ceili(last.x); mb = ceili(last.y)
+		# Keep shield badge, buttons & cards clear of phone rounded corners & Game Turbo edge
+		ml = maxi(ml, 28)
+		mr = maxi(mr, 28)
+		mt = maxi(mt, 4)
+		mb = maxi(mb, 6)
+	_safe_area_margin.add_theme_constant_override("margin_left", ml)
+	_safe_area_margin.add_theme_constant_override("margin_top", mt)
+	_safe_area_margin.add_theme_constant_override("margin_right", mr)
+	_safe_area_margin.add_theme_constant_override("margin_bottom", mb)
+	if OS.has_feature("mobile") or not _sim_safe_area.is_empty():
+		_content_margin.add_theme_constant_override("margin_left", 10)
+		_content_margin.add_theme_constant_override("margin_right", 10)
+		_content_margin.add_theme_constant_override("margin_top", 8)
+		_content_margin.add_theme_constant_override("margin_bottom", 8)
 
 
 func _exit_tree() -> void:

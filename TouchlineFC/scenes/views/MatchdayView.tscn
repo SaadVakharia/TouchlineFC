@@ -21,10 +21,10 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_commentary.png" id="19_comm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_score"]
-content_margin_left = 16.0
-content_margin_top = 10.0
-content_margin_right = 16.0
-content_margin_bottom = 10.0
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
 bg_color = Color(0.101961, 0.117647, 0.109804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -85,10 +85,10 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ctrl"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
 bg_color = Color(0.101961, 0.117647, 0.109804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -101,10 +101,10 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_right"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
 bg_color = Color(0.101961, 0.117647, 0.109804, 1)
 border_width_left = 1
 border_width_top = 1
@@ -288,8 +288,8 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 2.05
-theme_override_constants/separation = 12
+size_flags_stretch_ratio = 2.25
+theme_override_constants/separation = 8
 
 [node name="PitchPanel" type="PanelContainer" parent="RootVBox/Split/LeftCol"]
 layout_mode = 2
@@ -532,7 +532,7 @@ text = "Mentality"
 
 [node name="DefendButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -540,7 +540,7 @@ text = "Defend"
 
 [node name="BalancedButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -548,7 +548,7 @@ text = "Balanced"
 
 [node name="AttackButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -578,7 +578,7 @@ text = "Press"
 
 [node name="PressLowButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -586,7 +586,7 @@ text = "Low"
 
 [node name="PressMedButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -594,7 +594,7 @@ text = "Med"
 
 [node name="PressHighButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(60, 34)
+custom_minimum_size = Vector2(60, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -607,7 +607,7 @@ size_flags_horizontal = 3
 [node name="SubsButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
 unique_name_in_owner = true
 texture_filter = 2
-custom_minimum_size = Vector2(158, 34)
+custom_minimum_size = Vector2(158, 38)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -619,7 +619,7 @@ custom_minimum_size = Vector2(316, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.95
+size_flags_stretch_ratio = 0.88
 theme_override_styles/panel = SubResource("StyleBoxFlat_right")
 
 [node name="VBox" type="VBoxContainer" parent="RootVBox/Split/RightPanel"]

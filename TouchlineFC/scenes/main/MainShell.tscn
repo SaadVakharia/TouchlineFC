@@ -64,40 +64,48 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0784314, 0.0901961, 0.0862745, 1)
 
-[node name="RootVBox" type="VBoxContainer" parent="."]
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="TopNavPanel" type="PanelContainer" parent="RootVBox"]
+[node name="TopNavPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
-[node name="NavRow" type="HBoxContainer" parent="RootVBox/TopNavPanel"]
+[node name="NavRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="BrandWrap" type="MarginContainer" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="BrandWrap" type="MarginContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="BrandRow" type="HBoxContainer" parent="RootVBox/TopNavPanel/NavRow/BrandWrap"]
+[node name="BrandRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/BrandWrap"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="ClubBadge" parent="RootVBox/TopNavPanel/NavRow/BrandWrap/BrandRow" instance=ExtResource("2_badge")]
+[node name="ClubBadge" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/BrandWrap/BrandRow" instance=ExtResource("2_badge")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="ClubNameLabel" type="Label" parent="RootVBox/TopNavPanel/NavRow/BrandWrap/BrandRow"]
+[node name="ClubNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/BrandWrap/BrandRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -105,7 +113,7 @@ theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
 theme_override_font_sizes/font_size = 26
 text = "Touchline FC"
 
-[node name="BrandButton" type="Button" parent="RootVBox/TopNavPanel/NavRow/BrandWrap"]
+[node name="BrandButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/BrandWrap"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -113,16 +121,16 @@ tooltip_text = "Customize club name, badge & team kit"
 mouse_default_cursor_shape = 2
 flat = true
 
-[node name="BrandGap" type="Control" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="BrandGap" type="Control" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 custom_minimum_size = Vector2(12, 0)
 layout_mode = 2
 
-[node name="TopNavTabsHost" type="HBoxContainer" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="TopNavTabsHost" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="PacksTabButton" type="Button" parent="RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
+[node name="PacksTabButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -132,7 +140,7 @@ theme_type_variation = &"NavTabActiveButton"
 text = "Open packs"
 icon = ExtResource("3_packs")
 
-[node name="CollectionTabButton" type="Button" parent="RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
+[node name="CollectionTabButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -142,7 +150,7 @@ theme_type_variation = &"NavTabButton"
 text = "My collection"
 icon = ExtResource("4_col")
 
-[node name="SquadTabButton" type="Button" parent="RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
+[node name="SquadTabButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -152,7 +160,7 @@ theme_type_variation = &"NavTabButton"
 text = "Squad & tactics"
 icon = ExtResource("5_squad")
 
-[node name="MatchTabButton" type="Button" parent="RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
+[node name="MatchTabButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TopNavTabsHost"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -162,20 +170,20 @@ theme_type_variation = &"NavTabButton"
 text = "Matchday"
 icon = ExtResource("6_match")
 
-[node name="NavSpacer" type="Control" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="NavSpacer" type="Control" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="AlbumPill" type="PanelContainer" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="AlbumPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"HudPill"
 
-[node name="Row" type="HBoxContainer" parent="RootVBox/TopNavPanel/NavRow/AlbumPill"]
+[node name="Row" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/AlbumPill"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="Icon" type="TextureRect" parent="RootVBox/TopNavPanel/NavRow/AlbumPill/Row"]
+[node name="Icon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/AlbumPill/Row"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
 custom_minimum_size = Vector2(15, 15)
@@ -186,7 +194,7 @@ texture = ExtResource("7_album")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="OwnedLabel" type="Label" parent="RootVBox/TopNavPanel/NavRow/AlbumPill/Row"]
+[node name="OwnedLabel" type="Label" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/AlbumPill/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -194,16 +202,16 @@ theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
 theme_override_font_sizes/font_size = 15
 text = "12/400"
 
-[node name="TokensPill" type="PanelContainer" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="TokensPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"HudPill"
 
-[node name="Row" type="HBoxContainer" parent="RootVBox/TopNavPanel/NavRow/TokensPill"]
+[node name="Row" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TokensPill"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="Icon" type="TextureRect" parent="RootVBox/TopNavPanel/NavRow/TokensPill/Row"]
+[node name="Icon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TokensPill/Row"]
 modulate = Color(0.403922, 0.909804, 0.976471, 1)
 texture_filter = 2
 custom_minimum_size = Vector2(15, 15)
@@ -214,7 +222,7 @@ texture = ExtResource("8_tok")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TokensLabel" type="Label" parent="RootVBox/TopNavPanel/NavRow/TokensPill/Row"]
+[node name="TokensLabel" type="Label" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/TokensPill/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -222,16 +230,16 @@ theme_override_colors/font_color = Color(0.403922, 0.909804, 0.976471, 1)
 theme_override_font_sizes/font_size = 15
 text = "50"
 
-[node name="CoinsPill" type="PanelContainer" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="CoinsPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"HudPill"
 
-[node name="Row" type="HBoxContainer" parent="RootVBox/TopNavPanel/NavRow/CoinsPill"]
+[node name="Row" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/CoinsPill"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="Icon" type="TextureRect" parent="RootVBox/TopNavPanel/NavRow/CoinsPill/Row"]
+[node name="Icon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/CoinsPill/Row"]
 modulate = Color(0.94902, 0.717647, 0.219608, 1)
 texture_filter = 2
 custom_minimum_size = Vector2(15, 15)
@@ -242,7 +250,7 @@ texture = ExtResource("9_coin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CoinsLabel" type="Label" parent="RootVBox/TopNavPanel/NavRow/CoinsPill/Row"]
+[node name="CoinsLabel" type="Label" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow/CoinsPill/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -250,11 +258,11 @@ theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
 theme_override_font_sizes/font_size = 15
 text = "1,000"
 
-[node name="RightGap" type="Control" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="RightGap" type="Control" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 custom_minimum_size = Vector2(4, 0)
 layout_mode = 2
 
-[node name="MuteButton" type="Button" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="MuteButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(72, 36)
@@ -265,7 +273,7 @@ theme_type_variation = &"SecondaryButton"
 text = "SFX"
 icon = ExtResource("10_sfx")
 
-[node name="DevToggleButton" type="Button" parent="RootVBox/TopNavPanel/NavRow"]
+[node name="DevToggleButton" type="Button" parent="SafeAreaMargin/RootVBox/TopNavPanel/NavRow"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(68, 36)
@@ -276,27 +284,27 @@ theme_type_variation = &"SecondaryButton"
 text = "Dev"
 icon = ExtResource("11_dev")
 
-[node name="DevBarPanel" type="PanelContainer" parent="RootVBox"]
+[node name="DevBarPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_devbar")
 
-[node name="DevRow" type="HBoxContainer" parent="RootVBox/DevBarPanel"]
+[node name="DevRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/DevBarPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="DevTag" type="Label" parent="RootVBox/DevBarPanel/DevRow"]
+[node name="DevTag" type="Label" parent="SafeAreaMargin/RootVBox/DevBarPanel/DevRow"]
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"MutedLabel"
 text = "Developer tools"
 
-[node name="DevSpacer" type="Control" parent="RootVBox/DevBarPanel/DevRow"]
+[node name="DevSpacer" type="Control" parent="SafeAreaMargin/RootVBox/DevBarPanel/DevRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="LabButton" type="Button" parent="RootVBox/DevBarPanel/DevRow"]
+[node name="LabButton" type="Button" parent="SafeAreaMargin/RootVBox/DevBarPanel/DevRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
@@ -304,7 +312,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "Generator lab"
 
-[node name="DevCoinsButton" type="Button" parent="RootVBox/DevBarPanel/DevRow"]
+[node name="DevCoinsButton" type="Button" parent="SafeAreaMargin/RootVBox/DevBarPanel/DevRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
@@ -312,7 +320,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "+500 coins"
 
-[node name="DevTokensButton" type="Button" parent="RootVBox/DevBarPanel/DevRow"]
+[node name="DevTokensButton" type="Button" parent="SafeAreaMargin/RootVBox/DevBarPanel/DevRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
@@ -320,7 +328,8 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "+100 tokens"
 
-[node name="ContentMargin" type="MarginContainer" parent="RootVBox"]
+[node name="ContentMargin" type="MarginContainer" parent="SafeAreaMargin/RootVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/margin_left = 20
@@ -328,50 +337,50 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 16
 
-[node name="ContentHost" type="Control" parent="RootVBox/ContentMargin"]
+[node name="ContentHost" type="Control" parent="SafeAreaMargin/RootVBox/ContentMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="PackOpeningView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("12_packs_view")]
+[node name="PackOpeningView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("12_packs_view")]
 unique_name_in_owner = true
 layout_mode = 1
 
-[node name="CollectionView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("13_col_view")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-
-[node name="SquadTacticsView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("14_squad_view")]
+[node name="CollectionView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("13_col_view")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
-[node name="MatchdayView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("16_match_view")]
+[node name="SquadTacticsView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("14_squad_view")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
-[node name="CharacterPreview" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("17_lab_view")]
+[node name="MatchdayView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("16_match_view")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
-[node name="MobileBottomNav" type="PanelContainer" parent="RootVBox"]
+[node name="CharacterPreview" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("17_lab_view")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="MobileBottomNav" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bottomnav")
 
-[node name="BottomNavTabsHost" type="HBoxContainer" parent="RootVBox/MobileBottomNav"]
+[node name="BottomNavTabsHost" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/MobileBottomNav"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="ClubDesignerModal" parent="." instance=ExtResource("15_club_modal")]
+[node name="ClubDesignerModal" parent="SafeAreaMargin" instance=ExtResource("15_club_modal")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

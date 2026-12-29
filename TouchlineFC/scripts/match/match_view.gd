@@ -12,14 +12,7 @@ const BOT_CLUB_NAMES: Array[String] = [
 ]
 
 
-class PixelPitchDrawer extends Node2D:
-	var engine: MatchSimulationEngine = null
-	var agent_visuals: Array[Dictionary] = [] # {"agent": MatchAgent, "node": CharacterRenderer}
-	var has_replay_ball: bool = false
-	var replay_ball_pos: Vector2 = Vector2.ZERO
-	var replay_ball_height: float = 0.0
-	var show_tactical_lines: bool = false
-
+class StaticPitchBg extends Node2D:
 	func _draw() -> void:
 		var w: float = MatchSimulationEngine.PITCH_WIDTH
 		var h: float = MatchSimulationEngine.PITCH_HEIGHT
@@ -51,8 +44,30 @@ class PixelPitchDrawer extends Node2D:
 		draw_rect(Rect2(w - 14.0, g_y, 12.0, g_h), net_col, true)
 		draw_rect(Rect2(w - 14.0, g_y, 12.0, g_h), chalk, false, 2.0)
 
+		# Dugouts & center tunnel
+		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.14, 0.10, 0.72))
+		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.29, 0.87, 0.50, 0.55), false, 1.0)
+		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.12, 0.16, 0.72))
+		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.98, 0.44, 0.52, 0.55), false, 1.0)
+		draw_rect(Rect2(w * 0.5 - 28.0, h - 12.0, 56.0, 12.0), Color(0.03, 0.04, 0.04, 0.85))
+		draw_line(Vector2(w * 0.5 - 28.0, h - 12.0), Vector2(w * 0.5 + 28.0, h - 12.0), Color(1, 1, 1, 0.45), 1.4)
+
+
+class PixelPitchDrawer extends Node2D:
+	var engine: MatchSimulationEngine = null
+	var agent_visuals: Array[Dictionary] = [] # {"agent": MatchAgent, "node": CharacterRenderer}
+	var has_replay_ball: bool = false
+	var replay_ball_pos: Vector2 = Vector2.ZERO
+	var replay_ball_height: float = 0.0
+	var show_tactical_lines: bool = false
+
+	func _draw() -> void:
 		if engine == null:
 			return
+		var w: float = MatchSimulationEngine.PITCH_WIDTH
+		var h: float = MatchSimulationEngine.PITCH_HEIGHT
+		var g_y: float = MatchSimulationEngine.GOAL_CENTER_Y - MatchSimulationEngine.GOAL_HALF_WIDTH
+		var g_h: float = MatchSimulationEngine.GOAL_HALF_WIDTH * 2.0
 
 		if engine.phase == MatchCommand.MatchPhase.GOAL_CELEBRATION:
 			var fc := Color(0.20, 0.88, 0.52, 0.42) if engine.last_goal_home else Color(0.95, 0.30, 0.34, 0.42)
@@ -70,7 +85,7 @@ class PixelPitchDrawer extends Node2D:
 			var pos: Vector2 = nd.position
 			var has_ball: bool = not hide_ring and engine.ball_owner == a
 			var ring: Color = (Color(0.29, 0.87, 0.50, alpha) if has_ball else Color(0.20, 0.80, 0.48, 0.56 * alpha)) if a.is_home else (Color(0.98, 0.44, 0.52, alpha) if has_ball else Color(0.95, 0.30, 0.34, 0.56 * alpha))
-			draw_arc(pos + Vector2(0.0, 2.0), 15.0 if has_ball else 11.0, 0.0, TAU, 20, ring, 3.0 if has_ball else 1.6)
+			draw_arc(pos + Vector2(0.0, 2.0), 15.0 if has_ball else 11.0, 0.0, TAU, 16, ring, 3.0 if has_ball else 1.6)
 			if not has_replay_ball and a.stamina < 75.0 and alpha > 0.45:
 				var frac: float = clampf(a.stamina / 100.0, 0.0, 1.0)
 				var sc := Color(0.90, 0.28, 0.30, alpha) if frac < 0.45 else Color(0.85, 0.64, 0.25, alpha)
@@ -78,14 +93,6 @@ class PixelPitchDrawer extends Node2D:
 				draw_rect(Rect2(pos.x - 10.0, pos.y + 13.0, 20.0 * frac, 3.0), sc)
 			if not has_replay_ball and a.yellow_cards > 0 and alpha > 0.45:
 				draw_rect(Rect2(pos.x + 9.0, pos.y - 22.0, 5.0, 7.0), Color(0.98, 0.80, 0.08, alpha))
-
-		# Dugouts & center tunnel
-		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.14, 0.10, 0.72))
-		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.29, 0.87, 0.50, 0.55), false, 1.0)
-		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.12, 0.16, 0.72))
-		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.98, 0.44, 0.52, 0.55), false, 1.0)
-		draw_rect(Rect2(w * 0.5 - 28.0, h - 12.0, 56.0, 12.0), Color(0.03, 0.04, 0.04, 0.85))
-		draw_line(Vector2(w * 0.5 - 28.0, h - 12.0), Vector2(w * 0.5 + 28.0, h - 12.0), Color(1, 1, 1, 0.45), 1.4)
 
 		if show_tactical_lines and engine.phase != MatchCommand.MatchPhase.HALF_TIME and engine.phase != MatchCommand.MatchPhase.FULL_TIME:
 			_draw_dashed_vline(engine.get_public_offside_line_x(true), 18.0, h - 18.0, Color(0.98, 0.80, 0.25, 0.55))
@@ -150,6 +157,7 @@ class MiniFormationPitch extends Control:
 var _renderer_scene: PackedScene
 var _engine: MatchSimulationEngine = MatchSimulationEngine.new()
 var _agent_visuals: Array[Dictionary] = []
+var _agent_node_map: Dictionary = {} # MatchAgent -> CharacterRenderer
 var _walking_off: Array[Dictionary] = []
 var _walking_in: Dictionary = {} # MatchAgent -> {"from": Vector2, "timer": float, "dur": float}
 var _tunnel_walk_progress: float = 0.0
@@ -236,6 +244,14 @@ var _live_ratings_list: VBoxContainer
 var _live_lineups_box: VBoxContainer
 var _rating_row_cache: Dictionary = {}
 var _cached_ratings_side: int = -1
+var _lineup_cache_sig: String = ""
+var _lineup_chip_cache: Dictionary = {} # player_id -> {"r_lbl", "rb", "sf", "badge_slot"}
+var _lineup_hdr_refs: Dictionary = {}
+var _last_clock_txt: String = ""
+var _last_ref_txt: String = ""
+var _last_strip_txt: String = ""
+var _last_subs_txt: String = ""
+var _last_tl_sig: int = -1
 
 var _lines_btn: Button
 var _pause_btn: Button
@@ -334,7 +350,7 @@ func _process(delta: float) -> void:
 	else:
 		AudioManager.set_match_crowd_ambience(false)
 
-	var dt: float = delta
+	var dt: float = minf(delta, 0.05)
 
 	if _is_playing_replay and not _engine.last_goal_replay_frames.is_empty():
 		_replay_cursor += dt * 30.0 * 0.60
@@ -369,10 +385,13 @@ func _process(delta: float) -> void:
 	elif _engine.is_running and not _paused:
 		var rem: float = dt * _sim_speed
 		var max_step: float = 1.0 / 60.0
-		while rem > 0.0 and _engine.is_running:
+		var max_substeps: int = int(ceilf(_sim_speed)) + 1
+		var substeps: int = 0
+		while rem > 0.0 and _engine.is_running and substeps < max_substeps:
 			var s: float = minf(rem, max_step)
 			_engine.step(s)
 			rem -= s
+			substeps += 1
 
 	var goal_now: bool = _engine.phase == MatchCommand.MatchPhase.GOAL_CELEBRATION
 	if _was_goal_celeb and not goal_now:
@@ -438,10 +457,15 @@ func _process(delta: float) -> void:
 
 		if _agent_name_labels.has(a):
 			var n_lbl: Label = _agent_name_labels[a] as Label
-			n_lbl.visible = show_names and not a.sent_off and _engine.ball_owner != a and _tunnel_walk_progress < 0.3
-			if n_lbl.visible:
+			var want_vis: bool = show_names and not a.sent_off and _engine.ball_owner != a and _tunnel_walk_progress < 0.3
+			if n_lbl.visible != want_vis:
+				n_lbl.visible = want_vis
+			if want_vis:
 				var sp2: Vector2 = r_pos * w_scale
-				n_lbl.position = Vector2(clampf(sp2.x - n_lbl.size.x * 0.5, 2.0, maxf(2.0, host_sz.x - n_lbl.size.x - 2.0)), clampf(sp2.y + 14.0 * w_scale.y, 2.0, maxf(2.0, host_sz.y - 18.0)))
+				var nx: float = clampf(sp2.x - n_lbl.size.x * 0.5, 2.0, maxf(2.0, host_sz.x - n_lbl.size.x - 2.0))
+				var ny: float = clampf(sp2.y + 14.0 * w_scale.y, 2.0, maxf(2.0, host_sz.y - 18.0))
+				if absf(n_lbl.position.x - nx) >= 0.5 or absf(n_lbl.position.y - ny) >= 0.5:
+					n_lbl.position = Vector2(nx, ny)
 
 	if _engine.ball_owner != null and show_names and _kickoff_walk_timer <= 0.05 and _tunnel_walk_progress < 0.25:
 		var owner := _engine.ball_owner
@@ -455,12 +479,12 @@ func _process(delta: float) -> void:
 			_carrier_label.text = tag_txt; _carrier_pill.reset_size()
 		_carrier_pill.visible = true
 		var p_sz: Vector2 = _carrier_pill.get_combined_minimum_size()
-		var o_pos: Vector2 = owner.position
-		for e in _agent_visuals:
-			if e["agent"] == owner:
-				o_pos = (e["node"] as CharacterRenderer).position; break
+		var o_pos: Vector2 = (_agent_node_map[owner] as CharacterRenderer).position if _agent_node_map.has(owner) else owner.position
 		var csp: Vector2 = o_pos * w_scale
-		_carrier_pill.position = Vector2(clampf(csp.x - p_sz.x * 0.5, 4.0, maxf(4.0, host_sz.x - p_sz.x - 4.0)), clampf(csp.y + 14.0 * w_scale.y, 4.0, maxf(4.0, host_sz.y - p_sz.y - 4.0)))
+		var cx: float = clampf(csp.x - p_sz.x * 0.5, 4.0, maxf(4.0, host_sz.x - p_sz.x - 4.0))
+		var cy: float = clampf(csp.y + 14.0 * w_scale.y, 4.0, maxf(4.0, host_sz.y - p_sz.y - 4.0))
+		if absf(_carrier_pill.position.x - cx) >= 0.5 or absf(_carrier_pill.position.y - cy) >= 0.5:
+			_carrier_pill.position = Vector2(cx, cy)
 	else:
 		_carrier_pill.visible = false
 
@@ -482,7 +506,10 @@ func _process(delta: float) -> void:
 		_away_corner_hud.visible = false
 
 	_pitch_drawer.queue_redraw()
-	_timeline_bar.queue_redraw()
+	var tl_sig: int = _engine.match_minute * 1000 + _engine.timeline_events.size()
+	if tl_sig != _last_tl_sig:
+		_last_tl_sig = tl_sig
+		_timeline_bar.queue_redraw()
 	_update_hud()
 
 	if _subs_overlay.visible:
@@ -588,6 +615,8 @@ func _build_layout() -> void:
 	vp.size_changed.connect(fit_pitch)
 	fit_pitch.call_deferred()
 
+	var static_pitch_bg := StaticPitchBg.new()
+	_world_root.add_child(static_pitch_bg)
 	_pitch_drawer = PixelPitchDrawer.new()
 	_pitch_drawer.engine = _engine
 	_pitch_drawer.agent_visuals = _agent_visuals
@@ -668,14 +697,14 @@ func _build_layout() -> void:
 	_ratings_pane = %RatingsPane
 	_lineups_pane = %LineupsPane
 
-	_poss_row = {"lv": %PossLV, "rv": %PossRV, "lb": %PossLB, "rb": %PossRB}
-	_pass_row = {"lv": %PassLV, "rv": %PassRV, "lb": %PassLB, "rb": %PassRB}
-	_shot_row = {"lv": %ShotLV, "rv": %ShotRV, "lb": %ShotLB, "rb": %ShotRB}
-	_save_row = {"lv": %SaveLV, "rv": %SaveRV, "lb": %SaveLB, "rb": %SaveRB}
-	_tackle_row = {"lv": %TackleLV, "rv": %TackleRV, "lb": %TackleLB, "rb": %TackleRB}
-	_intercept_row = {"lv": %IntLV, "rv": %IntRV, "lb": %IntLB, "rb": %IntRB}
-	_foul_row = {"lv": %FoulLV, "rv": %FoulRV, "lb": %FoulLB, "rb": %FoulRB}
-	_stamina_row = {"lv": %StamLV, "rv": %StamRV, "lb": %StamLB, "rb": %StamRB}
+	_poss_row = {"lv": %PossLV, "rv": %PossRV, "lb": %PossLB, "rb": %PossRB, "last_l": -1, "last_r": -1}
+	_pass_row = {"lv": %PassLV, "rv": %PassRV, "lb": %PassLB, "rb": %PassRB, "last_l": -1, "last_r": -1}
+	_shot_row = {"lv": %ShotLV, "rv": %ShotRV, "lb": %ShotLB, "rb": %ShotRB, "last_l": -1, "last_r": -1}
+	_save_row = {"lv": %SaveLV, "rv": %SaveRV, "lb": %SaveLB, "rb": %SaveRB, "last_l": -1, "last_r": -1}
+	_tackle_row = {"lv": %TackleLV, "rv": %TackleRV, "lb": %TackleLB, "rb": %TackleRB, "last_l": -1, "last_r": -1}
+	_intercept_row = {"lv": %IntLV, "rv": %IntRV, "lb": %IntLB, "rb": %IntRB, "last_l": -1, "last_r": -1}
+	_foul_row = {"lv": %FoulLV, "rv": %FoulRV, "lb": %FoulLB, "rb": %FoulRB, "last_l": -1, "last_r": -1}
+	_stamina_row = {"lv": %StamLV, "rv": %StamRV, "lb": %StamLB, "rb": %StamRB, "last_l": -1, "last_r": -1}
 
 	_set_piece_strip = %SetPieceStrip
 	_commentary_box = %CommentaryBox
@@ -727,6 +756,10 @@ static func _add_stat_bar_row(parent: VBoxContainer, icon_name: String, title_tx
 
 
 static func _update_stat_bar(row: Dictionary, left: int, right: int, suffix: String = "") -> void:
+	if int(row.get("last_l", -1)) == left and int(row.get("last_r", -1)) == right:
+		return
+	row["last_l"] = left
+	row["last_r"] = right
 	(row["lv"] as Label).text = "%d%s" % [left, suffix]
 	(row["rv"] as Label).text = "%d%s" % [right, suffix]
 	var total: int = left + right
@@ -912,7 +945,8 @@ func _agent_kit(a: MatchSimulationEngine.MatchAgent) -> AppearanceConfig:
 func _rebuild_player_sprites() -> void:
 	for c in _players_layer.get_children(): c.queue_free()
 	for lbl in _agent_name_labels.values(): (lbl as Label).queue_free()
-	_agent_name_labels.clear(); _agent_visuals.clear()
+	_agent_name_labels.clear(); _agent_visuals.clear(); _agent_node_map.clear()
+	_lineup_cache_sig = ""; _cached_ratings_side = -1
 	for a in _engine.agents:
 		var rend := _renderer_scene.instantiate() as CharacterRenderer
 		rend.scale_mode = CharacterEnums.CharacterScaleMode.PITCH24
@@ -920,13 +954,14 @@ func _rebuild_player_sprites() -> void:
 		_players_layer.add_child(rend)
 		rend.apply_appearance(_agent_kit(a))
 		_agent_visuals.append({"agent": a, "node": rend})
+		_agent_node_map[a] = rend
 
 		var nl := Label.new(); nl.text = _surname(a.player.display_name)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.size = Vector2(90, 18); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nl.add_theme_font_size_override("font_size", 13)
-		nl.add_theme_color_override("font_color", Color(0.88, 0.99, 0.92, 0.92) if a.is_home else Color(1.0, 0.88, 0.89, 0.90))
-		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.90))
-		nl.add_theme_constant_override("outline_size", 3)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.size = Vector2(104, 20); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.add_theme_font_size_override("font_size", 15)
+		nl.add_theme_color_override("font_color", Color(0.90, 0.99, 0.94, 0.96) if a.is_home else Color(1.0, 0.90, 0.91, 0.94))
+		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+		nl.add_theme_constant_override("outline_size", 4)
 		_pitch_overlay_layer.add_child(nl)
 		_agent_name_labels[a] = nl
 
@@ -1021,11 +1056,11 @@ func _on_player_substituted_visual(agent: MatchSimulationEngine.MatchAgent, prev
 
 
 func _on_player_substituted(agent: MatchSimulationEngine.MatchAgent) -> void:
-	for e in _agent_visuals:
-		if e["agent"] == agent:
-			(e["node"] as CharacterRenderer).apply_appearance(_agent_kit(agent)); break
+	if _agent_node_map.has(agent):
+		(_agent_node_map[agent] as CharacterRenderer).apply_appearance(_agent_kit(agent))
 	if _agent_name_labels.has(agent):
 		(_agent_name_labels[agent] as Label).text = _surname(agent.player.display_name)
+	_lineup_cache_sig = ""; _cached_ratings_side = -1
 
 
 func _on_half_time_started() -> void:
@@ -1082,8 +1117,13 @@ func _on_match_finished() -> void:
 
 
 func _update_hud() -> void:
-	_clock_label.text = _engine.formatted_clock
-	_added_time_badge.visible = _engine.in_added_time and _engine.active_added_minutes > 0
+	var clk: String = _engine.formatted_clock
+	if _last_clock_txt != clk:
+		_last_clock_txt = clk
+		_clock_label.text = clk
+	var want_added: bool = _engine.in_added_time and _engine.active_added_minutes > 0
+	if _added_time_badge.visible != want_added:
+		_added_time_badge.visible = want_added
 	var sc: String = "%d – %d" % [_engine.stats.home_goals, _engine.stats.away_goals]
 	if _score_num_label.text != sc: _score_num_label.text = sc
 
@@ -1097,26 +1137,36 @@ func _update_hud() -> void:
 
 	if _right_tab == 1 or _right_tab == 2:
 		_right_tab_accum += get_process_delta_time()
-		if _right_tab_accum >= 0.35:
+		if _right_tab_accum >= 0.45:
 			_right_tab_accum = 0.0
 			if _right_tab == 1: _refresh_live_ratings_pane()
 			else: _refresh_live_lineups_pane()
 
 	var subs_left: int = MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used
-	_subs_btn.text = "Subs & tactics (%d)" % subs_left
-	_subs_btn.disabled = _engine.phase == MatchCommand.MatchPhase.FULL_TIME
-	_pause_btn.disabled = _engine.phase == MatchCommand.MatchPhase.FULL_TIME
+	var subs_txt: String = "Subs & tactics (%d)" % subs_left
+	if _last_subs_txt != subs_txt:
+		_last_subs_txt = subs_txt
+		_subs_btn.text = subs_txt
+	var is_ft: bool = _engine.phase == MatchCommand.MatchPhase.FULL_TIME
+	if _subs_btn.disabled != is_ft: _subs_btn.disabled = is_ft
+	if _pause_btn.disabled != is_ft: _pause_btn.disabled = is_ft
 
 	var h_stam_sum: int = 0; var a_stam_sum: int = 0
 	for a in _engine.agents:
 		if a.is_home: h_stam_sum += int(a.stamina)
 		else: a_stam_sum += int(a.stamina)
 	var hp: int = _engine.stats.get_home_possession_pct()
-	_ref_badge.text = "Ref %d/5" % _engine.referee_strictness
-	_set_piece_strip.text = "Corners %d–%d · FK %d–%d · Throws %d–%d · Off %d–%d · VAR %d" % [
+	var ref_txt: String = "Ref %d/5" % _engine.referee_strictness
+	if _last_ref_txt != ref_txt:
+		_last_ref_txt = ref_txt
+		_ref_badge.text = ref_txt
+	var strip_txt: String = "Corners %d–%d · FK %d–%d · Throws %d–%d · Off %d–%d · VAR %d" % [
 		_engine.stats.home_corners, _engine.stats.away_corners, _engine.stats.home_free_kicks, _engine.stats.away_free_kicks,
 		_engine.stats.home_throw_ins, _engine.stats.away_throw_ins, _engine.stats.home_offsides, _engine.stats.away_offsides, _engine.stats.var_checks
 	]
+	if _last_strip_txt != strip_txt:
+		_last_strip_txt = strip_txt
+		_set_piece_strip.text = strip_txt
 	_update_stat_bar(_poss_row, hp, 100 - hp, "%")
 	_update_stat_bar(_pass_row, _engine.stats.home_passes, _engine.stats.away_passes)
 	_update_stat_bar(_shot_row, _engine.stats.home_shots, _engine.stats.away_shots)
@@ -1179,7 +1229,7 @@ func _refresh_live_ratings_pane() -> void:
 			pf.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 7, 1, 1, accent, 1))
 			var vpc := SubViewportContainer.new(); vpc.custom_minimum_size = Vector2(36, 38); vpc.stretch = false; vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			var vp := SubViewport.new(); vp.size = Vector2i(36, 38); vp.transparent_bg = true
-			vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+			vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			var rend := _renderer_scene.instantiate() as CharacterRenderer; rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48
 			rend.position = Vector2(18, 49); rend.scale = Vector2(1.05, 1.05); rend.enable_idle_animation = false
 			vp.add_child(rend); rend.apply_appearance(_agent_kit(a)); vpc.add_child(vp); pf.add_child(vpc); row.add_child(pf)
@@ -1192,7 +1242,7 @@ func _refresh_live_ratings_pane() -> void:
 			rp.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_RAISED, 4, 4, 0, UiTheme.HAIRLINE, 1))
 			var rl := Label.new(); rl.text = ri.short_code; rl.mouse_filter = Control.MOUSE_FILTER_IGNORE; rl.add_theme_font_size_override("font_size", 11); rl.add_theme_color_override("font_color", Color.html(ri.accent_hex)); rp.add_child(rl); tl.add_child(rp)
 			var nm := Label.new(); nm.text = "#%d %s" % [num, _surname(a.player.display_name)]; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true
-			nm.add_theme_font_size_override("font_size", 14); nm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tl.add_child(nm)
+			nm.add_theme_font_size_override("font_size", 15); nm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tl.add_child(nm)
 			var fl := UiTheme.make_flag_icon(a.player.nationality_code); fl.custom_minimum_size = Vector2(15, 10); tl.add_child(fl)
 
 			var bl := HBoxContainer.new(); bl.add_theme_constant_override("separation", 5); info.add_child(bl)
@@ -1236,8 +1286,6 @@ func _refresh_live_lineups_pane() -> void:
 	_lin_away_btn.text = _engine.away_club_name.split(" ")[0]
 	_style_neutral_active_tab(_lin_home_btn, _lineups_show_home)
 	_style_neutral_active_tab(_lin_away_btn, not _lineups_show_home)
-	for n in _live_lineups_box.get_children(): n.queue_free()
-
 	var is_home: bool = _lineups_show_home
 	var tac: TacticsConfig = _engine.home_tactics if is_home else _engine.away_tactics
 	var club_name: String = _engine.home_club_name if is_home else _engine.away_club_name
@@ -1264,6 +1312,39 @@ func _refresh_live_lineups_pane() -> void:
 		avg_r /= float(ags.size()); avg_st /= float(ags.size())
 	var subs_left: int = MatchSimulationEngine.MAX_SUBS_PER_MATCH - (_engine.home_subs_used if is_home else _engine.away_subs_used)
 
+	var sig: String = "%d|%s|%d|%d|%d|%d|%s|%d|%d" % [
+		1 if is_home else 0, club_name, _engine.home_subs_used, _engine.away_subs_used,
+		tac.mentality, tac.pressing, tac.formation_id, tac.style, tac.tempo
+	]
+	if _lineup_cache_sig == sig and not _lineup_chip_cache.is_empty():
+		if _lineup_hdr_refs.has("rating"):
+			var rv_lbl: Label = _lineup_hdr_refs["rating"] as Label
+			rv_lbl.text = "%.1f" % avg_r
+			rv_lbl.add_theme_color_override("font_color", UiTheme.POSITIVE if avg_r >= 7.0 else UiTheme.TEXT_PRIMARY)
+		if _lineup_hdr_refs.has("stamina"):
+			var sv_lbl: Label = _lineup_hdr_refs["stamina"] as Label
+			var st_i: int = int(roundf(avg_st))
+			sv_lbl.text = "%d%%" % st_i
+			sv_lbl.add_theme_color_override("font_color", UiTheme.POSITIVE if st_i >= 70 else (UiTheme.WARNING if st_i >= 45 else UiTheme.NEGATIVE))
+		for a in ags:
+			if not _lineup_chip_cache.has(a.player.player_id): continue
+			var cref: Dictionary = _lineup_chip_cache[a.player.player_id] as Dictionary
+			var r_val: float = a.compute_rating(team_win, is_draw)
+			var r_txt: String = "%.1f" % r_val
+			var rbl2: Label = cref["r_lbl"] as Label
+			if rbl2.text != r_txt:
+				var rc2: Color = Color.html("#F2B738") if r_val >= 8.0 else (Color.html("#4ADE80") if r_val >= 7.0 else (UiTheme.TEXT_PRIMARY if r_val >= 6.0 else Color.html("#FB7185")))
+				rbl2.text = r_txt; rbl2.add_theme_color_override("font_color", rc2)
+			var sf2: ColorRect = cref["sf"] as ColorRect
+			sf2.anchor_right = clampf(a.stamina / 100.0, 0.05, 1.0)
+			sf2.color = UiTheme.POSITIVE if a.stamina >= 70.0 else (UiTheme.WARNING if a.stamina >= 45.0 else UiTheme.NEGATIVE)
+		return
+
+	_lineup_cache_sig = sig
+	_lineup_chip_cache.clear()
+	_lineup_hdr_refs.clear()
+	for n in _live_lineups_box.get_children(): n.queue_free()
+
 	var hdr_card := PanelContainer.new()
 	hdr_card.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 10, 10, 8, accent * Color(1, 1, 1, 0.45), 1))
 	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 6); hdr_card.add_child(hv)
@@ -1285,12 +1366,16 @@ func _refresh_live_lineups_pane() -> void:
 	hv.add_child(obr)
 
 	var mr := HBoxContainer.new(); mr.add_theme_constant_override("separation", 6); hv.add_child(mr)
-	mr.add_child(_make_lineup_mini_stat("Rating", "%.1f" % avg_r, UiTheme.POSITIVE if avg_r >= 7.0 else UiTheme.TEXT_PRIMARY))
-	mr.add_child(_make_lineup_mini_stat("Stamina", "%d%%" % int(roundf(avg_st)), UiTheme.POSITIVE if avg_st >= 70.0 else (UiTheme.WARNING if avg_st >= 45.0 else UiTheme.NEGATIVE)))
+	var r_stat_box := _make_lineup_mini_stat("Rating", "%.1f" % avg_r, UiTheme.POSITIVE if avg_r >= 7.0 else UiTheme.TEXT_PRIMARY)
+	var s_stat_box := _make_lineup_mini_stat("Stamina", "%d%%" % int(roundf(avg_st)), UiTheme.POSITIVE if avg_st >= 70.0 else (UiTheme.WARNING if avg_st >= 45.0 else UiTheme.NEGATIVE))
+	_lineup_hdr_refs["rating"] = (r_stat_box.get_child(0) as HBoxContainer).get_child(1)
+	_lineup_hdr_refs["stamina"] = (s_stat_box.get_child(0) as HBoxContainer).get_child(1)
+	mr.add_child(r_stat_box)
+	mr.add_child(s_stat_box)
 	mr.add_child(_make_lineup_mini_stat("Subs left", "%d/%d" % [subs_left, MatchSimulationEngine.MAX_SUBS_PER_MATCH], UiTheme.TEXT_PRIMARY))
 	_live_lineups_box.add_child(hdr_card)
 
-	var pw: float = 296.0; var ph: float = 248.0
+	var pw: float = 296.0; var ph: float = 224.0
 	var p_wrap := PanelContainer.new(); p_wrap.custom_minimum_size = Vector2(pw + 4.0, ph + 4.0); p_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p_wrap.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.TURF_BG, 10, 2, 2, UiTheme.TURF_LINE, 1))
 	var pc := MiniFormationPitch.new(); pc.custom_minimum_size = Vector2(pw, ph); p_wrap.add_child(pc); _live_lineups_box.add_child(p_wrap)
@@ -1298,7 +1383,7 @@ func _refresh_live_lineups_pane() -> void:
 	var slots: Array = SquadManager.get_active_slots() if is_home else (MatchFormatConfig.get_formation_or_default(tac.formation_id)["slots"] as Array)
 	var centers: Array[Vector2] = []; centers.resize(ags.size())
 	var P := CharacterEnums.PlayerPosition
-	for band in [[P.GK, 0.875], [P.DEF, 0.635], [P.MID, 0.395], [P.ATT, 0.155]]:
+	for band in [[P.GK, 0.875], [P.DEF, 0.625], [P.MID, 0.375], [P.ATT, 0.125]]:
 		var row_idx: Array[int] = []
 		for i in range(ags.size()):
 			if ags[i].slot_role == int(band[0]): row_idx.append(i)
@@ -1328,7 +1413,7 @@ func _refresh_live_lineups_pane() -> void:
 		)
 		p_chip.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.05, 0.07, 0.06, 0.90), 7, 1, 1, UiTheme.NEGATIVE if a.sent_off else accent, 1))
 		var vpc := SubViewportContainer.new(); vpc.custom_minimum_size = Vector2(30, 30); vpc.stretch = false; vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var vp := SubViewport.new(); vp.size = Vector2i(30, 30); vp.transparent_bg = true; vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+		var vp := SubViewport.new(); vp.size = Vector2i(30, 30); vp.transparent_bg = true; vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var rend := _renderer_scene.instantiate() as CharacterRenderer; rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48; rend.position = Vector2(15, 42); rend.scale = Vector2(0.90, 0.90); rend.enable_idle_animation = false
 		vp.add_child(rend); rend.apply_appearance(_agent_kit(a)); vpc.add_child(vp); p_chip.add_child(vpc); holder.add_child(p_chip)
 
@@ -1353,6 +1438,7 @@ func _refresh_live_lineups_pane() -> void:
 		var tl := Label.new(); tl.text = "#%d %s" % [num, _surname(a.player.display_name)]; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tl.clip_text = true; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tl.add_theme_font_size_override("font_size", 10); tl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tag.add_child(tl); holder.add_child(tag)
 		pc.add_child(holder)
+		_lineup_chip_cache[a.player.player_id] = {"r_lbl": rbl, "sf": sf}
 
 	var tac_head := Label.new(); tac_head.text = "Tactical setup"; tac_head.add_theme_font_size_override("font_size", 14); tac_head.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); _live_lineups_box.add_child(tac_head)
 	var tg := GridContainer.new(); tg.columns = 2; tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tg.add_theme_constant_override("h_separation", 6); tg.add_theme_constant_override("v_separation", 6); _live_lineups_box.add_child(tg)

@@ -67,6 +67,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_apply_editor_preview()
 		return
+	if not enable_idle_animation and not _in_match_motion:
+		set_process(false)
 	if _pending_appearance != null:
 		apply_appearance(_pending_appearance)
 		_pending_appearance = null
@@ -113,7 +115,9 @@ static func _try_load(path: String) -> Texture2D:
 
 
 func set_match_motion(velocity: Vector2, kicking: bool, celebrating: bool, gk_diving: bool) -> void:
-	_in_match_motion = true
+	if not _in_match_motion:
+		_in_match_motion = true
+		set_process(true)
 	_match_vel = velocity
 	_match_kicking = kicking
 	_match_celebrating = celebrating

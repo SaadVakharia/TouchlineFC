@@ -35,6 +35,7 @@ var _selected_player_id: String = ""
 var _dirty: bool = true
 var _current_page: int = 0
 var _total_pages: int = 1
+var _page_size: int = 4
 
 
 func _ready() -> void:
@@ -57,7 +58,13 @@ func _ready() -> void:
 	_train_btn.pressed.connect(_on_train_pressed)
 	resized.connect(func() -> void:
 		_body_split.vertical = size.x < 920.0
-		_grid.columns = 2 if size.x < 620.0 else 3
+		var want_cols: int = 2 if size.x < 620.0 else (4 if size.x >= 1380.0 else 3)
+		var want_ps: int = want_cols
+		if _grid.columns != want_cols or _page_size != want_ps:
+			_grid.columns = want_cols
+			_page_size = want_ps
+			if is_visible_in_tree():
+				refresh_collection()
 	)
 	CollectionManager.changed_detailed.connect(_on_collection_changed)
 	_dirty = true
@@ -126,10 +133,10 @@ func refresh_collection() -> void:
 		_train_btn.text = "Train player"
 		return
 
-	_total_pages = maxi(1, int((filtered.size() + PAGE_SIZE - 1) / PAGE_SIZE))
+	_total_pages = maxi(1, int((filtered.size() + _page_size - 1) / _page_size))
 	_current_page = clampi(_current_page, 0, _total_pages - 1)
-	var start_idx: int = _current_page * PAGE_SIZE
-	var end_idx: int = mini(filtered.size(), start_idx + PAGE_SIZE)
+	var start_idx: int = _current_page * _page_size
+	var end_idx: int = mini(filtered.size(), start_idx + _page_size)
 
 	var selected: CharacterData = filtered[start_idx]
 	for c in filtered:
