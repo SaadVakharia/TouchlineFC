@@ -529,52 +529,29 @@ func _nearest_active(is_home: bool) -> MatchSimulationEngine.MatchAgent:
 
 
 func _build_layout() -> void:
-	var root_vbox := VBoxContainer.new()
-	root_vbox.anchor_right = 1.0; root_vbox.anchor_bottom = 1.0
-	root_vbox.add_theme_constant_override("separation", 12)
-	add_child(root_vbox)
+	# Bind static broadcast layout defined visually in res://scenes/views/MatchdayView.tscn
+	_clock_label = %ClockLabel
+	_added_time_badge = %AddedTimeBadge
+	_home_badge = %HomeBadge
+	_home_badge.apply_from_club(ClubIdentity.data)
+	_home_name_label = %HomeNameLabel
+	_home_name_label.text = str(ClubIdentity.data.get("ClubName", "Touchline FC"))
+	_score_num_label = %ScoreNumLabel
+	_away_name_label = %AwayNameLabel
+	_away_badge = %AwayBadge
+	_ref_badge = %RefBadge
 
-	var score_panel := PanelContainer.new()
-	score_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 12, 16, 10))
-	root_vbox.add_child(score_panel)
-	var score_vbox := VBoxContainer.new(); score_vbox.add_theme_constant_override("separation", 6); score_panel.add_child(score_vbox)
-	var score_row := HBoxContainer.new(); score_row.add_theme_constant_override("separation", 10); score_vbox.add_child(score_row)
+	_speed_btn = %SpeedButton
+	_speed_btn.pressed.connect(_cycle_speed)
 
-	_clock_label = Label.new(); _clock_label.text = "00'"; _clock_label.custom_minimum_size = Vector2(68, 0)
-	UiTheme.apply_display_font(_clock_label, 28); _clock_label.add_theme_color_override("font_color", UiTheme.ACCENT); score_row.add_child(_clock_label)
-	_added_time_badge = Label.new(); _added_time_badge.text = "+2'"; _added_time_badge.visible = false; _added_time_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_added_time_badge.add_theme_font_size_override("font_size", 15); _added_time_badge.add_theme_color_override("font_color", Color.html("#FACC15")); score_row.add_child(_added_time_badge)
-
-	var mid_score := HBoxContainer.new(); mid_score.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mid_score.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_score.add_theme_constant_override("separation", 8); score_row.add_child(mid_score)
-	_home_badge = ClubBadgeControl.new(); _home_badge.custom_minimum_size = Vector2(28, 28); _home_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_home_badge.apply_from_club(ClubIdentity.data); mid_score.add_child(_home_badge)
-	_home_name_label = Label.new(); _home_name_label.text = str(ClubIdentity.data.get("ClubName", "Touchline FC")); _home_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(_home_name_label, 24); _home_name_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); mid_score.add_child(_home_name_label)
-	_score_num_label = Label.new(); _score_num_label.text = "0 – 0"; _score_num_label.custom_minimum_size = Vector2(68, 0); _score_num_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_num_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER; UiTheme.apply_display_font(_score_num_label, 30); _score_num_label.add_theme_color_override("font_color", UiTheme.ACCENT); mid_score.add_child(_score_num_label)
-	_away_name_label = Label.new(); _away_name_label.text = "Metro Rovers"; _away_name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(_away_name_label, 24); _away_name_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); mid_score.add_child(_away_name_label)
-	_away_badge = ClubBadgeControl.new(); _away_badge.custom_minimum_size = Vector2(28, 28); _away_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_away_badge.apply(1, 5, "#E1424A", "#F8FAFC"); mid_score.add_child(_away_badge)
-
-	_ref_badge = Label.new(); _ref_badge.text = "Ref 3/5"; _ref_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_ref_badge.add_theme_font_size_override("font_size", 14); _ref_badge.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); score_row.add_child(_ref_badge)
-
-	_speed_btn = Button.new(); _speed_btn.text = "1x"; _speed_btn.icon = _load_icon("speed"); _speed_btn.custom_minimum_size = Vector2(62, 36)
-	UiTheme.style_secondary_button(_speed_btn, 36); _speed_btn.pressed.connect(_cycle_speed); score_row.add_child(_speed_btn)
-
-	_lines_btn = Button.new(); _lines_btn.text = "Lines"; _lines_btn.custom_minimum_size = Vector2(62, 36)
-	UiTheme.style_secondary_button(_lines_btn, 36)
+	_lines_btn = %LinesButton
 	_lines_btn.pressed.connect(func() -> void:
 		_pitch_drawer.show_tactical_lines = not _pitch_drawer.show_tactical_lines
 		_style_emerald_pill(_lines_btn, _pitch_drawer.show_tactical_lines)
 		_pitch_drawer.queue_redraw()
 	)
-	score_row.add_child(_lines_btn)
 
-	_pause_btn = Button.new(); _pause_btn.text = "Kick off"; _pause_btn.icon = _load_icon("play"); _pause_btn.custom_minimum_size = Vector2(96, 36)
-	UiTheme.style_secondary_button(_pause_btn, 36)
+	_pause_btn = %PauseButton
 	_pause_btn.pressed.connect(func() -> void:
 		var starting_ko: bool = _waiting_for_kickoff or (_paused and _engine.elapsed_play_seconds <= 0.01)
 		_waiting_for_kickoff = false
@@ -584,51 +561,44 @@ func _build_layout() -> void:
 		if _paused: _style_primary_action(_pause_btn, "Kick off" if _engine.elapsed_play_seconds <= 0.01 else "Resume", "play")
 		else: _style_secondary_action(_pause_btn, "Pause", "pause")
 	)
-	score_row.add_child(_pause_btn)
 
-	_summary_btn = Button.new(); _summary_btn.text = "Summary"; _summary_btn.icon = _load_icon("album"); _summary_btn.custom_minimum_size = Vector2(96, 36); _summary_btn.visible = false
-	UiTheme.style_secondary_button(_summary_btn, 36)
+	_summary_btn = %SummaryButton
 	_summary_btn.pressed.connect(func() -> void: _ft_overlay.open(_engine, _last_reward, _agent_kit))
-	score_row.add_child(_summary_btn)
 
-	_replay_btn = Button.new(); _replay_btn.text = "Replay"; _replay_btn.icon = _load_icon("play"); _replay_btn.custom_minimum_size = Vector2(82, 36); _replay_btn.visible = false
-	UiTheme.style_secondary_button(_replay_btn, 36); _replay_btn.pressed.connect(_start_goal_replay); score_row.add_child(_replay_btn)
+	_replay_btn = %ReplayButton
+	_replay_btn.pressed.connect(_start_goal_replay)
 
-	_kickoff_btn = Button.new(); _kickoff_btn.text = "Restart"; _kickoff_btn.icon = _load_icon("restart"); _kickoff_btn.custom_minimum_size = Vector2(92, 36)
-	UiTheme.style_secondary_button(_kickoff_btn, 36); _kickoff_btn.pressed.connect(start_new_live_match); score_row.add_child(_kickoff_btn)
+	_kickoff_btn = %RestartButton
+	_kickoff_btn.pressed.connect(start_new_live_match)
 
-	_timeline_bar = MatchOverlays.MatchTimelineBar.new(); _timeline_bar.engine = _engine; score_vbox.add_child(_timeline_bar)
+	var score_vbox: VBoxContainer = %ScoreVBox
+	_timeline_bar = MatchOverlays.MatchTimelineBar.new()
+	_timeline_bar.engine = _engine
+	score_vbox.add_child(_timeline_bar)
 
-	var split := BoxContainer.new(); split.size_flags_vertical = Control.SIZE_EXPAND_FILL; split.add_theme_constant_override("separation", 16); root_vbox.add_child(split)
+	var split: BoxContainer = %Split
 	resized.connect(func() -> void: split.vertical = size.x < 920.0)
 
-	var left_col := VBoxContainer.new(); left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_col.size_flags_stretch_ratio = 2.05; left_col.add_theme_constant_override("separation", 12); split.add_child(left_col)
-
-	var pitch_panel := PanelContainer.new(); pitch_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pitch_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pitch_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 14, 8, 8)); left_col.add_child(pitch_panel)
-	var pitch_host := Control.new(); pitch_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pitch_host.size_flags_vertical = Control.SIZE_EXPAND_FILL; pitch_panel.add_child(pitch_host)
-
-	var vpc := SubViewportContainer.new(); vpc.anchor_right = 1.0; vpc.anchor_bottom = 1.0; vpc.stretch = true; vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; pitch_host.add_child(vpc)
-	var vp := SubViewport.new(); vp.size = Vector2i(int(MatchSimulationEngine.PITCH_WIDTH), int(MatchSimulationEngine.PITCH_HEIGHT))
-	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE; vpc.add_child(vp)
-
-	_world_root = Node2D.new(); vp.add_child(_world_root)
+	var pitch_host: Control = %PitchHost
+	var vp: SubViewport = %PitchViewport
+	_world_root = %WorldRoot
 	var fit_pitch := func() -> void:
 		if vp.size.x > 0 and vp.size.y > 0:
 			_world_root.scale = Vector2(float(vp.size.x) / MatchSimulationEngine.PITCH_WIDTH, float(vp.size.y) / MatchSimulationEngine.PITCH_HEIGHT)
-	vp.size_changed.connect(fit_pitch); fit_pitch.call_deferred()
+	vp.size_changed.connect(fit_pitch)
+	fit_pitch.call_deferred()
 
-	_pitch_drawer = PixelPitchDrawer.new(); _pitch_drawer.engine = _engine; _pitch_drawer.agent_visuals = _agent_visuals; _world_root.add_child(_pitch_drawer)
-	_players_layer = Node2D.new(); _players_layer.y_sort_enabled = true; _world_root.add_child(_players_layer)
+	_pitch_drawer = PixelPitchDrawer.new()
+	_pitch_drawer.engine = _engine
+	_pitch_drawer.agent_visuals = _agent_visuals
+	_world_root.add_child(_pitch_drawer)
+	_players_layer = Node2D.new()
+	_players_layer.y_sort_enabled = true
+	_world_root.add_child(_players_layer)
 
-	_pitch_overlay_layer = Control.new(); _pitch_overlay_layer.anchor_right = 1.0; _pitch_overlay_layer.anchor_bottom = 1.0
-	_pitch_overlay_layer.clip_contents = true; _pitch_overlay_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(_pitch_overlay_layer)
-
-	_carrier_pill = PanelContainer.new(); _carrier_pill.visible = false; _carrier_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE; _carrier_pill.z_index = 20
-	_carrier_label = Label.new(); _carrier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _carrier_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_carrier_label.add_theme_font_size_override("font_size", 13); _carrier_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_carrier_label.add_theme_constant_override("outline_size", 2); _carrier_pill.add_child(_carrier_label); _pitch_overlay_layer.add_child(_carrier_pill)
+	_pitch_overlay_layer = %PitchOverlayLayer
+	_carrier_pill = %CarrierPill
+	_carrier_label = %CarrierLabel
 
 	_home_corner_hud = MatchOverlays.FifaCornerPlayerHud.new(); _home_corner_hud.setup(_renderer_scene, true)
 	_home_corner_hud.anchor_top = 1.0; _home_corner_hud.anchor_bottom = 1.0
@@ -643,28 +613,21 @@ func _build_layout() -> void:
 	var gc := CenterContainer.new(); gc.anchor_right = 1.0; gc.anchor_bottom = 1.0; gc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(gc)
 	_goal_overlay = MatchOverlays.GoalBroadcastOverlay.new(); _goal_overlay.setup(_renderer_scene); _goal_overlay.z_index = 60; gc.add_child(_goal_overlay)
 
-	var htc := CenterContainer.new(); htc.anchor_right = 1.0; htc.anchor_bottom = 1.0; htc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(htc)
-	_half_time_overlay = PanelContainer.new(); _half_time_overlay.visible = false; _half_time_overlay.custom_minimum_size = Vector2(460, 0); _half_time_overlay.z_index = 60
-	_half_time_overlay.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.055, 0.068, 0.062, 0.97), 16, 24, 20, UiTheme.ACCENT, 2)); htc.add_child(_half_time_overlay)
-	var htv := VBoxContainer.new(); htv.add_theme_constant_override("separation", 10); _half_time_overlay.add_child(htv)
-	var htt := Label.new(); htt.text = "Half time"; htt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; UiTheme.apply_display_font(htt, 36); htt.add_theme_color_override("font_color", UiTheme.ACCENT); htv.add_child(htt)
-	_ht_score_label = Label.new(); _ht_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; UiTheme.apply_display_font(_ht_score_label, 30); _ht_score_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); htv.add_child(_ht_score_label)
-	_ht_stats_label = Label.new(); _ht_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _ht_stats_label.add_theme_font_size_override("font_size", 14); _ht_stats_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); htv.add_child(_ht_stats_label)
-	var htr := ColorRect.new(); htr.color = UiTheme.BG_RAISED; htr.custom_minimum_size = Vector2(0, 6); htv.add_child(htr)
-	_ht_timer_fill = ColorRect.new(); _ht_timer_fill.color = UiTheme.ACCENT; _ht_timer_fill.anchor_right = 1.0; _ht_timer_fill.anchor_bottom = 1.0; htr.add_child(_ht_timer_fill)
-	_ht_timer_label = Label.new(); _ht_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _ht_timer_label.add_theme_font_size_override("font_size", 14); _ht_timer_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); htv.add_child(_ht_timer_label)
-	var talk_row := HBoxContainer.new(); talk_row.add_theme_constant_override("separation", 8); htv.add_child(talk_row)
-	_team_talk_btns = [
-		_make_team_talk_btn("Keep it tight", MatchCommand.TeamTalkOption.KEEP_IT_TIGHT),
-		_make_team_talk_btn("Balanced", MatchCommand.TeamTalkOption.BALANCED_FOCUS),
-		_make_team_talk_btn("Push for goals", MatchCommand.TeamTalkOption.PUSH_FOR_GOALS),
-	]
-	for b in _team_talk_btns: talk_row.add_child(b)
-	var ht_br := HBoxContainer.new(); ht_br.add_theme_constant_override("separation", 8); htv.add_child(ht_br)
-	var ht_sub := Button.new(); ht_sub.text = "Make sub"; ht_sub.icon = _load_icon("subs"); ht_sub.custom_minimum_size = Vector2(126, 40)
-	UiTheme.style_secondary_button(ht_sub, 40); ht_sub.pressed.connect(func() -> void: _subs_overlay.open(_engine)); ht_br.add_child(ht_sub)
-	var rdy := Button.new(); rdy.text = "Start 2nd half now"; rdy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiTheme.style_primary_button(rdy, 40); rdy.pressed.connect(func() -> void: _engine.queue_command(MatchCommand.make(MatchCommand.CommandType.READY_SECOND_HALF, true))); ht_br.add_child(rdy)
+	_half_time_overlay = %HalfTimeOverlay
+	_ht_score_label = %HtScoreLabel
+	_ht_stats_label = %HtStatsLabel
+	_ht_timer_fill = %HtTimerFill
+	_ht_timer_label = %HtTimerLabel
+	_team_talk_btns = [%TalkTightButton, %TalkBalButton, %TalkPushButton]
+	for i in range(3):
+		var opt: int = i
+		_team_talk_btns[i].pressed.connect(func() -> void:
+			_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.TEAM_TALK, true, opt))
+			for j in range(3): _style_emerald_pill(_team_talk_btns[j], j == opt)
+			_refresh_live_control_states()
+		)
+	(%HtSubButton as Button).pressed.connect(func() -> void: _subs_overlay.open(_engine))
+	(%HtReadyButton as Button).pressed.connect(func() -> void: _engine.queue_command(MatchCommand.make(MatchCommand.CommandType.READY_SECOND_HALF, true)))
 
 	var pc := CenterContainer.new(); pc.anchor_right = 1.0; pc.anchor_bottom = 1.0; pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(pc)
 	_penalty_overlay = MatchOverlays.PenaltyGoalOverlay.new(); _penalty_overlay.setup(_renderer_scene); _penalty_overlay.z_index = 60
@@ -677,14 +640,8 @@ func _build_layout() -> void:
 	var vc := CenterContainer.new(); vc.anchor_right = 1.0; vc.anchor_bottom = 1.0; vc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(vc)
 	_var_overlay = MatchOverlays.VarCheckOverlay.new(); vc.add_child(_var_overlay)
 
-	_replay_banner = PanelContainer.new(); _replay_banner.visible = false
-	_replay_banner.anchor_left = 1.0; _replay_banner.anchor_right = 1.0; _replay_banner.offset_left = -212; _replay_banner.offset_top = 10; _replay_banner.offset_right = -10; _replay_banner.offset_bottom = 46; _replay_banner.z_index = 70
-	_replay_banner.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.06, 0.04, 0.04, 0.92), 8, 10, 4, Color.html("#EF4444"), 1))
-	var rpr := HBoxContainer.new(); rpr.add_theme_constant_override("separation", 8); _replay_banner.add_child(rpr)
-	var rpd := Label.new(); rpd.text = "● Replay 0.6x"; rpd.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rpd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiTheme.apply_display_font(rpd, 18); rpd.add_theme_color_override("font_color", Color.html("#FCA5A5")); rpr.add_child(rpd)
-	var rps := Button.new(); rps.text = "Skip"; rps.custom_minimum_size = Vector2(52, 26); UiTheme.style_secondary_button(rps, 26); rps.pressed.connect(_stop_goal_replay); rpr.add_child(rps)
-	_pitch_overlay_layer.add_child(_replay_banner)
+	_replay_banner = %ReplayBanner
+	(%SkipReplayButton as Button).pressed.connect(_stop_goal_replay)
 
 	_ft_overlay = MatchOverlays.FullTimeSummaryOverlay.new(); _ft_overlay.setup(_renderer_scene); _ft_overlay.next_match_pressed.connect(start_new_live_match); add_child(_ft_overlay)
 	_subs_overlay = MatchOverlays.LiveSubsOverlay.new(); _subs_overlay.setup(_renderer_scene, func(p: CharacterData, is_gk: bool) -> AppearanceConfig: return _build_kit(p.appearance, true, is_gk))
@@ -696,72 +653,40 @@ func _build_layout() -> void:
 	_detail_modal.z_index = 75
 	add_child(_detail_modal)
 
-	var ctrl_panel := PanelContainer.new(); ctrl_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 12, 14, 10)); left_col.add_child(ctrl_panel)
-	var cr := HBoxContainer.new(); cr.add_theme_constant_override("separation", 6); ctrl_panel.add_child(cr)
-	cr.add_child(_make_small_icon("mentality", UiTheme.TEXT_SECONDARY)); cr.add_child(_make_ctrl_lbl("Mentality"))
-	_defend_btn = _make_toggle("Defend", func() -> void: _set_live_mentality(25)); _balanced_btn = _make_toggle("Balanced", func() -> void: _set_live_mentality(55)); _attack_btn = _make_toggle("Attack", func() -> void: _set_live_mentality(85))
-	cr.add_child(_defend_btn); cr.add_child(_balanced_btn); cr.add_child(_attack_btn)
-	var gap := Control.new(); gap.custom_minimum_size = Vector2(4, 0); cr.add_child(gap)
-	cr.add_child(_make_small_icon("pressing", UiTheme.TEXT_SECONDARY)); cr.add_child(_make_ctrl_lbl("Press"))
-	_press_low_btn = _make_toggle("Low", func() -> void: _set_live_pressing(25)); _press_med_btn = _make_toggle("Med", func() -> void: _set_live_pressing(55)); _press_high_btn = _make_toggle("High", func() -> void: _set_live_pressing(85))
-	cr.add_child(_press_low_btn); cr.add_child(_press_med_btn); cr.add_child(_press_high_btn)
-	var fsp := Control.new(); fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cr.add_child(fsp)
-	_subs_btn = Button.new(); _subs_btn.text = "Subs & tactics (5)"; _subs_btn.icon = _load_icon("subs"); _subs_btn.custom_minimum_size = Vector2(158, 34)
-	UiTheme.style_secondary_button(_subs_btn, 34); _subs_btn.pressed.connect(func() -> void: _subs_overlay.open(_engine)); cr.add_child(_subs_btn)
+	_defend_btn = %DefendButton; _defend_btn.pressed.connect(func() -> void: _set_live_mentality(25))
+	_balanced_btn = %BalancedButton; _balanced_btn.pressed.connect(func() -> void: _set_live_mentality(55))
+	_attack_btn = %AttackButton; _attack_btn.pressed.connect(func() -> void: _set_live_mentality(85))
+	_press_low_btn = %PressLowButton; _press_low_btn.pressed.connect(func() -> void: _set_live_pressing(25))
+	_press_med_btn = %PressMedButton; _press_med_btn.pressed.connect(func() -> void: _set_live_pressing(55))
+	_press_high_btn = %PressHighButton; _press_high_btn.pressed.connect(func() -> void: _set_live_pressing(85))
+	_subs_btn = %SubsButton; _subs_btn.pressed.connect(func() -> void: _subs_overlay.open(_engine))
 
-	# RIGHT SIDEBAR
-	var right_panel := PanelContainer.new(); right_panel.custom_minimum_size = Vector2(316, 0); right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL; right_panel.size_flags_stretch_ratio = 0.95
-	right_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 14, 16, 14)); split.add_child(right_panel)
-	var rvbox := VBoxContainer.new(); rvbox.add_theme_constant_override("separation", 8); right_panel.add_child(rvbox)
+	_r_tab_stats_btn = %StatsTabButton; _r_tab_stats_btn.pressed.connect(func() -> void: _set_right_tab(0))
+	_r_tab_ratings_btn = %RatingsTabButton; _r_tab_ratings_btn.pressed.connect(func() -> void: _set_right_tab(1))
+	_r_tab_lineups_btn = %LineupsTabButton; _r_tab_lineups_btn.pressed.connect(func() -> void: _set_right_tab(2))
+	_stats_pane = %StatsPane
+	_ratings_pane = %RatingsPane
+	_lineups_pane = %LineupsPane
 
-	var rt_row := HBoxContainer.new(); rt_row.add_theme_constant_override("separation", 6); rvbox.add_child(rt_row)
-	_r_tab_stats_btn = Button.new(); _r_tab_stats_btn.text = "Stats"; _r_tab_stats_btn.icon = _load_icon("matchday"); _r_tab_stats_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_r_tab_ratings_btn = Button.new(); _r_tab_ratings_btn.text = "Ratings"; _r_tab_ratings_btn.icon = _load_icon("stamina"); _r_tab_ratings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_r_tab_lineups_btn = Button.new(); _r_tab_lineups_btn.text = "Lineups"; _r_tab_lineups_btn.icon = _load_icon("squad"); _r_tab_lineups_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_r_tab_stats_btn.pressed.connect(func() -> void: _set_right_tab(0))
-	_r_tab_ratings_btn.pressed.connect(func() -> void: _set_right_tab(1))
-	_r_tab_lineups_btn.pressed.connect(func() -> void: _set_right_tab(2))
-	rt_row.add_child(_r_tab_stats_btn); rt_row.add_child(_r_tab_ratings_btn); rt_row.add_child(_r_tab_lineups_btn)
+	_poss_row = {"lv": %PossLV, "rv": %PossRV, "lb": %PossLB, "rb": %PossRB}
+	_pass_row = {"lv": %PassLV, "rv": %PassRV, "lb": %PassLB, "rb": %PassRB}
+	_shot_row = {"lv": %ShotLV, "rv": %ShotRV, "lb": %ShotLB, "rb": %ShotRB}
+	_save_row = {"lv": %SaveLV, "rv": %SaveRV, "lb": %SaveLB, "rb": %SaveRB}
+	_tackle_row = {"lv": %TackleLV, "rv": %TackleRV, "lb": %TackleLB, "rb": %TackleRB}
+	_intercept_row = {"lv": %IntLV, "rv": %IntRV, "lb": %IntLB, "rb": %IntRB}
+	_foul_row = {"lv": %FoulLV, "rv": %FoulRV, "lb": %FoulLB, "rb": %FoulRB}
+	_stamina_row = {"lv": %StamLV, "rv": %StamRV, "lb": %StamLB, "rb": %StamRB}
 
-	_stats_pane = VBoxContainer.new(); _stats_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL; _stats_pane.add_theme_constant_override("separation", 7); rvbox.add_child(_stats_pane)
-	_poss_row = _add_stat_bar_row(_stats_pane, "matchday", "Possession")
-	_pass_row = _add_stat_bar_row(_stats_pane, "pass", "Passes")
-	_shot_row = _add_stat_bar_row(_stats_pane, "shot", "Shots")
-	_save_row = _add_stat_bar_row(_stats_pane, "save", "GK saves")
-	_tackle_row = _add_stat_bar_row(_stats_pane, "tackling", "Tackles")
-	_intercept_row = _add_stat_bar_row(_stats_pane, "intercept", "Interceptions")
-	_foul_row = _add_stat_bar_row(_stats_pane, "foul", "Fouls")
-	_stamina_row = _add_stat_bar_row(_stats_pane, "stamina", "Avg stamina")
+	_set_piece_strip = %SetPieceStrip
+	_commentary_box = %CommentaryBox
 
-	_set_piece_strip = Label.new(); _set_piece_strip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_set_piece_strip.add_theme_font_size_override("font_size", 13); _set_piece_strip.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); _stats_pane.add_child(_set_piece_strip)
-	_stats_pane.add_child(UiTheme.make_chalk_rule())
-	var ch := HBoxContainer.new(); ch.add_theme_constant_override("separation", 8); _stats_pane.add_child(ch)
-	ch.add_child(_make_small_icon("commentary", UiTheme.TEXT_SECONDARY, 17))
-	var ch_lbl := Label.new(); ch_lbl.text = "Live commentary"; UiTheme.apply_display_font(ch_lbl, 22); ch_lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); ch.add_child(ch_lbl)
-	_commentary_box = RichTextLabel.new(); _commentary_box.bbcode_enabled = true; _commentary_box.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_commentary_box.size_flags_vertical = Control.SIZE_EXPAND_FILL; _commentary_box.scroll_following = true
-	_commentary_box.add_theme_font_size_override("normal_font_size", 14); _commentary_box.add_theme_color_override("default_color", UiTheme.TEXT_SECONDARY); _stats_pane.add_child(_commentary_box)
+	_rat_home_btn = %RatHomeButton; _rat_home_btn.pressed.connect(func() -> void: _ratings_show_home = true; _refresh_live_ratings_pane())
+	_rat_away_btn = %RatAwayButton; _rat_away_btn.pressed.connect(func() -> void: _ratings_show_home = false; _refresh_live_ratings_pane())
+	_live_ratings_list = %LiveRatingsList
 
-	_ratings_pane = VBoxContainer.new(); _ratings_pane.visible = false; _ratings_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL; _ratings_pane.add_theme_constant_override("separation", 8); rvbox.add_child(_ratings_pane)
-	var rs := HBoxContainer.new(); rs.add_theme_constant_override("separation", 6); _ratings_pane.add_child(rs)
-	_rat_home_btn = Button.new(); _rat_home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _rat_away_btn = Button.new(); _rat_away_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rat_home_btn.pressed.connect(func() -> void: _ratings_show_home = true; _refresh_live_ratings_pane())
-	_rat_away_btn.pressed.connect(func() -> void: _ratings_show_home = false; _refresh_live_ratings_pane())
-	rs.add_child(_rat_home_btn); rs.add_child(_rat_away_btn)
-	var r_scr := ScrollContainer.new(); r_scr.size_flags_vertical = Control.SIZE_EXPAND_FILL; r_scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _ratings_pane.add_child(r_scr)
-	_live_ratings_list = VBoxContainer.new(); _live_ratings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _live_ratings_list.add_theme_constant_override("separation", 6); r_scr.add_child(_live_ratings_list)
-
-	_lineups_pane = VBoxContainer.new(); _lineups_pane.visible = false; _lineups_pane.size_flags_vertical = Control.SIZE_EXPAND_FILL; _lineups_pane.add_theme_constant_override("separation", 8); rvbox.add_child(_lineups_pane)
-	var ls := HBoxContainer.new(); ls.add_theme_constant_override("separation", 6); _lineups_pane.add_child(ls)
-	_lin_home_btn = Button.new(); _lin_home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _lin_away_btn = Button.new(); _lin_away_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lin_home_btn.pressed.connect(func() -> void: _lineups_show_home = true; _refresh_live_lineups_pane())
-	_lin_away_btn.pressed.connect(func() -> void: _lineups_show_home = false; _refresh_live_lineups_pane())
-	ls.add_child(_lin_home_btn); ls.add_child(_lin_away_btn)
-	var l_scr := ScrollContainer.new(); l_scr.size_flags_vertical = Control.SIZE_EXPAND_FILL; l_scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _lineups_pane.add_child(l_scr)
-	var lm := MarginContainer.new(); lm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lm.add_theme_constant_override("margin_right", 8); l_scr.add_child(lm)
-	_live_lineups_box = VBoxContainer.new(); _live_lineups_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _live_lineups_box.add_theme_constant_override("separation", 6); lm.add_child(_live_lineups_box)
+	_lin_home_btn = %LinHomeButton; _lin_home_btn.pressed.connect(func() -> void: _lineups_show_home = true; _refresh_live_lineups_pane())
+	_lin_away_btn = %LinAwayButton; _lin_away_btn.pressed.connect(func() -> void: _lineups_show_home = false; _refresh_live_lineups_pane())
+	_live_lineups_box = %LiveLineupsBox
 
 	_set_right_tab(0)
 

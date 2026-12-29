@@ -1,0 +1,1294 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/match/match_view.gd" id="1_view"]
+[ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_speed.png" id="3_speed"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_play.png" id="4_play"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_album.png" id="5_album"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_restart.png" id="6_restart"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_subs.png" id="7_subs"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_mentality.png" id="8_ment"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_pressing.png" id="9_press"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_matchday.png" id="10_ball"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_pass.png" id="11_pass"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_shot.png" id="12_shot"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_save.png" id="13_save"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_tackling.png" id="14_tkl"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_intercept.png" id="15_int"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_foul.png" id="16_foul"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_stamina.png" id="17_stam"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_squad.png" id="18_squad"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_commentary.png" id="19_comm"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_score"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.101961, 0.117647, 0.109804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pitch_panel"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ht"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.055, 0.068, 0.062, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.203922, 0.701961, 0.431373, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_replay"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06, 0.04, 0.04, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.937255, 0.266667, 0.266667, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ctrl"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.101961, 0.117647, 0.109804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_right"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.101961, 0.117647, 0.109804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[node name="MatchdayView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="ScorePanel" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_score")
+
+[node name="ScoreVBox" type="VBoxContainer" parent="RootVBox/ScorePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ScoreRow" type="HBoxContainer" parent="RootVBox/ScorePanel/ScoreVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ClockLabel" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.701961, 0.431373, 1)
+theme_override_font_sizes/font_size = 28
+text = "00'"
+
+[node name="AddedTimeBadge" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.980392, 0.8, 0.0823529, 1)
+theme_override_font_sizes/font_size = 15
+text = "+2'"
+
+[node name="MidScore" type="HBoxContainer" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HomeBadge" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow/MidScore" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="HomeNameLabel" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow/MidScore"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 24
+text = "Touchline FC"
+
+[node name="ScoreNumLabel" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow/MidScore"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.203922, 0.701961, 0.431373, 1)
+theme_override_font_sizes/font_size = 30
+text = "0 – 0"
+horizontal_alignment = 1
+
+[node name="AwayNameLabel" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow/MidScore"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 24
+text = "Metro Rovers"
+
+[node name="AwayBadge" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow/MidScore" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+_shape = 1
+_emblem = 5
+_primary = Color(0.882353, 0.258824, 0.290196, 1)
+_secondary = Color(0.972549, 0.980392, 0.988235, 1)
+
+[node name="RefBadge" type="Label" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 14
+text = "Ref 3/5"
+
+[node name="SpeedButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(62, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "1x"
+icon = ExtResource("3_speed")
+
+[node name="LinesButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(62, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Lines"
+
+[node name="PauseButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Kick off"
+icon = ExtResource("4_play")
+
+[node name="SummaryButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 2
+custom_minimum_size = Vector2(96, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Summary"
+icon = ExtResource("5_album")
+
+[node name="ReplayButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 2
+custom_minimum_size = Vector2(82, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Replay"
+icon = ExtResource("4_play")
+
+[node name="RestartButton" type="Button" parent="RootVBox/ScorePanel/ScoreVBox/ScoreRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(92, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Restart"
+icon = ExtResource("6_restart")
+
+[node name="Split" type="BoxContainer" parent="RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="LeftCol" type="VBoxContainer" parent="RootVBox/Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 2.05
+theme_override_constants/separation = 12
+
+[node name="PitchPanel" type="PanelContainer" parent="RootVBox/Split/LeftCol"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_pitch_panel")
+
+[node name="PitchHost" type="Control" parent="RootVBox/Split/LeftCol/PitchPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="PitchVPC" type="SubViewportContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="PitchViewport" type="SubViewport" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchVPC"]
+unique_name_in_owner = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(960, 560)
+render_target_update_mode = 2
+
+[node name="WorldRoot" type="Node2D" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchVPC/PitchViewport"]
+unique_name_in_owner = true
+
+[node name="PitchOverlayLayer" type="Control" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CarrierPill" type="PanelContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer"]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+layout_mode = 0
+mouse_filter = 2
+
+[node name="CarrierLabel" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer/CarrierPill"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="ReplayBanner" type="PanelContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer"]
+unique_name_in_owner = true
+visible = false
+z_index = 70
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -212.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 46.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_replay")
+
+[node name="Row" type="HBoxContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer/ReplayBanner"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Dot" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer/ReplayBanner/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.988235, 0.647059, 0.647059, 1)
+theme_override_font_sizes/font_size = 18
+text = "● Replay 0.6x"
+
+[node name="SkipReplayButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/PitchOverlayLayer/ReplayBanner/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 26)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Skip"
+
+[node name="HalfTimeCenter" type="CenterContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HalfTimeOverlay" type="PanelContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter"]
+unique_name_in_owner = true
+visible = false
+z_index = 60
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ht")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.203922, 0.701961, 0.431373, 1)
+theme_override_font_sizes/font_size = 36
+text = "Half time"
+horizontal_alignment = 1
+
+[node name="HtScoreLabel" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "0 – 0"
+horizontal_alignment = 1
+
+[node name="HtStatsLabel" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="TimerTrack" type="ColorRect" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+color = Color(0.137255, 0.156863, 0.145098, 1)
+
+[node name="HtTimerFill" type="ColorRect" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/TimerTrack"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="HtTimerLabel" type="Label" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 14
+text = "Resuming in 15s"
+horizontal_alignment = 1
+
+[node name="TalkRow" type="HBoxContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TalkTightButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/TalkRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Keep it tight"
+
+[node name="TalkBalButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/TalkRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Balanced"
+
+[node name="TalkPushButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/TalkRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Push for goals"
+
+[node name="ActionRow" type="HBoxContainer" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HtSubButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/ActionRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(126, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Make sub"
+icon = ExtResource("7_subs")
+
+[node name="HtReadyButton" type="Button" parent="RootVBox/Split/LeftCol/PitchPanel/PitchHost/HalfTimeCenter/HalfTimeOverlay/VBox/ActionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+text = "Start 2nd half now"
+
+[node name="ControlsPanel" type="PanelContainer" parent="RootVBox/Split/LeftCol"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ctrl")
+
+[node name="Row" type="HBoxContainer" parent="RootVBox/Split/LeftCol/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MentIcon" type="TextureRect" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+modulate = Color(0.639216, 0.67451, 0.654902, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(15, 15)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("8_ment")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MentLabel" type="Label" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 15
+text = "Mentality"
+
+[node name="DefendButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Defend"
+
+[node name="BalancedButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Balanced"
+
+[node name="AttackButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Attack"
+
+[node name="Gap" type="Control" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+custom_minimum_size = Vector2(4, 0)
+layout_mode = 2
+
+[node name="PressIcon" type="TextureRect" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+modulate = Color(0.639216, 0.67451, 0.654902, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(15, 15)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("9_press")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PressLabel" type="Label" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 15
+text = "Press"
+
+[node name="PressLowButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Low"
+
+[node name="PressMedButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Med"
+
+[node name="PressHighButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "High"
+
+[node name="Spacer" type="Control" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SubsButton" type="Button" parent="RootVBox/Split/LeftCol/ControlsPanel/Row"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(158, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Subs & tactics (5)"
+icon = ExtResource("7_subs")
+
+[node name="RightPanel" type="PanelContainer" parent="RootVBox/Split"]
+custom_minimum_size = Vector2(316, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.95
+theme_override_styles/panel = SubResource("StyleBoxFlat_right")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/Split/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabsRow" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatsTabButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/TabsRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "Stats"
+icon = ExtResource("10_ball")
+
+[node name="RatingsTabButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/TabsRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "Ratings"
+icon = ExtResource("17_stam")
+
+[node name="LineupsTabButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/TabsRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "Lineups"
+icon = ExtResource("18_squad")
+
+[node name="StatsPane" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 7
+
+[node name="PossRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PossLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "50%"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("10_ball")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Possession"
+
+[node name="PossRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "50%"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="PossLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="PossRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PossRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="PassRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PassLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("11_pass")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Passes"
+
+[node name="PassRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="PassLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="PassRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/PassRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="ShotRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ShotLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("12_shot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Shots"
+
+[node name="ShotRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ShotLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="ShotRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/ShotRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="SaveRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SaveLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("13_save")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "GK saves"
+
+[node name="SaveRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SaveLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="SaveRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/SaveRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="TackleRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TackleLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("14_tkl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Tackles"
+
+[node name="TackleRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TackleLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="TackleRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/TackleRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="IntRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="IntLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("15_int")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Interceptions"
+
+[node name="IntRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="IntLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="IntRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/IntRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="FoulRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="FoulLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "0"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("16_foul")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Fouls"
+
+[node name="FoulRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "0"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="FoulLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="FoulRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/FoulRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="StamRow" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Labels" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StamLV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "100%"
+
+[node name="Mid" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Labels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Labels/Mid"]
+modulate = Color(0.462745, 0.501961, 0.482353, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(13, 13)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("17_stam")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Labels/Mid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 14
+text = "Avg stamina"
+
+[node name="StamRV" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Labels"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Bars" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="StamLB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.203922, 0.701961, 0.431373, 1)
+
+[node name="StamRB" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/StamRow/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.768627, 0.333333, 0.352941, 1)
+
+[node name="SetPieceStrip" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 13
+text = "Corners 0–0 · FK 0–0 · Throws 0–0 · Off 0–0 · VAR 0"
+horizontal_alignment = 1
+
+[node name="Rule" type="ColorRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.933, 0.945, 0.937, 0.08)
+
+[node name="CommHeader" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Ico" type="TextureRect" parent="RootVBox/Split/RightPanel/VBox/StatsPane/CommHeader"]
+modulate = Color(0.639216, 0.67451, 0.654902, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(17, 17)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("19_comm")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Lbl" type="Label" parent="RootVBox/Split/RightPanel/VBox/StatsPane/CommHeader"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Live commentary"
+
+[node name="CommentaryBox" type="RichTextLabel" parent="RootVBox/Split/RightPanel/VBox/StatsPane"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+scroll_following = true
+
+[node name="RatingsPane" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="SwitchRow" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/RatingsPane"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RatHomeButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/RatingsPane/SwitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Home"
+
+[node name="RatAwayButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/RatingsPane/SwitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Away"
+
+[node name="Scroll" type="ScrollContainer" parent="RootVBox/Split/RightPanel/VBox/RatingsPane"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LiveRatingsList" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/RatingsPane/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="LineupsPane" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="SwitchRow" type="HBoxContainer" parent="RootVBox/Split/RightPanel/VBox/LineupsPane"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LinHomeButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/LineupsPane/SwitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Home"
+
+[node name="LinAwayButton" type="Button" parent="RootVBox/Split/RightPanel/VBox/LineupsPane/SwitchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Away"
+
+[node name="Scroll" type="ScrollContainer" parent="RootVBox/Split/RightPanel/VBox/LineupsPane"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Margin" type="MarginContainer" parent="RootVBox/Split/RightPanel/VBox/LineupsPane/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 8
+
+[node name="LiveLineupsBox" type="VBoxContainer" parent="RootVBox/Split/RightPanel/VBox/LineupsPane/Scroll/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

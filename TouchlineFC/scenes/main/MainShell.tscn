@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main_shell_controller.gd" id="1_shell"]
 [ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/views/CollectionView.tscn" id="13_col_view"]
 [ext_resource type="PackedScene" path="res://scenes/views/SquadTacticsView.tscn" id="14_squad_view"]
 [ext_resource type="PackedScene" path="res://scenes/modals/ClubDesignerModal.tscn" id="15_club_modal"]
+[ext_resource type="PackedScene" path="res://scenes/views/MatchdayView.tscn" id="16_match_view"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 20.0
@@ -342,6 +343,11 @@ visible = false
 layout_mode = 1
 
 [node name="SquadTacticsView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("14_squad_view")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="MatchdayView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("16_match_view")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

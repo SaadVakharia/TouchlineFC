@@ -34,7 +34,7 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 @onready var _packs_view: PackOpeningView = %PackOpeningView
 @onready var _collection_view: CollectionView = %CollectionView
 @onready var _squad_view: SquadTacticsView = %SquadTacticsView
-var _match_view: MatchView
+@onready var _match_view: MatchView = %MatchdayView
 var _lab_view: Control
 @onready var _club_designer: ClubDesignerModal = %ClubDesignerModal
 
@@ -85,10 +85,6 @@ func _wire_shell_controls() -> void:
 
 func _mount_views() -> void:
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
-
-	_match_view = MatchView.new()
-	_match_view.anchor_right = 1.0; _match_view.anchor_bottom = 1.0
-	_content_host.add_child(_match_view)
 
 	var lab_scene: PackedScene = ResourceLoader.load(GENERATOR_PREVIEW_SCENE_PATH) as PackedScene
 	_lab_view = lab_scene.instantiate() as Control
