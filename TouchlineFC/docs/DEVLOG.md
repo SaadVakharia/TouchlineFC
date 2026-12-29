@@ -1,8 +1,8 @@
 # Touchline FC — Development Log
 
-> **Engine:** Godot `4.8.stable.mono` (C# / .NET 10, GL Compatibility)  
+> **Engine:** Godot `4.8` (**GDScript 2.0** on branch `gdscript-web`, GL Compatibility; C# / .NET 10 preserved on `main`)  
 > **Art Direction:** Dual-Scale 16-Bit Arcade Football Pixel Art (`48×48` Card/Portrait + `24×24` Pitch)  
-> **Target Platforms:** Web (WebGL 2) & Android
+> **Target Platforms:** Browser (HTML5 / WebGL 2 on itch.io) & Android (APK, Sensor Landscape)
 
 ---
 
@@ -10,17 +10,40 @@
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Project setup & Godot 4.8 MCP | **Implemented** | Connected via MCP, `.NET 10.0.405` SDK installed, `GL Compatibility` + `Nearest` pixel filtering |
+| Project setup & Godot 4.8 | **Implemented** | `GL Compatibility` + `Nearest` pixel filtering, GDScript 2.0 (`30/30` scripts, `0` broken) on `gdscript-web` |
 | M1: Procedural Character Generator | **Implemented** | 116 reusable pixel PNG layers, FNV-1a + SplitMix64 deterministic seeds, compatibility rules, dual-scale `CharacterRenderer`, centered 24-player preview + inspector |
-| M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, OSM-style Lv.1–10 player training, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
-| M3: 5v5 Squad & OSM Tactics Manager | **Pending (`idea`)** | 5-player squad selection, formations, play style, mentality, pressing, team rating |
-| M4: Deterministic 5v5 Match & 2D Viewer | **Pending (`idea`)** | Full 2D 16-bit pixel pitch (`24×24`), live tactical switches, special abilities, commentary & stats |
+| M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, paginated `My collection` (`6/page`), OSM-style Lv.1–10 player training, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
+| M3: 7v7 Squad & OSM Tactics Manager | **Implemented** | 7v7 only (`10 min / 20 max`), drag-and-drop custom formations, `5` subs + paginated `Reserves` (`8/page`), 18 permanent per-player roles (`3 GK · 5 DEF · 5 MID · 5 ATT`), kit & badge customizer, jersey numbers `#1–#99`, OSM tactical clipboard |
+| M4: Deterministic 7v7 Match & 2D Viewer | **Implemented** | 45s halves + 15s halftime, added time, offside + VAR, `DEF→GK` back-passes, zone-aware free kicks, 2.5D lofted balls/corners/throw-ins, `5s` blind penalty duels, goal replays, live `Stats`/`Ratings`/`Lineups` sidebar, procedural crowd & pitch audio |
 | M5: OSM League & Season Mode | **Pending (`idea`)** | 8-team league table, fixtures, matchday rewards (offline AI clubs first) |
-| M6: Online Multiplayer & Export | **Pending (`idea`)** | Async OSM Leagues + Instant Async PvP backend, animations/SFX, Web & Android exports |
+| M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 port complete on `gdscript-web`; next: install standard Godot `4.8.stable` export templates, Android APK test, HTML5 WebGL 2 push to itch.io |
 
 ---
 
 ## Devlog Entries
+
+### DL-072 — Complete C# → GDScript 2.0 Port for HTML5 / WebGL 2 & Android (`gdscript-web`)
+- **Date:** 2026-12-29
+- **Milestone:** Milestone 6 (Platform Port & Export Readiness)
+- **Branch Strategy:** Ported strictly on **`gdscript-web`**, keeping **`main` (`a47ce8c`)** untouched as the complete verified C# / .NET 10 backup.
+- **What changed:**
+  - **All 30 scripts ported to typed GDScript 2.0** (`0` `.cs` files, no `.csproj`/`.sln`, `[dotnet]` removed from `project.godot`):
+    - **5 Autoloads:** `AudioManager`, `CharacterComponentLibrary`, `CollectionManager`, `ClubIdentity`, `SquadManager`.
+    - **Exact bit-for-bit PRNG parity (`deterministic_random.gd`):** Signed 64-bit two's-complement FNV-1a + SplitMix64 constants verified against C# `ulong`, so existing `user://fiveaside_*.json` saves load identically with zero migration.
+    - **Full feature parity:** 12-layer pixel rig + shader material cache, packs/foil/shake/particles, paginated collection (`6/page`) & reserves (`8/page`), eFootball drag-and-drop custom formations, `#1–#99` jersey editor, kit/badge designer, 18 permanent roles, 7v7 match engine (45s halves + 15s HT, offside, VAR, goal replays, 5s penalties, adaptive crowd/foley audio), `Stats`/`Ratings`/`Lineups` tabs, and all 5 CLI flags (`--test-match-sim`, `--test-freekicks`, `--capture-screens`, `--capture-match-frames`, `--profile-perf`).
+  - **Docs updated:** Added `docs/MIGRATION_GDSCRIPT.md`; updated `docs/MILESTONES.md`, `docs/GAME_LOOP.md`, `README.md`, and `TouchlineFC/README.md` for **7v7 only**, **18 permanent roles**, and **Android + Browser (HTML5 / WebGL 2 on itch.io)**.
+  - **3 minor post-capture fixes verified visually:**
+    - `match_view.gd`: Updated `_away_name_label.text = bot_name` in `start_new_live_match()` (now matches commentary: `Harbor Athletic`).
+    - `match_view.gd`: Guarded bottom corner HUD updates with `if not _waiting_for_kickoff:` so chips stay hidden on the empty pre-kickoff pitch.
+    - `character_preview_controller.gd`: Added unsigned 64-bit hex formatter `_hex_u64(v)` (`Seed 0xEF77366FFBB2D6B6`, no minus sign).
+- **Verification:**
+  - `check_scripts_compile.gd`: **`scripts checked: 30, broken: 0`** (`CHECK_EXIT=0`).
+  - `--test-match-sim` (`SIM_EXIT=0`): `10m` soak `AvgGoals=2.6`, `AvgPasses=90.6`, `AvgShots=16.7 (OnTgt=60%)`, `AvgSaves=7.5`, `DefToGk=15`, `GkLong=27`, `VAR=3 (Ov=3)`, `WorstStall=0.02s`. Tier checks: `BALANCED 8-1-1 (2.2-0.7)`, `MISMATCH 6-3-1 (2.2-1.0)`, `GULF 10-0-0 (3.9-0.5)`. All 18 roles show clear positional/stat separation (`STK 36.7px / DefToGk=2` vs `SWK 68.9px / DefToGk=13` vs `BPG 55.2px / DefToGk=35`).
+  - `--test-freekicks` (`FK_EXIT=0`): DEF-FK `+81..+103px`, MID-FK `+115..+122px`, ATT-FK `+267..+275px` with short, wide, long & shot variations.
+  - `--profile-perf` (`PERF_EXIT=0`): `AddCoins=2.42ms`, `AddTokens=0.99ms`, `RecordGoal=1.48ms`, `TabCold` (`Col=53.15ms`, `Squad=30.06ms`, `Match=3.48ms`, `Packs=2.88ms`), `OpenGoldPack=29.13ms`, `MatchFrames(90): p50=2.77ms, p95=4.41ms, max=5.46ms`.
+  - Visual check (`gdscript_verify/` & `gdscript_verify2/`): All 7 screenshots match C# pixel-for-pixel; confirmed `Harbor Athletic` scoreboard, hidden pre-kickoff corner HUD, and unsigned hex seed.
+
+---
 
 ### DL-071 — Upgraded `Matchday → Lineups` Tab (Anti-Overlap Band Pitch, Full Tactics & Bench)
 - **Date:** 2026-12-29

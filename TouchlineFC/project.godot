@@ -11,8 +11,18 @@ config_version=5
 [application]
 
 config/name="Touchline FC"
+config/version="0.4.0"
 run/main_scene="res://scenes/main/MainShell.tscn"
-config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
+run/flush_stdout_on_print=true
+
+[autoload]
+
+AudioManager="*res://scripts/systems/audio_manager.gd"
+CharacterComponentLibrary="*res://scripts/characters/character_component_library.gd"
+CollectionManager="*res://scripts/cards/collection_manager.gd"
+ClubIdentity="*res://scripts/squad/club_identity.gd"
+SquadManager="*res://scripts/squad/squad_manager.gd"
 
 [display]
 
@@ -22,18 +32,14 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
-[dotnet]
-
-project/assembly_name="TouchlineFC"
-
 [gui]
 
 theme/custom_font="res://assets/fonts/Jersey15-Regular.ttf"
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=0
 2d/snap/snap_2d_transforms_to_pixel=true
 2d/snap/snap_2d_vertices_to_pixel=true

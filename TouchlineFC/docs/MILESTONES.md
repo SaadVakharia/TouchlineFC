@@ -1,37 +1,40 @@
 # Touchline FC — Milestone & Feature Tracker
 
 > **Core Concept:** OSM (Online Soccer Manager)-inspired **7v7** Football Manager + Card Pack Collection  
+> **Engine & Language:** Godot `4.8` (**GDScript 2.0** on branch `gdscript-web`; verified **C# / .NET 10** backup preserved on `main`)  
+> **Target Platforms:** **Android** (APK / Sensor Landscape) & **Browser (HTML5 / WebGL 2 on itch.io)**  
 > **Multiplayer Lifecycle:** Create/Join League → Create Team & Custom Kit/Badge → Prep Cooldown (Open Packs & Manage Squad) → Bot Backfill for Open Slots → OSM Matchdays → League Completion Rewards (Trophies & Manager XP)  
 > **Player Generation:** Every league generates its own unique deterministic player pool (`LeagueId`-salted) across **40 real nations** with 4 dynamic talent tiers (e.g., Tier 4 nations like India produce ~1-in-1,000 Legendary wonderkids)  
 > **Monetization:** 100% Free-to-Play (zero pay-to-win) — optional **cosmetic purchases** and **ad removal** only  
 > **Match Viewer:** Full 2D 16-bit Pixel Pitch (`24×24`) + Pure Tactics & Substitutions (no arcade buffs)  
+> **Migration Plan:** See [`docs/MIGRATION_GDSCRIPT.md`](MIGRATION_GDSCRIPT.md)  
 > **Statuses:** `idea` → `designed` → `in progress` → `implemented`
 
 ## Milestone 1: Procedural Character Generator — `implemented`
-- [x] Deterministic ID-to-seed PRNG (`scripts/characters/DeterministicRandom.cs`)
-- [x] League-scoped player ID salting (`CharacterGenerator.GenerateForLeague`)
-- [x] Serializable appearance & player data (`scripts/characters/AppearanceConfig.cs`, `scripts/characters/CharacterData.cs`)
+- [x] Deterministic ID-to-seed PRNG (`scripts/characters/deterministic_random.gd`)
+- [x] League-scoped player ID salting (`CharacterGenerator.generate_for_league`)
+- [x] Serializable appearance & player data (`scripts/characters/appearance_config.gd`, `scripts/characters/character_data.gd`)
 - [x] Data-driven component catalog, **40 real nations** (16,000 realistic names) & 4-tier dynamic nation rarity weighting (`data/character_components/component_library.json`, `names.json`)
-- [x] Compatibility rules & rarity/position gating (`scripts/characters/CharacterGenerator.cs`)
+- [x] Compatibility rules & rarity/position gating (`scripts/characters/character_generator.gd`)
 - [x] Dual-scale 16-bit pixel art library (`assets/characters/pixel48/`, `assets/characters/pixel24/`, `assets/shaders/pixel_palette.gdshader`)
-- [x] Reusable 12-layer renderer (`scenes/character_preview/CharacterRenderer.tscn`, `scripts/characters/CharacterRenderer.cs`)
+- [x] Reusable 12-layer renderer (`scenes/character_preview/CharacterRenderer.tscn`, `scripts/characters/character_renderer.gd`)
 - [x] 24-player centered preview grid, dual-scale inspector & ID reproduction (`scenes/character_preview/CharacterPreview.tscn`)
 
 ## Milestone 2: Card Collection, Packs & Player Training — `implemented`
-- [x] Special abilities per position/rarity (`scripts/characters/CharacterData.cs`, `CharacterGenerator.cs`)
-- [x] Reusable collectible 16-bit `CardView` (`scripts/cards/CardView.cs`) with rarity-tiered foil shine shader
-- [x] League-scoped pack definitions, odds & deterministic 400-player roster pool (`scripts/cards/PackManager.cs`)
-- [x] Skippable card-flip pack opening UI (`scripts/cards/PackOpeningView.cs`) with trauma shake, pixel particles & reduce-motion toggle
-- [x] Collection manager, duplicate-to-token conversion, age-scaled Lv.1–10 player training & local save (`scripts/cards/CollectionManager.cs`)
-- [x] Collection browser with filters, sorting, chunked loading & upgrade inspector (`scripts/cards/CollectionView.cs`)
-- [x] Main navigation shell, Jersey 15 typography & Unslop Dugout Graphite design system (`scenes/main/MainShell.tscn`, `scripts/ui/UiTheme.cs`)
+- [x] 18 permanent per-player play styles (`3 GK · 5 DEF · 5 MID · 5 ATT`) replacing legacy special abilities (`scripts/squad/player_role_style.gd`, `scripts/characters/character_generator.gd`)
+- [x] Reusable collectible 16-bit `CardView` (`scripts/cards/card_view.gd`) with rarity-tiered foil shine shader
+- [x] League-scoped pack definitions, odds & deterministic 400-player roster pool (`scripts/cards/pack_manager.gd`)
+- [x] Skippable card-flip pack opening UI (`scripts/cards/pack_opening_view.gd`) with trauma shake, pixel particles & reduce-motion toggle
+- [x] Collection manager, duplicate-to-token conversion, age-scaled Lv.1–10 player training & local save (`scripts/cards/collection_manager.gd`)
+- [x] Paginated collection browser (`6` cards/page) with filters, sorting & upgrade inspector (`scripts/cards/collection_view.gd`)
+- [x] Main navigation shell, Jersey 15 typography, 34 crisp `48×48` line icons & Unslop Dugout Graphite design system (`scenes/main/MainShell.tscn`, `scripts/ui/ui_theme.gd`)
 
 ## Milestone 3A: 7v7 Squad Builder, Deep OSM Tactics & Club Customization — `implemented`
-- [x] **7v7 Squad Builder (10–20 Players):** Starting 7 + 5 matchday subs + Reserves (`12-player` starter squad: `1–2 GK` max + randomized `3–4` per outfield line)
+- [x] **7v7 Squad Builder (10–20 Players):** Starting 7 + 5 matchday subs + paginated Reserves (`8` cards/page; `12-player` starter squad: `1–2 GK` max + randomized `3–4` per outfield line)
 - [x] **eFootball-Style Drag-and-Drop & Custom Formations:** 5 preset 7v7 formations (`2-3-1 Control`, `3-2-1 Christmas Tree`, `2-2-2 Twin Strikers`, `3-1-2 Counter`, `1-3-2 All-Out Blitz`), free pitch positioning, slot swaps, role-fit penalties & persistent `user://fiveaside_squad.json`
 - [x] **Deep Anti-Meta OSM Tactics (`docs/GAME_LOOP.md`):** 5 rock-paper-scissors Play Styles, ATT/MID/DEF Line Instructions, Zonal vs Man Marking, continuous `Pressing / Mentality / Tempo` sliders (`0–100`), `Tackling` vs Referee Strictness (`1–5`), and live trade-off analyzer
 - [x] **Persistent Jersey Numbers (`#1–#99`) & Shirt Editor:** Starter-priority `#1–#11` default assignment, clean swap on conflict, editable from `PlayerDetailModal`
-- [x] **Club Identity, Uniform Team Kits & Custom Badge Designer (`ClubIdentity.cs`, `ClubBadgeControl.cs`, `ClubDesignerModal.cs`):** Club name, `6 × 6` custom crest shapes/emblems, uniform Home/GK jersey patterns & colors, automatic Away color-clash protection
+- [x] **Club Identity, Uniform Team Kits & Custom Badge Designer (`club_identity.gd`, `club_badge_control.gd`, `club_designer_modal.gd`):** Club name, `6 × 6` custom crest shapes/emblems, uniform Home/GK jersey patterns & colors, automatic Away color-clash protection
 
 ## Milestone 3B: League Lobby, Transfer Market & Timed Training — `idea`
 - [ ] **Open & Private Leagues:** Browse/join public Open Leagues or create a Private League (`4–16` teams, default `8`, adjustable during prep cooldown, unique `LeagueId` seed, **daily league match time** + optional **Weekend Cup** time)
@@ -41,15 +44,15 @@
 - [ ] Multiplayer-ready JSON squad + tactics + transfer payload
 
 ## Milestone 4: Deterministic 7v7 Match Engine & 16-Bit Broadcast Viewer — `implemented`
-- [x] Top-down 16-bit mowed pixel pitch with uniform team kits, custom badges, dugouts & center tunnel (`scripts/match/MatchView.cs`)
-- [x] **Option B Multiplayer Command Queue (`MatchCommand.cs`):** Deterministic tick-stamped queue for Mentality, Pressing, Team Talks, Subs, Penalty Aim & GK Dive
+- [x] Top-down 16-bit mowed pixel pitch with uniform team kits, custom badges, dugouts & center tunnel (`scripts/match/match_view.gd`)
+- [x] **Option B Multiplayer Command Queue (`match_command.gd`):** Deterministic tick-stamped queue for Mentality, Pressing, Team Talks, Subs, Penalty Aim & GK Dive
 - [x] **45s Halves + 15s Halftime + Added Time:** Real stoppage tracking (`45+N'`, `90+N'`), 3 Team Talks, `+8%` HT stamina recovery, `1x / 2x / 4x` speed, Pause/Resume
-- [x] **Smart Tactical Football AI (`MatchSimulationEngine.cs`):** Offside-aware runs, `ComputeLaneBlockRisk` passing-lane occlusion, byline `CUTBACK!` passes, double-team recycling, compact block lines, zone-aware free kicks with 10-yard rule, 2.5D lofted long balls/throw-ins/corners, GK parried rebounds, Away AI style shifts & fatigue substitutions
-- [x] **Offside Law, Broadcast VAR Checks & 0.6× Goal Replays:** Live offside enforcement, `2.15s` scanning `VAR CHECK` overlay for borderline penalties/red cards, and `30 Hz` ring-buffer slow-mo goal replays
-- [x] **Pure Tactics & Subs (Surge Removed):** Live 5-man bench subs (`LiveSubsOverlay` matching 3-section `Squad & tactics` layout), clickable `Ratings` (portraits + stamina bars + icon badges) & `Lineups` (mowed mini-pitch + tactics chips) sidebar tabs, `Lines` offside/block overlay, FIFA corner HUD chips, `GoalBroadcastOverlay`, `PenaltyGoalOverlay`, and `FullTimeSummaryOverlay` with Home/Away ratings toggle
-- [x] **Procedural Stadium Audio (`AudioManager.cs`):** Seamless adaptive crowd ambience loop, 5-player pooled pitch foley (pass, long kick, shot, tackle, save/parry, post clang, trilled whistle), goal roar & near-miss gasp
+- [x] **Smart Tactical Football AI (`match_simulation_engine.gd`):** Offside-aware runs, `compute_lane_block_risk` passing-lane occlusion, byline cutbacks, double-team recycling, compact block lines, zone-aware free kicks with 10-yard rule, `DEF → GK` back-passes, 2.5D lofted long balls/throw-ins/corners, GK parried rebounds, Away AI style shifts & fatigue substitutions
+- [x] **Offside Law, Broadcast VAR Checks & 0.6× Goal Replays:** Live offside enforcement, `2.15s` scanning `VAR` overlay for borderline penalties/red cards, and `30 Hz` ring-buffer slow-mo goal replays
+- [x] **Pure Tactics & Subs (Surge Removed):** Live 5-man bench subs (`LiveSubsOverlay` matching 3-section `Squad & tactics` layout), clickable `Ratings` (portraits + stamina bars + icon badges) & `Lineups` (anti-overlap band mini-pitch + tactics meters + bench) sidebar tabs, `Lines` offside/block overlay, FIFA corner HUD chips, `GoalBroadcastOverlay`, `PenaltyGoalOverlay`, and `FullTimeSummaryOverlay` with Home/Away ratings toggle
+- [x] **Procedural Stadium Audio (`audio_manager.gd`):** Seamless adaptive crowd ambience loop, 5-player pooled pitch foley (pass, long kick, shot, tackle, save/parry, post clang, trilled whistle), goal roar & near-miss gasp
 - [x] **Procedural `Pitch24` Match Animations & Tunnel/Dugout Walks:** Stride hop/lean, kick lunge, GK dive stretch, celebration jumps, kickoff/HT/FT tunnel jogs & dugout sub swaps
-- [x] **Performance Profiling (`--profile-perf`):** Shared `ShaderMaterial` pool, batched saves, `CollectionChangeKind`, `WhenParentVisible` Viewports, chunk-loaded Collection (`OpenGoldPack: 1,903ms → 20ms`, `AddCoins: 438ms → 5.6ms`)
+- [x] **Performance Profiling (`--profile-perf`):** Shared `ShaderMaterial` pool, batched saves, `CollectionChangeKind`, `WhenParentVisible` Viewports, paginated Collection (`OpenGoldPack: 1,903ms → 20ms`, `AddCoins: 438ms → 5.6ms`)
 
 ## Milestone 5: Daily League Schedule, Weekend Cup, Bot AI & Trophy/XP Progression — `idea`
 - [ ] **Daily League Matchdays** (scheduled at creator's daily time + dev fast-forward button for testing): round-robin fixtures, league table, form, goal difference & top scorers
@@ -58,9 +61,12 @@
 - [ ] Persistent player stamina recovery/rotation across daily league matchdays
 - [ ] Automated bot club squad building & tactical AI for backfilled slots
 - [ ] Matchday coin/pack rewards & **Season/Cup Completion Rewards** (League Trophy, Cup Trophy, Manager XP, career stats)
-- [ ] Full cross-platform save/load (`scripts/systems/SaveManager.cs`)
+- [ ] Full cross-platform save/load (`scripts/systems/save_manager.gd`)
 
-## Milestone 6: Online Multiplayer, Fair Cosmetics & Cross-Platform Export — `idea`
+## Milestone 6: GDScript Web/Android Export, itch.io Launch & Online Multiplayer — `in progress`
+- [x] Port plan & architecture (`docs/MIGRATION_GDSCRIPT.md`) on branch `gdscript-web`
+- [ ] Complete C# → GDScript 2.0 port (`30` scripts, verified parity via `--test-match-sim`, `--test-freekicks`, `--capture-screens`)
+- [ ] Android APK export & device testing (Sensor Landscape)
+- [ ] Single-threaded HTML5 / WebGL 2 export & itch.io release (`butler push`) — covers desktop, Android Chrome & iPhone Safari
 - [ ] Cloud backend (e.g. Supabase): accounts, friend leagues, live cooldown lobbies, bot backfill trigger, async PvP challenges
 - [ ] Cosmetic-only shop (club crests, stadium turf themes, card borders) + optional Ad Removal (strictly zero pay-to-win)
-- [ ] Web (HTML5) & Android `4.8.stable.mono` export templates, builds & cross-platform testing
