@@ -1,0 +1,173 @@
+{
+  "skinTones": [
+	"#FFDFC4",
+	"#F4C29B",
+	"#E0A576",
+	"#C28252",
+	"#9E623A",
+	"#784526",
+    "#54301B"
+  ],
+  "hairColors": [
+	"#202230",
+	"#473022",
+	"#7A4B26",
+	"#B5742E",
+	"#E5B94C",
+	"#CC4B2A",
+	"#C4CAD8",
+	"#2E7BE8",
+	"#E64598",
+    "#32B854"
+  ],
+  "commonHairColorCount": 7,
+  "kitPalettes": [
+	{ "name": "Solar Red", "primary": "#E63946", "secondary": "#FFF3B0", "shorts": "#1D3557", "socks": "#E63946" },
+	{ "name": "Cobalt Strike", "primary": "#2563EB", "secondary": "#FFFFFF", "shorts": "#0F172A", "socks": "#2563EB" },
+	{ "name": "Emerald Pulse", "primary": "#16A34A", "secondary": "#FEF08A", "shorts": "#14532D", "socks": "#FFFFFF" },
+	{ "name": "Sunburst Gold", "primary": "#F59E0B", "secondary": "#1E293B", "shorts": "#1E293B", "socks": "#F59E0B" },
+	{ "name": "Royal Violet", "primary": "#7C3AED", "secondary": "#E0E7FF", "shorts": "#2E1065", "socks": "#7C3AED" },
+	{ "name": "Sky Glacier", "primary": "#0EA5E9", "secondary": "#FFFFFF", "shorts": "#FFFFFF", "socks": "#0EA5E9" },
+	{ "name": "Coral Flame", "primary": "#F97316", "secondary": "#1E1B4B", "shorts": "#1E1B4B", "socks": "#F97316" },
+	{ "name": "Mint Velocity", "primary": "#10B981", "secondary": "#064E3B", "shorts": "#064E3B", "socks": "#10B981" },
+	{ "name": "Crimson Night", "primary": "#BE123C", "secondary": "#FDA4AF", "shorts": "#18181B", "socks": "#BE123C" },
+	{ "name": "Ivory Classic", "primary": "#F8FAFC", "secondary": "#1D4ED8", "shorts": "#1D4ED8", "socks": "#F8FAFC" }
+  ],
+  "gkKitPalettes": [
+	{ "name": "Neon Lime GK", "primary": "#84CC16", "secondary": "#1A2E05", "shorts": "#1E293B", "socks": "#84CC16" },
+	{ "name": "Electric Cyan GK", "primary": "#06B6D4", "secondary": "#083344", "shorts": "#0F172A", "socks": "#06B6D4" },
+	{ "name": "Volt Magenta GK", "primary": "#EC4899", "secondary": "#FFFFFF", "shorts": "#1E1B4B", "socks": "#EC4899" },
+	{ "name": "Tangerine GK", "primary": "#FB923C", "secondary": "#431407", "shorts": "#18181B", "socks": "#FB923C" }
+  ],
+  "bootColors": [
+	"#1E293B",
+	"#EF4444",
+	"#3B82F6",
+	"#FACC15",
+	"#22C55E",
+	"#F97316",
+	"#F8FAFC",
+    "#A855F7"
+  ],
+  "accessoryColors": [
+	"#FFFFFF",
+	"#FACC15",
+	"#EF4444",
+	"#38BDF8",
+	"#22C55E",
+    "#1E293B"
+  ],
+  "components": {
+	"faces": [
+	  { "id": "oval", "texture": "res://assets/characters/pixel48/faces/face_oval.png", "minRarity": "Common" },
+	  { "id": "round", "texture": "res://assets/characters/pixel48/faces/face_round.png", "minRarity": "Common" },
+	  { "id": "square", "texture": "res://assets/characters/pixel48/faces/face_square.png", "minRarity": "Common" },
+	  { "id": "diamond", "texture": "res://assets/characters/pixel48/faces/face_diamond.png", "minRarity": "Common" },
+	  { "id": "long", "texture": "res://assets/characters/pixel48/faces/face_long.png", "minRarity": "Common" }
+	],
+	"eyes": [
+	  { "id": "cheerful", "texture": "res://assets/characters/pixel48/facial_features/eyes_cheerful.png", "minRarity": "Common" },
+	  { "id": "determined", "texture": "res://assets/characters/pixel48/facial_features/eyes_determined.png", "minRarity": "Common" },
+	  { "id": "wide", "texture": "res://assets/characters/pixel48/facial_features/eyes_wide.png", "minRarity": "Common" },
+	  { "id": "sharp", "texture": "res://assets/characters/pixel48/facial_features/eyes_sharp.png", "minRarity": "Common" },
+	  { "id": "wink", "texture": "res://assets/characters/pixel48/facial_features/eyes_wink.png", "minRarity": "Rare" }
+	],
+	"eyebrows": [
+	  { "id": "natural", "texture": "res://assets/characters/pixel48/facial_features/brows_natural.png", "minRarity": "Common" },
+	  { "id": "thick", "texture": "res://assets/characters/pixel48/facial_features/brows_thick.png", "minRarity": "Common" },
+	  { "id": "angled", "texture": "res://assets/characters/pixel48/facial_features/brows_angled.png", "minRarity": "Common" },
+	  { "id": "arched", "texture": "res://assets/characters/pixel48/facial_features/brows_arched.png", "minRarity": "Common" },
+	  { "id": "bushy", "texture": "res://assets/characters/pixel48/facial_features/brows_bushy.png", "minRarity": "Common" }
+	],
+	"noses": [
+	  { "id": "button", "texture": "res://assets/characters/pixel48/facial_features/nose_button.png", "minRarity": "Common" },
+	  { "id": "classic", "texture": "res://assets/characters/pixel48/facial_features/nose_classic.png", "minRarity": "Common" },
+	  { "id": "broad", "texture": "res://assets/characters/pixel48/facial_features/nose_broad.png", "minRarity": "Common" },
+	  { "id": "pointed", "texture": "res://assets/characters/pixel48/facial_features/nose_pointed.png", "minRarity": "Common" }
+	],
+	"mouths": [
+	  { "id": "grin", "texture": "res://assets/characters/pixel48/facial_features/mouth_grin.png", "minRarity": "Common" },
+	  { "id": "smile", "texture": "res://assets/characters/pixel48/facial_features/mouth_smile.png", "minRarity": "Common" },
+	  { "id": "smirk", "texture": "res://assets/characters/pixel48/facial_features/mouth_smirk.png", "minRarity": "Common" },
+	  { "id": "serious", "texture": "res://assets/characters/pixel48/facial_features/mouth_serious.png", "minRarity": "Common" },
+	  { "id": "cheer", "texture": "res://assets/characters/pixel48/facial_features/mouth_cheer.png", "minRarity": "Rare" }
+	],
+	"hairstyles": [
+	  { "id": "bald", "texture": "res://assets/characters/pixel48/hairstyles/hair_bald.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_bald.png", "minRarity": "Common", "tags": ["no_hair"] },
+	  { "id": "buzz", "texture": "res://assets/characters/pixel48/hairstyles/hair_buzz.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_buzz.png", "minRarity": "Common", "tags": ["short"] },
+	  { "id": "short_crop", "texture": "res://assets/characters/pixel48/hairstyles/hair_short_crop.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_short_crop.png", "minRarity": "Common", "tags": ["short"] },
+	  { "id": "side_part", "texture": "res://assets/characters/pixel48/hairstyles/hair_side_part.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_side_part.png", "minRarity": "Common", "tags": ["medium"] },
+	  { "id": "curly_top", "texture": "res://assets/characters/pixel48/hairstyles/hair_curly_top.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_curly_top.png", "minRarity": "Common", "tags": ["medium"] },
+	  { "id": "spiky", "texture": "res://assets/characters/pixel48/hairstyles/hair_spiky.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_spiky.png", "minRarity": "Common", "tags": ["tall"] },
+	  { "id": "quiff", "texture": "res://assets/characters/pixel48/hairstyles/hair_quiff.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_quiff.png", "minRarity": "Rare", "tags": ["tall"] },
+	  { "id": "afro", "texture": "res://assets/characters/pixel48/hairstyles/hair_afro.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_afro.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_afro.png", "minRarity": "Rare", "tags": ["voluminous", "blocks_headband"] },
+	  { "id": "dreadlocks", "texture": "res://assets/characters/pixel48/hairstyles/hair_dreadlocks.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_dreadlocks.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_dreadlocks.png", "minRarity": "Rare", "tags": ["long"] },
+	  { "id": "mohawk", "texture": "res://assets/characters/pixel48/hairstyles/hair_mohawk.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_none.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_mohawk.png", "minRarity": "Epic", "tags": ["tall", "blocks_headband"] },
+	  { "id": "ponytail", "texture": "res://assets/characters/pixel48/hairstyles/hair_ponytail.png", "backTexture": "res://assets/characters/pixel48/hairstyles/back_ponytail.png", "pitchTexture": "res://assets/characters/pixel24/hairstyles/hair_ponytail.png", "minRarity": "Epic", "tags": ["long"] }
+	],
+	"facialHair": [
+	  { "id": "none", "texture": "res://assets/characters/pixel48/facial_features/facial_none.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_none.png", "minRarity": "Common" },
+	  { "id": "stubble", "texture": "res://assets/characters/pixel48/facial_features/facial_stubble.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_stubble.png", "minRarity": "Common" },
+	  { "id": "mustache", "texture": "res://assets/characters/pixel48/facial_features/facial_mustache.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_mustache.png", "minRarity": "Common" },
+	  { "id": "goatee", "texture": "res://assets/characters/pixel48/facial_features/facial_goatee.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_goatee.png", "minRarity": "Common" },
+	  { "id": "short_beard", "texture": "res://assets/characters/pixel48/facial_features/facial_short_beard.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_short_beard.png", "minRarity": "Common" },
+	  { "id": "full_beard", "texture": "res://assets/characters/pixel48/facial_features/facial_full_beard.png", "pitchTexture": "res://assets/characters/pixel24/facial_features/facial_full_beard.png", "minRarity": "Rare" }
+	],
+	"jerseyPatterns": [
+	  { "id": "solid", "texture": "res://assets/characters/pixel48/kits/pattern_solid.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_solid.png", "minRarity": "Common" },
+	  { "id": "stripes", "texture": "res://assets/characters/pixel48/kits/pattern_stripes.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_stripes.png", "minRarity": "Common" },
+	  { "id": "hoops", "texture": "res://assets/characters/pixel48/kits/pattern_hoops.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_hoops.png", "minRarity": "Common" },
+	  { "id": "chest_band", "texture": "res://assets/characters/pixel48/kits/pattern_chest_band.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_chest_band.png", "minRarity": "Common" },
+	  { "id": "halves", "texture": "res://assets/characters/pixel48/kits/pattern_halves.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_halves.png", "minRarity": "Rare" },
+	  { "id": "sash", "texture": "res://assets/characters/pixel48/kits/pattern_sash.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_sash.png", "minRarity": "Rare" },
+	  { "id": "chevron", "texture": "res://assets/characters/pixel48/kits/pattern_chevron.png", "pitchTexture": "res://assets/characters/pixel24/kits/pattern_chevron.png", "minRarity": "Epic" }
+	],
+	"collars": [
+	  { "id": "crew", "texture": "res://assets/characters/pixel48/kits/collar_crew.png", "minRarity": "Common" },
+	  { "id": "vneck", "texture": "res://assets/characters/pixel48/kits/collar_vneck.png", "minRarity": "Common" },
+	  { "id": "polo", "texture": "res://assets/characters/pixel48/kits/collar_polo.png", "minRarity": "Rare" }
+	],
+	"sleeves": [
+	  { "id": "short", "texture": "res://assets/characters/pixel48/kits/sleeves_short.png", "minRarity": "Common" },
+	  { "id": "long", "texture": "res://assets/characters/pixel48/kits/sleeves_long.png", "minRarity": "Common" },
+	  { "id": "rolled", "texture": "res://assets/characters/pixel48/kits/sleeves_rolled.png", "minRarity": "Rare" }
+	],
+	"shorts": [
+	  { "id": "classic", "texture": "res://assets/characters/pixel48/kits/shorts_classic.png", "minRarity": "Common" },
+	  { "id": "striped", "texture": "res://assets/characters/pixel48/kits/shorts_striped.png", "minRarity": "Common" },
+	  { "id": "trim", "texture": "res://assets/characters/pixel48/kits/shorts_trim.png", "minRarity": "Common" }
+	],
+	"socks": [
+	  { "id": "high", "texture": "res://assets/characters/pixel48/body_parts/socks_high.png", "minRarity": "Common" },
+	  { "id": "low", "texture": "res://assets/characters/pixel48/body_parts/socks_low.png", "minRarity": "Common" }
+	],
+	"boots": [
+	  { "id": "classic", "texture": "res://assets/characters/pixel48/body_parts/boots_classic.png", "minRarity": "Common" },
+	  { "id": "speed", "texture": "res://assets/characters/pixel48/body_parts/boots_speed.png", "minRarity": "Common" },
+	  { "id": "cleats", "texture": "res://assets/characters/pixel48/body_parts/boots_cleats.png", "minRarity": "Rare" }
+	],
+	"accessories": [
+	  { "id": "none", "texture": "res://assets/characters/pixel48/accessories/acc_none.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_none.png", "minRarity": "Common", "tags": [] },
+	  { "id": "wristbands", "texture": "res://assets/characters/pixel48/accessories/acc_wristbands.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_wristbands.png", "minRarity": "Common", "tags": ["tintable"] },
+	  { "id": "headband", "texture": "res://assets/characters/pixel48/accessories/acc_headband.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_headband.png", "minRarity": "Rare", "tags": ["tintable", "requires_headband_space"] },
+	  { "id": "cheek_stripe", "texture": "res://assets/characters/pixel48/accessories/acc_cheek_stripe.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_cheek_stripe.png", "minRarity": "Rare", "tags": ["tintable"] },
+	  { "id": "captain_armband", "texture": "res://assets/characters/pixel48/accessories/acc_captain_armband.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_captain_armband.png", "minRarity": "Epic", "tags": ["tintable"] },
+	  { "id": "sport_goggles", "texture": "res://assets/characters/pixel48/accessories/acc_sport_goggles.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_sport_goggles.png", "minRarity": "Epic", "tags": ["untinted"] },
+	  { "id": "gk_gloves", "texture": "res://assets/characters/pixel48/accessories/acc_gk_gloves.png", "pitchTexture": "res://assets/characters/pixel24/accessories/acc_gk_gloves.png", "minRarity": "Common", "tags": ["tintable", "gk_only"] }
+	]
+  },
+  "fictionalFirstNames": [
+	"Mateo", "Kael", "Tariq", "Soren", "Dario", "Luka", "Niko", "Rafa",
+	"Zane", "Bram", "Kofi", "Ren", "Hugo", "Enzo", "Milo", "Javi",
+	"Tobi", "Axel", "Yuki", "Sami", "Leo", "Vito", "Ciro", "Arlo"
+  ],
+  "fictionalLastNames": [
+	"Vega", "Kovacs", "Solis", "Mendes", "Bauer", "Diallo", "Takeda", "Moretti",
+	"Lindholm", "Okafor", "Reyes", "Keller", "Silva", "Novak", "Santos", "Alvarez",
+	"Bianchi", "Haddad", "Costa", "Sato", "Ferro", "Ndiaye", "Mora", "Voss"
+  ],
+  "fictionalNations": [
+	"Solaria", "Valdoria", "Aurelia", "Nordmark", "Kestrelia",
+	"Veridia", "Zephria", "Corinthia", "Oakhaven", "Miramare"
+  ]
+}

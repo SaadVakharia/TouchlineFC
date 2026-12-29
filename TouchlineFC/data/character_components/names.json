@@ -1,0 +1,210 @@
+{
+  "tierRarityMultipliers": {
+	"1": { "Common": 1.0, "Rare": 1.4, "Epic": 2.2, "Legendary": 3.5 },
+	"2": { "Common": 1.0, "Rare": 1.15, "Epic": 1.35, "Legendary": 1.4 },
+	"3": { "Common": 1.0, "Rare": 0.85, "Epic": 0.55, "Legendary": 0.25 },
+	"4": { "Common": 1.0, "Rare": 0.45, "Epic": 0.12, "Legendary": 0.04 }
+  },
+  "nations": [
+	{
+	  "name": "Brazil", "code": "BRA", "talentTier": 1,
+	  "firstNames": ["Gabriel", "Lucas", "Matheus", "Pedro", "Rafael", "Thiago", "Bruno", "Felipe", "Vinicius", "Caio", "Rodrigo", "Diego", "Gustavo", "Leonardo", "Henrique", "Danilo", "Murilo", "Igor", "Breno", "Kaua"],
+	  "lastNames": ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima", "Araujo", "Fernandes", "Carvalho", "Gomes", "Martins", "Rocha", "Ribeiro", "Alves", "Monteiro", "Mendes"]
+	},
+	{
+	  "name": "Argentina", "code": "ARG", "talentTier": 1,
+	  "firstNames": ["Mateo", "Santiago", "Tomas", "Lautaro", "Julian", "Facundo", "Nicolas", "Franco", "Agustin", "Joaquin", "Gonzalo", "Emiliano", "Ignacio", "Ramiro", "Ezequiel", "Nahuel", "Valentin", "Bautista", "Thiago", "Luciano"],
+	  "lastNames": ["Gonzalez", "Rodriguez", "Gomez", "Fernandez", "Lopez", "Diaz", "Martinez", "Perez", "Romero", "Sosa", "Torres", "Ruiz", "Ramirez", "Flores", "Benitez", "Acosta", "Medina", "Herrera", "Suarez", "Rojas"]
+	},
+	{
+	  "name": "Spain", "code": "ESP", "talentTier": 1,
+	  "firstNames": ["Hugo", "Pablo", "Alvaro", "Adrian", "Diego", "Sergio", "Javier", "Carlos", "Marcos", "Iker", "Unai", "Gorka", "Raul", "Ruben", "Mario", "Ivan", "Oscar", "Aitor", "Dani", "Hector"],
+	  "lastNames": ["Garcia", "Martinez", "Lopez", "Sanchez", "Gonzalez", "Gomez", "Fernandez", "Moreno", "Jimenez", "Ruiz", "Hernandez", "Diaz", "Alvarez", "Munoz", "Romero", "Navarro", "Torres", "Dominguez", "Vazquez", "Ramos"]
+	},
+	{
+	  "name": "France", "code": "FRA", "talentTier": 1,
+	  "firstNames": ["Lucas", "Theo", "Hugo", "Nathan", "Enzo", "Leo", "Louis", "Raphael", "Arthur", "Jules", "Mael", "Sacha", "Nolan", "Gabin", "Mathis", "Clement", "Maxime", "Antoine", "Baptiste", "Yanis"],
+	  "lastNames": ["Martin", "Bernard", "Thomas", "Petit", "Robert", "Richard", "Durand", "Dubois", "Moreau", "Laurent", "Simon", "Michel", "Lefebvre", "Leroy", "Roux", "David", "Bertrand", "Morel", "Fournier", "Girard"]
+	},
+	{
+	  "name": "England", "code": "ENG", "talentTier": 1,
+	  "firstNames": ["Oliver", "Harry", "George", "Jack", "Jacob", "Charlie", "Alfie", "Freddie", "Archie", "Theo", "Henry", "Callum", "Jude", "Mason", "Liam", "Connor", "Kieran", "Owen", "Reece", "Declan"],
+	  "lastNames": ["Smith", "Jones", "Taylor", "Brown", "Williams", "Wilson", "Johnson", "Davies", "Robinson", "Wright", "Thompson", "Evans", "Walker", "White", "Roberts", "Green", "Hall", "Wood", "Jackson", "Clarke"]
+	},
+	{
+	  "name": "Germany", "code": "GER", "talentTier": 1,
+	  "firstNames": ["Lukas", "Leon", "Finn", "Jonas", "Felix", "Maximilian", "Paul", "Tim", "Julian", "Niklas", "Moritz", "Jan", "Tobias", "Florian", "Fabian", "Philipp", "Timo", "Kai", "Nico", "Bastian"],
+	  "lastNames": ["Mueller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann", "Schaefer", "Koch", "Bauer", "Richter", "Klein", "Wolf", "Schroeder", "Neumann", "Schwarz", "Zimmermann"]
+	},
+	{
+	  "name": "Italy", "code": "ITA", "talentTier": 2,
+	  "firstNames": ["Lorenzo", "Matteo", "Alessandro", "Francesco", "Leonardo", "Andrea", "Gabriele", "Riccardo", "Tommaso", "Edoardo", "Federico", "Davide", "Marco", "Luca", "Nicolo", "Giacomo", "Stefano", "Pietro", "Filippo", "Simone"],
+	  "lastNames": ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Mancini", "Costa", "Giordano", "Rizzo", "Lombardi", "Moretti"]
+	},
+	{
+	  "name": "Portugal", "code": "POR", "talentTier": 2,
+	  "firstNames": ["Joao", "Diogo", "Tiago", "Pedro", "Miguel", "Francisco", "Rafael", "Rodrigo", "Andre", "Goncalo", "Bernardo", "Duarte", "Afonso", "Tomas", "Martim", "Nuno", "Rui", "Vasco", "Ruben", "Renato"],
+	  "lastNames": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Jesus", "Sousa", "Fernandes", "Goncalves", "Gomes", "Lopes", "Marques", "Alves", "Almeida", "Ribeiro", "Pinto", "Carvalho"]
+	},
+	{
+	  "name": "Netherlands", "code": "NED", "talentTier": 2,
+	  "firstNames": ["Daan", "Sem", "Lucas", "Milan", "Levi", "Luuk", "Bram", "Jesse", "Thijs", "Stijn", "Sven", "Lars", "Niels", "Timo", "Koen", "Joris", "Joost", "Bas", "Ruben", "Casper"],
+	  "lastNames": ["De Jong", "Jansen", "De Vries", "Van Dijk", "Bakker", "Visser", "Smit", "Meijer", "De Boer", "Mulder", "De Groot", "Bos", "Vos", "Peters", "Hendriks", "Van Leeuwen", "Dekker", "Brouwer", "De Wit", "Koster"]
+	},
+	{
+	  "name": "Belgium", "code": "BEL", "talentTier": 2,
+	  "firstNames": ["Noah", "Arthur", "Liam", "Louis", "Jules", "Lucas", "Adam", "Victor", "Gabriel", "Nathan", "Thibaut", "Dries", "Youri", "Michy", "Leandro", "Kobe", "Seppe", "Wout", "Sander", "Bram"],
+	  "lastNames": ["Peeters", "Janssens", "Maes", "Jacobs", "Mertens", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Vermeulen", "Pauwels", "Dubois", "Lambert", "Dupont", "Martin", "Simon", "Laurent", "Leroy", "Hendrickx"]
+	},
+	{
+	  "name": "Uruguay", "code": "URU", "talentTier": 2,
+	  "firstNames": ["Matias", "Federico", "Rodrigo", "Agustin", "Ignacio", "Maximiliano", "Facundo", "Nicolas", "Diego", "Gaston", "Nahitan", "Bruno", "Emiliano", "Lucas", "Joaquin", "Santiago", "Guillermo", "Martin", "Gonzalo", "Leandro"],
+	  "lastNames": ["Rodriguez", "Gonzalez", "Martinez", "Fernandez", "Perez", "Silva", "Pereira", "Sosa", "Gomez", "Lopez", "Suarez", "Nunez", "Bentancur", "Ramos", "Cabrera", "Acosta", "Viera", "Olivera", "Mendez", "Pintos"]
+	},
+	{
+	  "name": "Croatia", "code": "CRO", "talentTier": 2,
+	  "firstNames": ["Luka", "Marko", "Ivan", "Josip", "Filip", "Mateo", "Ante", "Nikola", "Lovro", "Petar", "Domagoj", "Borna", "Stjepan", "Tin", "Marin", "Karlo", "Jakov", "Bruno", "Dario", "Vedran"],
+	  "lastNames": ["Horvat", "Kovacevic", "Babic", "Maric", "Juric", "Novak", "Kovacic", "Knezevic", "Vukovic", "Markovic", "Petrovic", "Tomic", "Pavlovic", "Matic", "Bozic", "Blazevic", "Grgic", "Peric", "Vidovic", "Kralj"]
+	},
+	{
+	  "name": "Colombia", "code": "COL", "talentTier": 2,
+	  "firstNames": ["Sebastian", "Mateo", "Camilo", "Andres", "Felipe", "Santiago", "Nicolas", "Alejandro", "Daniel", "Juan", "Esteban", "Cristian", "Brayan", "Jhon", "Kevin", "Julian", "Fabian", "Mauricio", "Oscar", "Luis"],
+	  "lastNames": ["Rodriguez", "Martinez", "Garcia", "Gomez", "Lopez", "Gonzalez", "Hernandez", "Sanchez", "Ramirez", "Perez", "Torres", "Diaz", "Rojas", "Vargas", "Moreno", "Jimenez", "Castro", "Ortiz", "Gutierrez", "Murillo"]
+	},
+	{
+	  "name": "Morocco", "code": "MAR", "talentTier": 2,
+	  "firstNames": ["Youssef", "Amine", "Mehdi", "Karim", "Bilal", "Hamza", "Oussama", "Ayoub", "Walid", "Reda", "Soufiane", "Tarik", "Nabil", "Anas", "Ilias", "Zakaria", "Ismail", "Samir", "Rachid", "Hicham"],
+	  "lastNames": ["El Amrani", "Bennani", "Tazi", "Berrada", "Chraibi", "Idrissi", "Alami", "Fassi", "Mansouri", "Kettani", "Benali", "Haddad", "Ziani", "Saadi", "Belkacem", "Rahimi", "El Idrissi", "Chakir", "Lahlou", "Naji"]
+	},
+	{
+	  "name": "Senegal", "code": "SEN", "talentTier": 2,
+	  "firstNames": ["Mamadou", "Ibrahima", "Moussa", "Ousmane", "Cheikh", "Abdoulaye", "Pape", "Ismaila", "Lamine", "Babacar", "Modou", "Samba", "Aliou", "Boubacar", "Kalidou", "Malick", "Ndiaga", "Saliou", "Youssou", "Assane"],
+	  "lastNames": ["Diallo", "Ndiaye", "Fall", "Diop", "Ba", "Sy", "Sow", "Gueye", "Faye", "Sarr", "Cisse", "Diouf", "Mbaye", "Kane", "Thiam", "Ndour", "Niang", "Toure", "Kouyate", "Camara"]
+	},
+	{
+	  "name": "Japan", "code": "JPN", "talentTier": 2,
+	  "firstNames": ["Haruto", "Ren", "Yuto", "Sota", "Minato", "Riku", "Kaito", "Asahi", "Yuki", "Daiki", "Takumi", "Shota", "Kenta", "Ryo", "Tsubasa", "Sora", "Kenji", "Naoki", "Hayato", "Kazuki"],
+	  "lastNames": ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Yamaguchi", "Matsumoto", "Inoue", "Kimura", "Hayashi", "Shimizu", "Mori"]
+	},
+	{
+	  "name": "Nigeria", "code": "NGA", "talentTier": 2,
+	  "firstNames": ["Chinedu", "Emeka", "Tunde", "Kelechi", "Ifeanyi", "Segun", "Uche", "Obinna", "Femi", "Chidi", "Adebayo", "Ibrahim", "Yusuf", "Samuel", "Victor", "Daniel", "Gideon", "Sadiq", "Taiwo", "Nnamdi"],
+	  "lastNames": ["Okafor", "Balogun", "Adeyemi", "Eze", "Nwosu", "Abubakar", "Okonkwo", "Adebayo", "Ogunleye", "Bello", "Umar", "Olawale", "Chukwu", "Nwachukwu", "Akinola", "Osei", "Iheanacho", "Afolabi", "Onuoha", "Ojo"]
+	},
+	{
+	  "name": "South Korea", "code": "KOR", "talentTier": 3,
+	  "firstNames": ["Min-Jun", "Seo-Jun", "Do-Yun", "Ha-Jun", "Ji-Ho", "Jun-Seo", "Ye-Jun", "Si-Woo", "Hyun-Woo", "Ji-Hoon", "Tae-Hyun", "Dong-Hyun", "Jae-Min", "Seung-Ho", "Woo-Jin", "Jin-Woo", "Sung-Min", "Kang-In", "Min-Soo", "Joon-Ho"],
+	  "lastNames": ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Yoo", "Hong"]
+	},
+	{
+	  "name": "Egypt", "code": "EGY", "talentTier": 3,
+	  "firstNames": ["Omar", "Ahmed", "Youssef", "Karim", "Tarek", "Mostafa", "Hassan", "Khaled", "Sherif", "Mahmoud", "Amr", "Rami", "Hossam", "Marwan", "Ziad", "Seif", "Adham", "Nader", "Wael", "Ayman"],
+	  "lastNames": ["Hassan", "Ibrahim", "El-Sayed", "Mansour", "Farouk", "Nabil", "Fathy", "Gamal", "Kamel", "Soliman", "Saleh", "Hegazy", "Tawfik", "Zaki", "Morsi", "El-Shenawy", "Ashraf", "Sobhy", "Metwally", "Gaber"]
+	},
+	{
+	  "name": "Sweden", "code": "SWE", "talentTier": 3,
+	  "firstNames": ["William", "Liam", "Noah", "Hugo", "Oliver", "Lucas", "Elias", "Oscar", "Viktor", "Filip", "Emil", "Alexander", "Anton", "Gustav", "Axel", "Isak", "Linus", "Nils", "Arvid", "Albin"],
+	  "lastNames": ["Andersson", "Johansson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Lindberg", "Lindholm", "Bergstrom", "Holm", "Lundqvist"]
+	},
+	{
+	  "name": "Mexico", "code": "MEX", "talentTier": 3,
+	  "firstNames": ["Santiago", "Mateo", "Sebastian", "Leonardo", "Diego", "Emiliano", "Daniel", "Gael", "Alejandro", "Carlos", "Miguel", "Javier", "Raul", "Hector", "Jesus", "Alexis", "Cesar", "Erick", "Arturo", "Fernando"],
+	  "lastNames": ["Hernandez", "Garcia", "Martinez", "Lopez", "Gonzalez", "Perez", "Rodriguez", "Sanchez", "Ramirez", "Cruz", "Flores", "Gomez", "Morales", "Vazquez", "Jimenez", "Reyes", "Diaz", "Torres", "Gutierrez", "Ruiz"]
+	},
+	{
+	  "name": "United States", "code": "USA", "talentTier": 3,
+	  "firstNames": ["Liam", "Noah", "Ethan", "Mason", "Logan", "Caleb", "Ryan", "Tyler", "Jordan", "Dylan", "Carter", "Hunter", "Landon", "Chase", "Weston", "Christian", "Giovanni", "Brenden", "Miles", "Cole"],
+	  "lastNames": ["Miller", "Davis", "Wilson", "Anderson", "Thomas", "Moore", "Martin", "Thompson", "White", "Harris", "Clark", "Lewis", "Walker", "Hall", "Allen", "Young", "King", "Scott", "Adams", "Brooks"]
+	},
+	{
+	  "name": "Poland", "code": "POL", "talentTier": 3,
+	  "firstNames": ["Jakub", "Kacper", "Filip", "Szymon", "Jan", "Mikolaj", "Wojciech", "Adam", "Mateusz", "Piotr", "Kamil", "Dawid", "Bartosz", "Tomasz", "Michal", "Pawel", "Karol", "Maciej", "Oskar", "Krzysztof"],
+	  "lastNames": ["Nowak", "Kowalski", "Wisniewski", "Wojcik", "Kowalczyk", "Kaminski", "Lewandowski", "Zielinski", "Szymanski", "Wozniak", "Dabrowski", "Kozlowski", "Jankowski", "Mazur", "Kwiatkowski", "Krawczyk", "Piotrowski", "Grabowski", "Pawlowski", "Michalski"]
+	},
+	{
+	  "name": "Turkey", "code": "TUR", "talentTier": 3,
+	  "firstNames": ["Yusuf", "Kerem", "Emir", "Omer", "Eymen", "Arda", "Mert", "Burak", "Hakan", "Cenk", "Emre", "Kaan", "Enes", "Baris", "Yunus", "Ferdi", "Can", "Alper", "Orkun", "Selim"],
+	  "lastNames": ["Yilmaz", "Kaya", "Demir", "Sahin", "Celik", "Yildiz", "Yildirim", "Ozturk", "Aydin", "Ozdemir", "Arslan", "Dogan", "Kilic", "Aslan", "Cetin", "Kara", "Koc", "Kurt", "Ozkan", "Simsek"]
+	},
+	{
+	  "name": "Norway", "code": "NOR", "talentTier": 3,
+	  "firstNames": ["Jakob", "Emil", "Noah", "Oliver", "Filip", "William", "Lucas", "Liam", "Henrik", "Oskar", "Kasper", "Magnus", "Sander", "Tobias", "Martin", "Mathias", "Aksel", "Jonas", "Mikkel", "Erling"],
+	  "lastNames": ["Hansen", "Johansen", "Olsen", "Larsen", "Andersen", "Pedersen", "Nilsen", "Kristiansen", "Jensen", "Karlsen", "Johnsen", "Pettersen", "Eriksen", "Berg", "Haugen", "Hagen", "Solberg", "Bakken", "Strand", "Nygard"]
+	},
+	{
+	  "name": "Denmark", "code": "DEN", "talentTier": 3,
+	  "firstNames": ["William", "Oscar", "Carl", "Malthe", "Emil", "Valdemar", "Noah", "Aksel", "August", "Oliver", "Lucas", "Victor", "Alfred", "Magnus", "Mikkel", "Kasper", "Rasmus", "Christian", "Joachim", "Andreas"],
+	  "lastNames": ["Nielsen", "Jensen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sorensen", "Rasmussen", "Jorgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Christiansen", "Poulsen", "Johansen", "Moller", "Knudsen"]
+	},
+	{
+	  "name": "Switzerland", "code": "SUI", "talentTier": 3,
+	  "firstNames": ["Noah", "Liam", "Matteo", "Luca", "Leon", "Gabriel", "Elias", "Louis", "Lukas", "Nico", "Fabian", "Yann", "Granit", "Xherdan", "Manuel", "Denis", "Remo", "Silvan", "Ruben", "Cédric"],
+	  "lastNames": ["Mueller", "Meier", "Schmid", "Keller", "Weber", "Huber", "Schneider", "Meyer", "Steiner", "Fischer", "Gerber", "Brunner", "Baumann", "Frei", "Zimmermann", "Moser", "Widmer", "Wyss", "Graf", "Roth"]
+	},
+	{
+	  "name": "Chile", "code": "CHI", "talentTier": 3,
+	  "firstNames": ["Mateo", "Lucas", "Benjamin", "Vicente", "Agustin", "Tomas", "Martin", "Joaquin", "Maximo", "Alonso", "Arturo", "Alexis", "Gary", "Claudio", "Charles", "Eduardo", "Erick", "Felipe", "Diego", "Cristobal"],
+	  "lastNames": ["Gonzalez", "Munoz", "Rojas", "Diaz", "Perez", "Soto", "Contreras", "Silva", "Martinez", "Sepulveda", "Morales", "Rodriguez", "Lopez", "Fuentes", "Hernandez", "Torres", "Araya", "Flores", "Espinoza", "Valenzuela"]
+	},
+	{
+	  "name": "Ecuador", "code": "ECU", "talentTier": 3,
+	  "firstNames": ["Mateo", "Santiago", "Sebastian", "Nicolas", "Alejandro", "Diego", "Moises", "Piero", "Pervis", "Enner", "Gonzalo", "Angelo", "Jeremy", "Kendry", "Carlos", "Alan", "Jhegson", "Felix", "Byron", "Kevin"],
+	  "lastNames": ["Zambrano", "Sanchez", "Rodriguez", "Mendoza", "Vera", "Garcia", "Castro", "Chavez", "Torres", "Lopez", "Morales", "Paredes", "Caicedo", "Valencia", "Estupinan", "Hincapie", "Plata", "Preciado", "Gruezo", "Mendez"]
+	},
+	{
+	  "name": "Ghana", "code": "GHA", "talentTier": 3,
+	  "firstNames": ["Kwame", "Kofi", "Kojo", "Kwesi", "Yaw", "Kwabena", "Akwasi", "Mohammed", "Thomas", "Jordan", "Andre", "Inaki", "Tariq", "Kamaldeen", "Daniel", "Gideon", "Joseph", "Elisha", "Abdul", "Samuel"],
+	  "lastNames": ["Mensah", "Osei", "Boateng", "Owusu", "Appiah", "Agyemang", "Asante", "Acheampong", "Amoah", "Adjei", "Tetteh", "Quaye", "Partey", "Kudus", "Ayew", "Amartey", "Salisu", "Sulemana", "Semenyo", "Lamptey"]
+	},
+	{
+	  "name": "Ivory Coast", "code": "CIV", "talentTier": 3,
+	  "firstNames": ["Kouassi", "Yao", "Koffi", "Konan", "Amani", "Franck", "Sebastien", "Nicolas", "Wilfried", "Serge", "Eric", "Ibrahim", "Seko", "Simon", "Jean", "Max", "Odilon", "Evan", "Oumar", "Karim"],
+	  "lastNames": ["Kone", "Kouassi", "Yao", "N'Guessan", "Traore", "Coulibaly", "Diallo", "Bamba", "Kessie", "Haller", "Pepe", "Zaha", "Aurier", "Bailly", "Sangare", "Fofana", "Adingra", "Gradel", "Kossounou", "Ndicka"]
+	},
+	{
+	  "name": "Cameroon", "code": "CMR", "talentTier": 3,
+	  "firstNames": ["Jean", "Paul", "Samuel", "Vincent", "Andre", "Eric", "Bryan", "Karl", "Choupo", "Frank", "Nicolas", "Collins", "Nouhou", "Olivier", "Martin", "Gaël", "Moumi", "Georges", "Christian", "Enzo"],
+	  "lastNames": ["Nkomo", "Mbarga", "Atangana", "Ndi", "Foe", "Song", "Eto", "Aboubakar", "Onana", "Mbeumo", "Toko", "Anguissa", "Nkoulou", "Fai", "Tolo", "Ntcham", "Hongla", "Ngamaleu", "Bassogog", "Castelletto"]
+	},
+	{
+	  "name": "India", "code": "IND", "talentTier": 4,
+	  "firstNames": ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Reyansh", "Sai", "Rohan", "Kabir", "Ishaan", "Sunil", "Gurpreet", "Sandesh", "Anirudh", "Lallianzuala", "Sahal", "Liston", "Manvir", "Vikram", "Nikhil"],
+	  "lastNames": ["Sharma", "Verma", "Patel", "Singh", "Kumar", "Gupta", "Mehta", "Nair", "Reddy", "Iyer", "Chhetri", "Sandhu", "Jhingan", "Thapa", "Chhangte", "Samad", "Colaco", "Bose", "Kotal", "Pujari"]
+	},
+	{
+	  "name": "Australia", "code": "AUS", "talentTier": 4,
+	  "firstNames": ["Oliver", "Noah", "Jack", "William", "Leo", "Lucas", "Thomas", "Henry", "Charlie", "Liam", "Mathew", "Jackson", "Aaron", "Harry", "Mitchell", "Riley", "Craig", "Aziz", "Kye", "Nestory"],
+	  "lastNames": ["Smith", "Jones", "Williams", "Brown", "Wilson", "Taylor", "Anderson", "Johnson", "White", "Martin", "Ryan", "Irvine", "Mooy", "Souttar", "Duke", "McGree", "Goodwin", "Behich", "Rowles", "Irankunda"]
+	},
+	{
+	  "name": "Canada", "code": "CAN", "talentTier": 4,
+	  "firstNames": ["Liam", "Noah", "Oliver", "Lucas", "Benjamin", "Leo", "Jack", "Ethan", "Alphonso", "Jonathan", "Cyle", "Tajon", "Stephen", "Alistair", "Ismael", "Richie", "Kamal", "Derek", "Dayne", "Jacob"],
+	  "lastNames": ["Smith", "Brown", "Tremblay", "Martin", "Roy", "Gagnon", "Lee", "Wilson", "MacDonald", "Davies", "David", "Larin", "Buchanan", "Eustaquio", "Johnston", "Kone", "Laryea", "Miller", "Cornelius", "Shaffelburg"]
+	},
+	{
+	  "name": "Saudi Arabia", "code": "KSA", "talentTier": 4,
+	  "firstNames": ["Mohammed", "Abdullah", "Faisal", "Salman", "Khalid", "Fahad", "Sultan", "Turki", "Salem", "Saleh", "Firas", "Saud", "Yasser", "Ali", "Abdulelah", "Nasser", "Nawaf", "Hassan", "Sami", "Ayman"],
+	  "lastNames": ["Al-Dosari", "Al-Qahtani", "Al-Harbi", "Al-Otaibi", "Al-Ghamdi", "Al-Zahrani", "Al-Shahrani", "Al-Shehri", "Al-Buraikan", "Abdulhamid", "Al-Bulayhi", "Al-Malki", "Al-Abed", "Al-Owais", "Kanno", "Al-Najei", "Tambakti", "Al-Faraj", "Al-Muwallad", "Yahya"]
+	},
+	{
+	  "name": "Scotland", "code": "SCO", "talentTier": 4,
+	  "firstNames": ["Jack", "Noah", "Leo", "Oliver", "Harris", "Finlay", "Lewis", "Rory", "Callum", "Fraser", "Andrew", "Scott", "John", "Kieran", "Billy", "Ryan", "Che", "Lyndon", "Grant", "Angus"],
+	  "lastNames": ["Smith", "Brown", "Wilson", "Robertson", "Thomson", "Campbell", "Stewart", "Anderson", "MacDonald", "Scott", "McTominay", "McGinn", "Tierney", "Gilmour", "Christie", "Adams", "Dykes", "Hanley", "Gunn", "Hendry"]
+	},
+	{
+	  "name": "Wales", "code": "WAL", "talentTier": 4,
+	  "firstNames": ["Noah", "Oliver", "Arthur", "Leo", "Theo", "Oscar", "Charlie", "George", "Gareth", "Aaron", "Daniel", "Brennan", "Harry", "Ben", "Neco", "Ethan", "Joe", "Chris", "Kieffer", "Connor"],
+	  "lastNames": ["Jones", "Williams", "Davies", "Evans", "Thomas", "Roberts", "Lewis", "Hughes", "Morgan", "Griffiths", "Bale", "Ramsey", "James", "Johnson", "Wilson", "Rodon", "Ampadu", "Mepham", "Moore", "Brooks"]
+	},
+	{
+	  "name": "Austria", "code": "AUT", "talentTier": 4,
+	  "firstNames": ["Paul", "Jakob", "Maximilian", "Elias", "Felix", "Jonas", "Lukas", "David", "Marcel", "Konrad", "Marko", "Christoph", "Michael", "Stefan", "Florian", "Nicolas", "Patrick", "Philipp", "Kevin", "Alexander"],
+	  "lastNames": ["Gruber", "Huber", "Bauer", "Wagner", "Mueller", "Pichler", "Steiner", "Moser", "Mayer", "Hofer", "Alaba", "Sabitzer", "Laimer", "Arnautovic", "Baumgartner", "Gregoritsch", "Posch", "Grillitsch", "Seiwald", "Danso"]
+	},
+	{
+	  "name": "Czechia", "code": "CZE", "talentTier": 4,
+	  "firstNames": ["Jakub", "Jan", "Tomas", "Matyas", "Adam", "Filip", "Vojtech", "Lukas", "Martin", "Ondrej", "Patrik", "Vladimir", "Antonin", "Michal", "David", "Ladislav", "Vaclav", "Matej", "Jindrich", "Pavel"],
+	  "lastNames": ["Novak", "Svoboda", "Novotny", "Dvorak", "Cerny", "Prochazka", "Kucera", "Vesely", "Horak", "Nemec", "Schick", "Soucek", "Coufal", "Barak", "Hlozek", "Krejci", "Cerny", "Kovar", "Stanek", "Zima"]
+	}
+  ]
+}
