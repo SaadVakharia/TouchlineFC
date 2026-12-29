@@ -1205,9 +1205,13 @@ public partial class MatchView : Control
 		var linScroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
 		_lineupsPane.AddChild(linScroll);
 
+		var linMargin = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		linMargin.AddThemeConstantOverride("margin_right", 8);
+		linScroll.AddChild(linMargin);
+
 		_liveLineupsBox = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-		_liveLineupsBox.AddThemeConstantOverride("separation", 8);
-		linScroll.AddChild(_liveLineupsBox);
+		_liveLineupsBox.AddThemeConstantOverride("separation", 6);
+		linMargin.AddChild(_liveLineupsBox);
 
 		SetRightTab(0);
 	}
@@ -2159,12 +2163,23 @@ public partial class MatchView : Control
 		var formDef = MatchFormatConfig.GetFormationOrDefault(MatchFormat.SevenASide, tac.FormationId);
 		string shapeName = (isHome && SquadManager.Instance.HasCustomShape) ? $"{formDef.Name} (Custom)" : formDef.Name;
 
-		// Club header with real badge + OVR comparison bar
+		// Club header with real badge + OVR comparison bar + 3 live summary metrics
+		bool isDraw = _engine.Stats.HomeGoals == _engine.Stats.AwayGoals;
+		bool homeWon = _engine.Stats.HomeGoals > _engine.Stats.AwayGoals;
+		bool teamWin = isHome ? homeWon : (!homeWon && !isDraw);
+		float avgRating = agents.Count > 0 ? agents.Average(a => a.ComputeRating(teamWin, isDraw)) : 6.2f;
+		int avgStam = agents.Count > 0 ? Mathf.RoundToInt(agents.Average(a => a.Stamina)) : 100;
+		int subsLeft = MatchSimulationEngine.MaxSubsPerMatch - (isHome ? _engine.HomeSubsUsed : _engine.AwaySubsUsed);
+
 		var hdrCard = new PanelContainer();
-		hdrCard.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgDeep, radius: 10, padH: 10, padV: 8, border: accent * new Color(1f, 1f, 1f, 0.55f), borderWidth: 1));
+		hdrCard.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgDeep, radius: 10, padH: 10, padV: 8, border: accent * new Color(1f, 1f, 1f, 0.45f), borderWidth: 1));
+		var hdrV = new VBoxContainer();
+		hdrV.AddThemeConstantOverride("separation", 6);
+		hdrCard.AddChild(hdrV);
+
 		var hdrRow = new HBoxContainer();
 		hdrRow.AddThemeConstantOverride("separation", 8);
-		hdrCard.AddChild(hdrRow);
+		hdrV.AddChild(hdrRow);
 
 		var badge = new ClubBadgeControl { CustomMinimumSize = new Vector2(34, 34), SizeFlagsVertical = SizeFlags.ShrinkCenter };
 		if (isHome) badge.ApplyFromClub(ClubIdentity.Instance.Data);
@@ -2172,31 +2187,47 @@ public partial class MatchView : Control
 		hdrRow.AddChild(badge);
 
 		var hv = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-		hv.AddThemeConstantOverride("separation", 1);
+		hv.AddThemeConstantOverride("separation", 0);
 		hdrRow.AddChild(hv);
 
-		var cLbl = new Label { Text = clubName };
+		var cLbl = new Label { Text = clubName, ClipText = true };
 		UiTheme.ApplyDisplayFont(cLbl, 20);
 		cLbl.AddThemeColorOverride("font_color", UiTheme.TextPrimary);
 		hv.AddChild(cLbl);
 
-		var fLbl = new Label { Text = shapeName };
+		var fLbl = new Label { Text = shapeName, ClipText = true };
 		fLbl.AddThemeFontSizeOverride("font_size", 12);
 		fLbl.AddThemeColorOverride("font_color", accent.Lightened(0.20f));
 		hv.AddChild(fLbl);
 
 		var ovrPill = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-		ovrPill.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgCard, radius: 7, padH: 8, padV: 4, border: accent, borderWidth: 1));
+		ovrPill.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgCard, radius: 7, padH: 8, padV: 3, border: accent * new Color(1f, 1f, 1f, 0.7f), borderWidth: 1));
 		var ovrLbl = new Label { Text = $"OVR {(isHome ? homeOvr : awayOvr)}" };
 		UiTheme.ApplyDisplayFont(ovrLbl, 16);
 		ovrLbl.AddThemeColorOverride("font_color", UiTheme.TextPrimary);
 		ovrPill.AddChild(ovrLbl);
 		hdrRow.AddChild(ovrPill);
+
+		// Compact OVR comparison bar (Home vs Away)
+		var ovrBarRow = new HBoxContainer { CustomMinimumSize = new Vector2(0, 4) };
+		ovrBarRow.AddThemeConstantOverride("separation", 2);
+		float ovrSum = Math.Max(1f, homeOvr + awayOvr);
+		ovrBarRow.AddChild(new ColorRect { Color = isHome ? UiTheme.Accent : UiTheme.TextMuted * new Color(1f, 1f, 1f, 0.45f), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = homeOvr / ovrSum });
+		ovrBarRow.AddChild(new ColorRect { Color = !isHome ? Color.FromHtml("#C4555A") : UiTheme.TextMuted * new Color(1f, 1f, 1f, 0.45f), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = awayOvr / ovrSum });
+		hdrV.AddChild(ovrBarRow);
+
+		// 3-column summary metrics: Avg rating · Stamina · Subs left
+		var metaRow = new HBoxContainer();
+		metaRow.AddThemeConstantOverride("separation", 6);
+		hdrV.AddChild(metaRow);
+		metaRow.AddChild(MakeLineupMiniStat("Rating", $"{avgRating:F1}", avgRating >= 7f ? UiTheme.Positive : UiTheme.TextPrimary));
+		metaRow.AddChild(MakeLineupMiniStat("Stamina", $"{avgStam}%", avgStam >= 70 ? UiTheme.Positive : avgStam >= 45 ? UiTheme.Warning : UiTheme.Negative));
+		metaRow.AddChild(MakeLineupMiniStat("Subs left", $"{subsLeft}/{MatchSimulationEngine.MaxSubsPerMatch}", UiTheme.TextPrimary));
 		_liveLineupsBox.AddChild(hdrCard);
 
-		// Visual Mowed Mini-Pitch Formation Map (compact 280x234 so all 4 tactics chips fit with zero scroll!)
-		const float pw = 280f;
-		const float ph = 234f;
+		// Clean Anti-Overlap Mowed Mini-Pitch (horizontal band layout per line -> ZERO head collisions!)
+		const float pw = 296f;
+		const float ph = 248f;
 		var pitchWrap = new PanelContainer { CustomMinimumSize = new Vector2(pw + 4f, ph + 4f), SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
 		pitchWrap.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.TurfBg, radius: 10, padH: 2, padV: 2, border: UiTheme.TurfLine, borderWidth: 1));
 		var pitchCanvas = new MiniFormationPitch { CustomMinimumSize = new Vector2(pw, ph) };
@@ -2207,24 +2238,64 @@ public partial class MatchView : Control
 			? SquadManager.Instance.GetActiveSlots()
 			: MatchFormatConfig.GetFormationOrDefault(MatchFormat.SevenASide, tac.FormationId).Slots;
 
+		// Assign clean horizontal line bands (ATT / MID / DEF / GK) and evenly space teammates horizontally!
+		var nodeCenters = new Vector2[agents.Count];
+		var bandRows = new (PlayerPosition role, float yFrac)[]
+		{
+			(PlayerPosition.GK, 0.875f),
+			(PlayerPosition.DEF, 0.635f),
+			(PlayerPosition.MID, 0.395f),
+			(PlayerPosition.ATT, 0.155f)
+		};
+		foreach (var (role, yFrac) in bandRows)
+		{
+			var rowIdx = new List<int>();
+			for (int i = 0; i < agents.Count; i++)
+				if (agents[i].SlotRole == role) rowIdx.Add(i);
+			if (rowIdx.Count == 0) continue;
+
+			// Sort left-to-right by formation slot X so wingers/fullbacks stay on their true side
+			rowIdx.Sort((aIdx, bIdx) =>
+			{
+				float ax = aIdx < slots.Length ? slots[aIdx].NormalizedPos.X : 0.5f;
+				float bx = bIdx < slots.Length ? slots[bIdx].NormalizedPos.X : 0.5f;
+				return ax.CompareTo(bx);
+			});
+
+			float rowY = yFrac * ph;
+			for (int k = 0; k < rowIdx.Count; k++)
+			{
+				float xFrac = rowIdx.Count == 1
+					? 0.5f
+					: rowIdx.Count == 2
+						? (k == 0 ? 0.31f : 0.69f)
+						: Mathf.Lerp(0.18f, 0.82f, k / (float)(rowIdx.Count - 1));
+				nodeCenters[rowIdx[k]] = new Vector2(xFrac * pw, rowY);
+			}
+		}
+
 		for (int i = 0; i < agents.Count; i++)
 		{
 			var a = agents[i];
-			Vector2 norm = i < slots.Length ? slots[i].NormalizedPos : new Vector2(0.5f, 0.5f);
-			float cx = Mathf.Lerp(36f, pw - 36f, norm.X);
-			float cy = Mathf.Lerp(26f, ph - 26f, norm.Y);
+			Vector2 cPos = nodeCenters[i];
 			int num = isHome ? SquadManager.Instance.GetJerseyNumber(a.Player) : (a.Index % 7) + 1;
+			float rating = a.ComputeRating(teamWin, isDraw);
+			var rInfo = PlayerRoleCatalog.GetInfo(a.RoleStyle);
 
-			var node = new VBoxContainer
+			var holder = new Control
 			{
-				Position = new Vector2(cx - 28f, cy - 22f),
-				CustomMinimumSize = new Vector2(56f, 48f),
-				Alignment = BoxContainer.AlignmentMode.Center,
+				Position = new Vector2(cPos.X - 38f, cPos.Y - 29f),
+				CustomMinimumSize = new Vector2(76f, 58f),
 				MouseFilter = MouseFilterEnum.Ignore
 			};
-			node.AddThemeConstantOverride("separation", -1);
 
-			var pChip = new PanelContainer { CustomMinimumSize = new Vector2(36, 36), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseDefaultCursorShape = CursorShape.PointingHand };
+			// Portrait chip (clickable to scout/inspect)
+			var pChip = new PanelContainer
+			{
+				Position = new Vector2(21f, 3f),
+				CustomMinimumSize = new Vector2(34, 34),
+				MouseDefaultCursorShape = CursorShape.PointingHand
+			};
 			var capturedLineupAgent = a;
 			pChip.GuiInput += ev =>
 			{
@@ -2234,38 +2305,78 @@ public partial class MatchView : Control
 					_detailModal.OpenForMatchScout(capturedLineupAgent.Player, sn, capturedLineupAgent.IsHome);
 				}
 			};
-			pChip.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(new Color(0.05f, 0.07f, 0.06f, 0.88f), radius: 8, padH: 1, padV: 1, border: a.SentOff ? UiTheme.Negative : accent, borderWidth: 1));
-			var vpc = new SubViewportContainer { CustomMinimumSize = new Vector2(32, 32), Stretch = false, TextureFilter = TextureFilterEnum.Nearest };
+			pChip.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(new Color(0.05f, 0.07f, 0.06f, 0.90f), radius: 7, padH: 1, padV: 1, border: a.SentOff ? UiTheme.Negative : accent, borderWidth: 1));
+			var vpc = new SubViewportContainer { CustomMinimumSize = new Vector2(30, 30), Stretch = false, TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore };
 			var vp = new SubViewport
 			{
-				Size = new Vector2I(32, 32),
+				Size = new Vector2I(30, 30),
 				TransparentBg = true,
 				CanvasItemDefaultTextureFilter = Viewport.DefaultCanvasItemTextureFilter.Nearest,
 				RenderTargetUpdateMode = SubViewport.UpdateMode.WhenParentVisible
 			};
 			var rend = _rendererScene.Instantiate<CharacterRenderer>();
 			rend.ScaleMode = CharacterScaleMode.Card48;
-			rend.Position = new Vector2(16, 44);
-			rend.Scale = new Vector2(0.95f, 0.95f);
+			rend.Position = new Vector2(15, 42);
+			rend.Scale = new Vector2(0.90f, 0.90f);
 			rend.EnableIdleAnimation = false;
 			vp.AddChild(rend);
 			rend.ApplyAppearance(BuildTeamKitAppearance(a.Player.Appearance, a.IsHome, a.SlotRole == PlayerPosition.GK));
 			vpc.AddChild(vp);
 			pChip.AddChild(vpc);
-			node.AddChild(pChip);
+			holder.AddChild(pChip);
 
-			var tag = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
-			tag.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(new Color(0.03f, 0.04f, 0.04f, 0.88f), radius: 4, padH: 4, padV: 0));
-			var tLbl = new Label { Text = $"#{num} {a.Player.DisplayName.Split(' ')[^1]}" };
+			// Live Rating pill (top-right corner of portrait)
+			Color rCol = rating >= 8.0f ? Color.FromHtml("#F2B738") : rating >= 7.0f ? Color.FromHtml("#4ADE80") : rating >= 6.0f ? UiTheme.TextPrimary : Color.FromHtml("#FB7185");
+			var rBadge = new PanelContainer { Position = new Vector2(44f, 0f), MouseFilter = MouseFilterEnum.Ignore };
+			rBadge.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(new Color(0.05f, 0.06f, 0.055f, 0.95f), radius: 4, padH: 3, padV: 0, border: rCol * new Color(1f, 1f, 1f, 0.65f), borderWidth: 1));
+			var rbLbl = new Label { Text = $"{rating:F1}", MouseFilter = MouseFilterEnum.Ignore };
+			rbLbl.AddThemeFontSizeOverride("font_size", 10);
+			rbLbl.AddThemeColorOverride("font_color", rCol);
+			rBadge.AddChild(rbLbl);
+			holder.AddChild(rBadge);
+
+			// Subtle card / goal dot badge (top-left)
+			if (a.SentOff || a.YellowCards > 0)
+			{
+				var cDot = MakeSidebarCardRect(a.SentOff ? Color.FromHtml("#EF4444") : Color.FromHtml("#FACC15"));
+				cDot.Position = new Vector2(15f, 1f);
+				holder.AddChild(cDot);
+			}
+			else if (a.MatchGoals > 0)
+			{
+				var gDot = new PanelContainer { Position = new Vector2(14f, 0f), MouseFilter = MouseFilterEnum.Ignore };
+				gDot.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(Color.FromHtml("#14532D"), radius: 5, padH: 3, padV: 0, border: Color.FromHtml("#4ADE80"), borderWidth: 1));
+				var gLbl = new Label { Text = $"{a.MatchGoals}G", MouseFilter = MouseFilterEnum.Ignore };
+				gLbl.AddThemeFontSizeOverride("font_size", 9);
+				gLbl.AddThemeColorOverride("font_color", Color.FromHtml("#86EFAC"));
+				gDot.AddChild(gLbl);
+				holder.AddChild(gDot);
+			}
+
+			// Stamina micro-bar right under portrait
+			var sTrack = new ColorRect { Position = new Vector2(22f, 37f), Size = new Vector2(32f, 3f), Color = new Color(0f, 0f, 0f, 0.72f), MouseFilter = MouseFilterEnum.Ignore };
+			float sFrac = Mathf.Clamp(a.Stamina / 100f, 0.05f, 1f);
+			sTrack.AddChild(new ColorRect { AnchorRight = sFrac, AnchorBottom = 1f, Color = a.Stamina >= 70f ? UiTheme.Positive : a.Stamina >= 45f ? UiTheme.Warning : UiTheme.Negative, MouseFilter = MouseFilterEnum.Ignore });
+			holder.AddChild(sTrack);
+
+			// Crisp nameplate (#num Surname)
+			var tag = new PanelContainer { Position = new Vector2(0f, 41f), CustomMinimumSize = new Vector2(76f, 15f), MouseFilter = MouseFilterEnum.Ignore };
+			tag.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(new Color(0.03f, 0.04f, 0.04f, 0.92f), radius: 4, padH: 3, padV: 0));
+			var tLbl = new Label { Text = $"#{num} {a.Player.DisplayName.Split(' ')[^1]}", HorizontalAlignment = HorizontalAlignment.Center, ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
 			tLbl.AddThemeFontSizeOverride("font_size", 10);
 			tLbl.AddThemeColorOverride("font_color", UiTheme.TextPrimary);
 			tag.AddChild(tLbl);
-			node.AddChild(tag);
+			holder.AddChild(tag);
 
-			pitchCanvas.AddChild(node);
+			pitchCanvas.AddChild(holder);
 		}
 
-		// Visual Icon-Backed Tactics Strip
+		// Complete Tactical Setup Grid (Style, Tackling, Marking + Mentality, Pressing, Tempo bars)
+		var tacHead = new Label { Text = "Tactical setup" };
+		tacHead.AddThemeFontSizeOverride("font_size", 14);
+		tacHead.AddThemeColorOverride("font_color", UiTheme.TextSecondary);
+		_liveLineupsBox.AddChild(tacHead);
+
 		var tacGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
 		tacGrid.AddThemeConstantOverride("h_separation", 6);
 		tacGrid.AddThemeConstantOverride("v_separation", 6);
@@ -2273,8 +2384,145 @@ public partial class MatchView : Control
 
 		tacGrid.AddChild(MakeTacticChip("style", "Style", FormatPlayStyleShort(tac.Style), accent));
 		tacGrid.AddChild(MakeTacticChip("tackling", "Tackling", tac.Tackling.ToString(), accent));
-		tacGrid.AddChild(MakeTacticChip("mentality", "Mentality", $"{tac.Mentality}/100", accent));
-		tacGrid.AddChild(MakeTacticChip("pressing", "Pressing", $"{tac.Pressing}/100", accent));
+		tacGrid.AddChild(MakeTacticChip("marking", "Marking", tac.Marking == MarkingStyle.ManMarking ? "Man" : "Zonal", accent));
+		tacGrid.AddChild(MakeTacticMeterChip("mentality", "Mentality", tac.Mentality, accent));
+		tacGrid.AddChild(MakeTacticMeterChip("pressing", "Pressing", tac.Pressing, accent));
+		tacGrid.AddChild(MakeTacticMeterChip("tempo", "Tempo", tac.Tempo, accent));
+
+		// Line Instructions strip (ATT / MID / DEF)
+		var lineRow = new HBoxContainer();
+		lineRow.AddThemeConstantOverride("separation", 6);
+		_liveLineupsBox.AddChild(lineRow);
+		lineRow.AddChild(MakeLineInstrPill("attack", "ATT", tac.AttackLine));
+		lineRow.AddChild(MakeLineInstrPill("midfield", "MID", tac.MidfieldLine));
+		lineRow.AddChild(MakeLineInstrPill("defense", "DEF", tac.DefenseLine));
+
+		// Substitutes Bench list (clickable scouting!)
+		var bench = isHome ? _engine.HomeBench : _engine.AwayBench;
+		var benchHead = new Label { Text = $"Bench ({bench.Count} available)" };
+		benchHead.AddThemeFontSizeOverride("font_size", 14);
+		benchHead.AddThemeColorOverride("font_color", UiTheme.TextSecondary);
+		_liveLineupsBox.AddChild(benchHead);
+
+		if (bench.Count == 0)
+		{
+			var none = new Label { Text = "No unused substitutes remaining" };
+			none.AddThemeFontSizeOverride("font_size", 12);
+			none.AddThemeColorOverride("font_color", UiTheme.TextMuted);
+			_liveLineupsBox.AddChild(none);
+		}
+		else
+		{
+			var benchGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+			benchGrid.AddThemeConstantOverride("h_separation", 6);
+			benchGrid.AddThemeConstantOverride("v_separation", 4);
+			_liveLineupsBox.AddChild(benchGrid);
+
+			for (int bi = 0; bi < bench.Count; bi++)
+			{
+				var bp = bench[bi];
+				int bNum = isHome ? SquadManager.Instance.GetJerseyNumber(bp) : 12 + bi;
+				var brInfo = PlayerRoleCatalog.GetInfo(bp.RoleStyle);
+				var bCard = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseDefaultCursorShape = CursorShape.PointingHand };
+				bCard.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgDeep, radius: 7, padH: 7, padV: 4, border: UiTheme.Hairline, borderWidth: 1));
+				var capturedBp = bp;
+				var capturedBNum = bNum;
+				bCard.GuiInput += ev =>
+				{
+					if (ev is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Left)
+						_detailModal.OpenForMatchScout(capturedBp, capturedBNum, isHome);
+				};
+				var bh = new HBoxContainer();
+				bh.AddThemeConstantOverride("separation", 5);
+				bCard.AddChild(bh);
+
+				var bPos = new Label { Text = bp.Position.ToString() };
+				bPos.AddThemeFontSizeOverride("font_size", 11);
+				bPos.AddThemeColorOverride("font_color", Color.FromHtml(brInfo.AccentHex));
+				bh.AddChild(bPos);
+
+				var bNm = new Label { Text = $"#{bNum} {bp.DisplayName.Split(' ')[^1]}", SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
+				bNm.AddThemeFontSizeOverride("font_size", 12);
+				bNm.AddThemeColorOverride("font_color", UiTheme.TextPrimary);
+				bh.AddChild(bNm);
+
+				var bOvr = new Label { Text = bp.Overall.ToString() };
+				bOvr.AddThemeFontSizeOverride("font_size", 12);
+				bOvr.AddThemeColorOverride("font_color", UiTheme.TextSecondary);
+				bh.AddChild(bOvr);
+				benchGrid.AddChild(bCard);
+			}
+		}
+	}
+
+	private static PanelContainer MakeLineupMiniStat(string label, string val, Color valCol)
+	{
+		var box = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		box.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgCard, radius: 6, padH: 6, padV: 3));
+		var h = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		h.AddThemeConstantOverride("separation", 4);
+		box.AddChild(h);
+		var l = new Label { Text = label };
+		l.AddThemeFontSizeOverride("font_size", 11);
+		l.AddThemeColorOverride("font_color", UiTheme.TextMuted);
+		h.AddChild(l);
+		var v = new Label { Text = val };
+		v.AddThemeFontSizeOverride("font_size", 12);
+		v.AddThemeColorOverride("font_color", valCol);
+		h.AddChild(v);
+		return box;
+	}
+
+	private static PanelContainer MakeTacticMeterChip(string iconName, string label, int value, Color accent)
+	{
+		var box = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		box.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgDeep, radius: 8, padH: 8, padV: 5, border: UiTheme.Hairline, borderWidth: 1));
+		var v = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		v.AddThemeConstantOverride("separation", 3);
+		box.AddChild(v);
+		var h = new HBoxContainer();
+		h.AddThemeConstantOverride("separation", 5);
+		v.AddChild(h);
+		h.AddChild(MakeSmallIcon(iconName, accent.Lightened(0.18f), 13));
+		var l1 = new Label { Text = label, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		l1.AddThemeFontSizeOverride("font_size", 11);
+		l1.AddThemeColorOverride("font_color", UiTheme.TextMuted);
+		h.AddChild(l1);
+		var l2 = new Label { Text = $"{value}" };
+		l2.AddThemeFontSizeOverride("font_size", 12);
+		l2.AddThemeColorOverride("font_color", UiTheme.TextPrimary);
+		h.AddChild(l2);
+		var track = new ColorRect { Color = new Color(1f, 1f, 1f, 0.10f), CustomMinimumSize = new Vector2(0, 3) };
+		track.AddChild(new ColorRect { AnchorRight = Mathf.Clamp(value / 100f, 0.04f, 1f), AnchorBottom = 1f, Color = accent });
+		v.AddChild(track);
+		return box;
+	}
+
+	private static PanelContainer MakeLineInstrPill(string iconName, string lineTag, LineInstruction instr)
+	{
+		string text = instr switch
+		{
+			LineInstruction.PushForward => "Push",
+			LineInstruction.DropDeep => "Drop",
+			_ => "Hold"
+		};
+		Color col = instr switch
+		{
+			LineInstruction.PushForward => Color.FromHtml("#4ADE80"),
+			LineInstruction.DropDeep => Color.FromHtml("#60A5FA"),
+			_ => UiTheme.TextSecondary
+		};
+		var box = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+		box.AddThemeStyleboxOverride("panel", UiTheme.MakePanel(UiTheme.BgDeep, radius: 7, padH: 6, padV: 4, border: UiTheme.Hairline, borderWidth: 1));
+		var h = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+		h.AddThemeConstantOverride("separation", 4);
+		box.AddChild(h);
+		h.AddChild(MakeSmallIcon(iconName, UiTheme.TextMuted, 12));
+		var l = new Label { Text = $"{lineTag} · {text}" };
+		l.AddThemeFontSizeOverride("font_size", 11);
+		l.AddThemeColorOverride("font_color", col);
+		h.AddChild(l);
+		return box;
 	}
 
 	private static string FormatPlayStyleShort(PlayStyle s) => s switch

@@ -22,6 +22,19 @@
 
 ## Devlog Entries
 
+### DL-071 — Upgraded `Matchday → Lineups` Tab (Anti-Overlap Band Pitch, Full Tactics & Bench)
+- **Date:** 2026-12-29
+- **Milestone:** Milestone 4 (Broadcast UI Polish)
+- **What changed (`MatchView.cs`):**
+  - **Club Header Card:** Added live Home vs Away OVR comparison bar and 3-metric summary strip (`Rating`, `Stamina`, `Subs left`).
+  - **Anti-Overlap Formation Pitch (`296×248`):** Replaced raw normalized Y mapping (which overlapped `#3 Brouwer` onto `#1 Benali`) with clean **role-based horizontal line bands** (`GK 87.5%`, `DEF 63.5%`, `MID 39.5%`, `ATT 15.5%`) sorted left-to-right per slot so players never collide. Added top-right **live rating badges**, top-left **goal / card badges**, **stamina micro-bars**, and crisp `#num Surname` nameplates.
+  - **Complete Tactical Setup:** Expanded from 4 chips to `Style`, `Tackling`, `Marking`, **`Mentality` / `Pressing` / `Tempo` progress meters**, and **`ATT` / `MID` / `DEF` line instruction pills**.
+  - **Bench Section:** Added clickable unused **Bench** scout cards (`POS · #num Surname · OVR`) for both Home and Away teams.
+- **Verification:** `dotnet build` (`0` warnings / `0` errors), visually inspected `lineups_verify2/04_matchday_lineups.png`.
+- **Relaunched live in Godot 4.8.**
+
+---
+
 ### DL-070 — Pagination on `My collection` (6/page) & `Squad & tactics → Reserves` (8/page)
 - **Date:** 2026-12-29
 - **Milestone:** Performance & UX Polish
