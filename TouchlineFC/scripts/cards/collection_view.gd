@@ -7,6 +7,8 @@ extends Control
 const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
 const PAGE_SIZE: int = 6
 
+const CARD_SCENE: PackedScene = preload("res://scenes/components/CardView.tscn")
+
 var _renderer_scene: PackedScene
 var _pos_filter: OptionButton
 var _rarity_filter: OptionButton
@@ -334,14 +336,14 @@ func refresh_collection() -> void:
 
 	for i in range(start_idx, end_idx):
 		var c: CharacterData = filtered[i]
-		var card := CardView.new()
+		var card := CARD_SCENE.instantiate() as CardView
+		_grid.add_child(card)
 		card.setup(c, _renderer_scene, false)
 		card.clicked.connect(func(cv: CardView) -> void:
 			if cv.character != null:
 				_select_player(cv.character)
 		)
 		card.set_selected(c.player_id == _selected_player_id)
-		_grid.add_child(card)
 		_cards.append(card)
 
 	_pagination_bar.visible = _total_pages > 1

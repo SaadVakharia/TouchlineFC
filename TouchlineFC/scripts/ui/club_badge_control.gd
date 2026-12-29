@@ -1,12 +1,26 @@
+@tool
 class_name ClubBadgeControl
 extends Control
 
 ## Crisp custom-drawn team crest / badge control (6 shapes x 6 emblems x 2 custom colors).
+## @tool enabled so changes preview live right inside the Godot Editor!
 
-var _shape: int = 0
-var _emblem: int = 0
-var _primary: Color = Color.html("#1FA968")
-var _secondary: Color = Color.html("#F8FAFC")
+@export_enum("Shield", "Circle", "Diamond", "Hex", "Banner", "Crest") var _shape: int = 0:
+	set(v):
+		_shape = v
+		queue_redraw()
+@export_enum("Star", "Ball", "Crown", "Bolt", "Stripes", "Chevron") var _emblem: int = 0:
+	set(v):
+		_emblem = v
+		queue_redraw()
+@export var _primary: Color = Color.html("#34B36E"):
+	set(v):
+		_primary = v
+		queue_redraw()
+@export var _secondary: Color = Color.html("#EEF1EF"):
+	set(v):
+		_secondary = v
+		queue_redraw()
 
 
 func _init() -> void:

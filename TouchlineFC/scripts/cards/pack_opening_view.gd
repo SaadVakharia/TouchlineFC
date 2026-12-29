@@ -8,6 +8,8 @@ const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRen
 const TRAUMA_DECAY: float = 2.4
 const MAX_SHAKE_OFFSET: Vector2 = Vector2(14.0, 10.0)
 
+const CARD_SCENE: PackedScene = preload("res://scenes/components/CardView.tscn")
+
 var _renderer_scene: PackedScene
 var _pack_manager: PackManager
 var _pixel_spark_tex: ImageTexture
@@ -276,12 +278,12 @@ func _open_pack(pack: Dictionary) -> void:
 		var badge: String = ("Duplicate · +%d tokens" % tok) if is_dup else "New signing"
 		var badge_color: Color = UiTheme.WARNING if is_dup else UiTheme.POSITIVE
 
-		var card := CardView.new()
+		var card := CARD_SCENE.instantiate() as CardView
+		_reveal_row.add_child(card)
 		card.reduce_motion = _reduce_motion
 		card.setup(pull["player"] as CharacterData, _renderer_scene, true, badge, badge_color)
 		card.revealed.connect(_on_card_revealed)
 		card.modulate = Color(1.0, 1.0, 1.0, 0.0)
-		_reveal_row.add_child(card)
 		_active_cards.append(card)
 
 		var t := card.create_tween()

@@ -1,0 +1,480 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/card_view.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://scenes/character_preview/CharacterRenderer.tscn" id="2_rig"]
+[ext_resource type="Texture2D" path="res://assets/flags/ECU.png" id="3_flag"]
+[ext_resource type="Texture2D" path="res://assets/branding/touchline_crest.png" id="4_crest"]
+[ext_resource type="Material" path="res://assets/materials/foil_legendary.tres" id="5_foil"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_default"]
+bg_color = Color(0.14902, 0.121569, 0.0745098, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.12)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_flag_frame"]
+content_margin_left = 1.0
+content_margin_top = 1.0
+content_margin_right = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.18)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_nameplate"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.055, 0.063, 0.059, 0.62)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="Animation" id="Animation_flip_standard"]
+resource_name = "flip_reveal"
+length = 0.34
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:scale")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.11, 0.22, 0.34),
+"transitions": PackedFloat32Array(2.0, 0.5, 0.5, 1.0),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(0.02, 1), Vector2(1.04, 0.97), Vector2(1, 1)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.11),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"_commit_reveal_swap"
+}]
+}
+
+[sub_resource type="Animation" id="Animation_flip_big"]
+resource_name = "flip_reveal_big"
+length = 0.48
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:scale")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.09, 0.2, 0.32, 0.48),
+"transitions": PackedFloat32Array(2.0, 2.0, 0.5, 0.5, 1.0),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(0.93, 1.05), Vector2(0.02, 1.02), Vector2(1.1, 0.93), Vector2(1, 1)]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.2),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"_commit_reveal_swap"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_card"]
+_data = {
+&"flip_reveal": SubResource("Animation_flip_standard"),
+&"flip_reveal_big": SubResource("Animation_flip_big")
+}
+
+[node name="CardView" type="PanelContainer"]
+clip_contents = true
+custom_minimum_size = Vector2(236, 324)
+offset_right = 236.0
+offset_bottom = 324.0
+pivot_offset = Vector2(118, 162)
+mouse_default_cursor_shape = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_default")
+script = ExtResource("1_card")
+
+[node name="FrontMargin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="FrontVBox" type="VBoxContainer" parent="FrontMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="RarityStrip" type="ColorRect" parent="FrontMargin/FrontVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.94902, 0.717647, 0.219608, 1)
+
+[node name="StatusBadge" type="Label" parent="FrontMargin/FrontVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.298039, 0.764706, 0.541176, 1)
+theme_override_font_sizes/font_size = 15
+text = "NEW"
+horizontal_alignment = 1
+
+[node name="HeroRow" type="HBoxContainer" parent="FrontMargin/FrontVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="RatingRail" type="VBoxContainer" parent="FrontMargin/FrontVBox/HeroRow"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="OvrLabel" type="Label" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OvrLabel"
+text = "92"
+horizontal_alignment = 1
+
+[node name="PosLabel" type="Label" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.81, 0.44, 1)
+theme_override_font_sizes/font_size = 17
+text = "ATT"
+horizontal_alignment = 1
+
+[node name="RailRule" type="ColorRect" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+custom_minimum_size = Vector2(28, 1)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.933, 0.945, 0.937, 0.18)
+
+[node name="FlagCenter" type="CenterContainer" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FlagFrame" type="PanelContainer" parent="FrontMargin/FrontVBox/HeroRow/RatingRail/FlagCenter"]
+custom_minimum_size = Vector2(26, 18)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_flag_frame")
+
+[node name="FlagTex" type="TextureRect" parent="FrontMargin/FrontVBox/HeroRow/RatingRail/FlagCenter/FlagFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(24, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_flag")
+expand_mode = 1
+
+[node name="NationLabel" type="Label" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "ECU"
+horizontal_alignment = 1
+
+[node name="AgeLevelLabel" type="Label" parent="FrontMargin/FrontVBox/HeroRow/RatingRail"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 14
+text = "24y · Lv.1"
+horizontal_alignment = 1
+
+[node name="SpriteCenter" type="CenterContainer" parent="FrontMargin/FrontVBox/HeroRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="PortraitContainer" type="SubViewportContainer" parent="FrontMargin/FrontVBox/HeroRow/SpriteCenter"]
+texture_filter = 1
+custom_minimum_size = Vector2(140, 140)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PortraitViewport" type="SubViewport" parent="FrontMargin/FrontVBox/HeroRow/SpriteCenter/PortraitContainer"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(140, 140)
+render_target_update_mode = 2
+
+[node name="CharacterRenderer" parent="FrontMargin/FrontVBox/HeroRow/SpriteCenter/PortraitContainer/PortraitViewport" instance=ExtResource("2_rig")]
+unique_name_in_owner = true
+position = Vector2(70, 132)
+scale = Vector2(3, 3)
+
+[node name="NameplatePanel" type="PanelContainer" parent="FrontMargin/FrontVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_nameplate")
+
+[node name="NameVBox" type="VBoxContainer" parent="FrontMargin/FrontVBox/NameplatePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="NameLabel" type="Label" parent="FrontMargin/FrontVBox/NameplatePanel/NameVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"CardHeading"
+text = "Sample Player"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="RoleLabel" type="Label" parent="FrontMargin/FrontVBox/NameplatePanel/NameVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.717647, 0.219608, 1)
+theme_override_font_sizes/font_size = 14
+text = "Pressing forward · PFW"
+horizontal_alignment = 1
+clip_text = true
+
+[node name="StatsCenter" type="CenterContainer" parent="FrontMargin/FrontVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="StatsRow" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+
+[node name="LeftCol" type="VBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Stat0" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val0" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat0"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "96"
+horizontal_alignment = 2
+
+[node name="Key0" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat0"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "PAC"
+
+[node name="Stat1" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val1" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "94"
+horizontal_alignment = 2
+
+[node name="Key1" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "SHO"
+
+[node name="Stat2" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val2" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "90"
+horizontal_alignment = 2
+
+[node name="Key2" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/LeftCol/Stat2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "PAS"
+
+[node name="RightCol" type="VBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Stat3" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val3" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "91"
+horizontal_alignment = 2
+
+[node name="Key3" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "DRI"
+
+[node name="Stat4" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val4" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "75"
+horizontal_alignment = 2
+
+[node name="Key4" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat4"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "DEF"
+
+[node name="Stat5" type="HBoxContainer" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Val5" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat5"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(24, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "89"
+horizontal_alignment = 2
+
+[node name="Key5" type="Label" parent="FrontMargin/FrontVBox/StatsCenter/StatsRow/RightCol/Stat5"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "PHY"
+
+[node name="BackCenter" type="CenterContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BackVBox" type="VBoxContainer" parent="BackCenter"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="BackCrest" type="TextureRect" parent="BackCenter/BackVBox"]
+modulate = Color(1, 1, 1, 0.88)
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4_crest")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BackBar" type="ColorRect" parent="BackCenter/BackVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 3)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.94902, 0.717647, 0.219608, 1)
+
+[node name="BackRarityLabel" type="Label" parent="BackCenter/BackVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Legendary"
+horizontal_alignment = 1
+
+[node name="BackTapLabel" type="Label" parent="BackCenter/BackVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "Tap to reveal"
+horizontal_alignment = 1
+
+[node name="FoilOverlay" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = ExtResource("5_foil")
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="AnimPlayer" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true
+libraries = {
+&"": SubResource("AnimationLibrary_card")
+}

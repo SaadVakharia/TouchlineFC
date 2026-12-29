@@ -1,13 +1,19 @@
+@tool
 class_name CharacterRenderer
 extends Node2D
 
 ## Dual-scale 16-bit pixel-art character renderer.
 ## Supports both Card48 (48x48 expressive arcade sprite) and Pitch24 (24x24 compact pitch sprite)
 ## from the exact same AppearanceConfig.
+## Full 4-pivot, 20-Sprite2D rig lives visually in res://scenes/character_preview/CharacterRenderer.tscn.
 
 const PALETTE_SHADER_PATH: String = "res://assets/shaders/pixel_palette.gdshader"
 
-@export var scale_mode: int = CharacterEnums.CharacterScaleMode.CARD48
+@export_enum("Card48", "Pitch24") var scale_mode: int = 0:
+	set(v):
+		scale_mode = v
+		if _initialized and Engine.is_editor_hint():
+			_apply_editor_preview()
 @export var enable_idle_animation: bool = true
 
 static var _cached_palette_shader: Shader = null
@@ -18,31 +24,31 @@ var current_appearance: AppearanceConfig = null
 var _anim_time: float = 0.0
 var _anim_phase_offset: float = 0.0
 
-var _rig_root: Node2D
-var _lower_body_pivot: Node2D
-var _torso_pivot: Node2D
-var _head_pivot: Node2D
+@onready var _rig_root: Node2D = %RigRoot
+@onready var _lower_body_pivot: Node2D = %LowerBodyPivot
+@onready var _torso_pivot: Node2D = %TorsoPivot
+@onready var _head_pivot: Node2D = %HeadPivot
 
-var _shadow: Sprite2D
-var _boots: Sprite2D
-var _legs_skin: Sprite2D
-var _socks: Sprite2D
-var _shorts: Sprite2D
-var _jersey_base: Sprite2D
-var _jersey_pattern: Sprite2D
-var _collar: Sprite2D
-var _arms_skin: Sprite2D
-var _sleeves: Sprite2D
-var _neck: Sprite2D
-var _hair_back: Sprite2D
-var _face: Sprite2D
-var _eyes: Sprite2D
-var _eyebrows: Sprite2D
-var _nose: Sprite2D
-var _mouth: Sprite2D
-var _hair_front: Sprite2D
-var _facial_hair: Sprite2D
-var _accessory: Sprite2D
+@onready var _shadow: Sprite2D = %Shadow
+@onready var _boots: Sprite2D = %Boots
+@onready var _legs_skin: Sprite2D = %LegsSkin
+@onready var _socks: Sprite2D = %Socks
+@onready var _shorts: Sprite2D = %Shorts
+@onready var _jersey_base: Sprite2D = %JerseyBase
+@onready var _jersey_pattern: Sprite2D = %JerseyPattern
+@onready var _collar: Sprite2D = %Collar
+@onready var _arms_skin: Sprite2D = %ArmsSkin
+@onready var _sleeves: Sprite2D = %Sleeves
+@onready var _neck: Sprite2D = %Neck
+@onready var _hair_back: Sprite2D = %HairBack
+@onready var _face: Sprite2D = %Face
+@onready var _eyes: Sprite2D = %Eyes
+@onready var _eyebrows: Sprite2D = %Eyebrows
+@onready var _nose: Sprite2D = %Nose
+@onready var _mouth: Sprite2D = %Mouth
+@onready var _hair_front: Sprite2D = %HairFront
+@onready var _facial_hair: Sprite2D = %FacialHair
+@onready var _accessory: Sprite2D = %Accessory
 
 var _initialized: bool = false
 var _pending_appearance: AppearanceConfig = null
@@ -55,10 +61,55 @@ var _match_gk_diving: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_ensure_initialized()
+	if _cached_palette_shader == null:
+		_cached_palette_shader = ResourceLoader.load(PALETTE_SHADER_PATH) as Shader
+	_initialized = _rig_root != null
+	if Engine.is_editor_hint():
+		_apply_editor_preview()
+		return
 	if _pending_appearance != null:
 		apply_appearance(_pending_appearance)
 		_pending_appearance = null
+
+
+func _apply_editor_preview() -> void:
+	if not _initialized:
+		return
+	var is_pitch: bool = scale_mode == 1
+	_update_sprite_offsets(Vector2(0.0, -10.0) if is_pitch else Vector2(0.0, -22.0))
+	var base: String = "res://assets/characters/pixel24" if is_pitch else "res://assets/characters/pixel48"
+	_shadow.texture = _try_load(base + "/body_parts/shadow.png")
+	_set_tinted_sprite(_boots, _try_load(base + "/body_parts/boots.png" if is_pitch else base + "/equipment/boots_classic.png"), Color.html("#1F2937"))
+	_set_tinted_sprite(_socks, _try_load(base + "/body_parts/socks.png" if is_pitch else base + "/kits/socks_solid.png"), Color.html("#EEF1EF"))
+	_set_tinted_sprite(_shorts, _try_load(base + "/kits/shorts.png" if is_pitch else base + "/kits/shorts_classic.png"), Color.html("#141716"))
+	_set_tinted_sprite(_jersey_base, _try_load(base + "/kits/jersey_base.png"), Color.html("#34B36E"))
+	if is_pitch:
+		_legs_skin.texture = null
+		_collar.texture = null
+		_arms_skin.texture = null
+		_sleeves.texture = null
+		_neck.texture = null
+		_hair_back.texture = null
+		_set_tinted_sprite(_face, _try_load(base + "/faces/head.png"), Color.html("#E5B887"))
+		_eyes.texture = _try_load(base + "/facial_features/eyes.png")
+		_eyebrows.texture = null
+		_nose.texture = null
+		_mouth.texture = null
+	else:
+		_set_tinted_sprite(_legs_skin, _try_load(base + "/body_parts/legs_skin.png"), Color.html("#E5B887"))
+		_set_tinted_sprite(_arms_skin, _try_load(base + "/body_parts/arms_skin.png"), Color.html("#E5B887"))
+		_set_tinted_sprite(_neck, _try_load(base + "/body_parts/neck.png"), Color.html("#E5B887"))
+		_set_tinted_sprite(_face, _try_load(base + "/faces/face_oval.png"), Color.html("#E5B887"))
+		_eyes.texture = _try_load(base + "/facial_features/eyes_normal.png")
+		_mouth.texture = _try_load(base + "/facial_features/mouth_smile.png")
+		_nose.texture = _try_load(base + "/facial_features/nose_button.png")
+		_set_tinted_sprite(_eyebrows, _try_load(base + "/facial_features/eyebrows_natural.png"), Color.html("#3A2B22"))
+		_set_tinted_sprite(_collar, _try_load(base + "/kits/collar_crew.png"), Color.html("#EEF1EF"))
+		_set_tinted_sprite(_sleeves, _try_load(base + "/kits/sleeves_short.png"), Color.html("#34B36E"))
+
+
+static func _try_load(path: String) -> Texture2D:
+	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 func set_match_motion(velocity: Vector2, kicking: bool, celebrating: bool, gk_diving: bool) -> void:
@@ -70,7 +121,7 @@ func set_match_motion(velocity: Vector2, kicking: bool, celebrating: bool, gk_di
 
 
 func _process(delta: float) -> void:
-	if not _initialized:
+	if Engine.is_editor_hint() or not _initialized:
 		return
 	_anim_time += delta
 	if _in_match_motion:
@@ -111,8 +162,8 @@ func _process(delta: float) -> void:
 		return
 	var idle_phase: float = sin((_anim_time + _anim_phase_offset) * 4.2)
 	var idle_bob: float = -1.0 if idle_phase > 0.35 else 0.0
-	_torso_pivot.position = Vector2(0.0, idle_bob)
-	_head_pivot.position = Vector2(0.0, idle_bob)
+	_torso_pivot.position = Vector2.ZERO if idle_bob == 0.0 else Vector2(0.0, idle_bob)
+	_head_pivot.position = Vector2.ZERO if idle_bob == 0.0 else Vector2(0.0, idle_bob)
 
 
 func apply_character(character: CharacterData) -> void:
@@ -269,69 +320,8 @@ func _update_sprite_offsets(offset: Vector2) -> void:
 	for s in [_shadow, _boots, _legs_skin, _socks, _shorts, _jersey_base, _jersey_pattern,
 			_collar, _arms_skin, _sleeves, _neck, _hair_back, _face, _eyes, _eyebrows,
 			_nose, _mouth, _hair_front, _facial_hair, _accessory]:
-		(s as Sprite2D).offset = offset
-
-
-func _ensure_initialized() -> void:
-	if _initialized:
-		return
-	if _cached_palette_shader == null:
-		_cached_palette_shader = ResourceLoader.load(PALETTE_SHADER_PATH) as Shader
-
-	_rig_root = _get_or_create_pivot(self, "RigRoot")
-	_lower_body_pivot = _get_or_create_pivot(_rig_root, "LowerBodyPivot")
-	_torso_pivot = _get_or_create_pivot(_rig_root, "TorsoPivot")
-	_head_pivot = _get_or_create_pivot(_rig_root, "HeadPivot")
-
-	_shadow = _create_layer_sprite(_rig_root, "Shadow", 1)
-	_boots = _create_layer_sprite(_lower_body_pivot, "Boots", 2)
-	_legs_skin = _create_layer_sprite(_lower_body_pivot, "LegsSkin", 3)
-	_socks = _create_layer_sprite(_lower_body_pivot, "Socks", 3)
-	_shorts = _create_layer_sprite(_lower_body_pivot, "Shorts", 4)
-
-	_jersey_base = _create_layer_sprite(_torso_pivot, "JerseyBase", 5)
-	_jersey_pattern = _create_layer_sprite(_torso_pivot, "JerseyPattern", 5)
-	_collar = _create_layer_sprite(_torso_pivot, "Collar", 5)
-	_arms_skin = _create_layer_sprite(_torso_pivot, "ArmsSkin", 6)
-	_sleeves = _create_layer_sprite(_torso_pivot, "Sleeves", 6)
-
-	_hair_back = _create_layer_sprite(_head_pivot, "HairBack", 7)
-	_neck = _create_layer_sprite(_head_pivot, "Neck", 7)
-	_face = _create_layer_sprite(_head_pivot, "Face", 8)
-	_eyes = _create_layer_sprite(_head_pivot, "Eyes", 9)
-	_eyebrows = _create_layer_sprite(_head_pivot, "Eyebrows", 9)
-	_nose = _create_layer_sprite(_head_pivot, "Nose", 9)
-	_mouth = _create_layer_sprite(_head_pivot, "Mouth", 9)
-	_hair_front = _create_layer_sprite(_head_pivot, "HairFront", 10)
-	_facial_hair = _create_layer_sprite(_head_pivot, "FacialHair", 11)
-	_accessory = _create_layer_sprite(_head_pivot, "Accessory", 12)
-
-	_initialized = true
-
-
-static func _get_or_create_pivot(parent: Node, node_name: String) -> Node2D:
-	var existing: Node2D = parent.get_node_or_null(node_name) as Node2D
-	if existing != null:
-		return existing
-	var node := Node2D.new()
-	node.name = node_name
-	parent.add_child(node)
-	return node
-
-
-static func _create_layer_sprite(parent: Node, node_name: String, z_idx: int) -> Sprite2D:
-	var existing: Sprite2D = parent.get_node_or_null(node_name) as Sprite2D
-	if existing != null:
-		existing.z_index = z_idx
-		existing.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		return existing
-	var s := Sprite2D.new()
-	s.name = node_name
-	s.z_index = z_idx
-	s.centered = true
-	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	parent.add_child(s)
-	return s
+		if s != null:
+			(s as Sprite2D).offset = offset
 
 
 func _set_tinted_sprite(sprite: Sprite2D, texture: Texture2D, tint_color: Color) -> void:
