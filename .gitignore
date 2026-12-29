@@ -30,3 +30,10 @@ desktop.ini
 captures/
 screenshots/
 TouchlineFC/docs/media/*.import
+
+# Exported builds & credentials
+build/
+*.apk
+*.aab
+*.pck
+export_credentials.cfg
