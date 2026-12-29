@@ -1,0 +1,31 @@
+# Godot 4+ build & import cache
+.godot/
+*.translation
+
+# Mono / .NET build output
+.mono/
+data_*/
+mono_crash.*.json
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Recordings, temporary captures & logs
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.log
+*.tmp
+captures/
+screenshots/
