@@ -28,11 +28,12 @@
 - [x] League-scoped pack definitions, odds & deterministic 400-player roster pool (`scripts/cards/pack_manager.gd`)
 - [x] Skippable card-flip pack opening UI (`scripts/cards/pack_opening_view.gd`) with trauma shake, pixel particles & reduce-motion toggle
 - [x] Collection manager, duplicate-to-token conversion, age-scaled Lv.1–10 player training & local save (`scripts/cards/collection_manager.gd`)
-- [x] Paginated collection browser (`6` cards/page) with filters, sorting & upgrade inspector (`scripts/cards/collection_view.gd`)
-- [x] Main navigation shell, Jersey 15 typography, 34 crisp `48×48` line icons & Unslop Dugout Graphite design system (`scenes/main/MainShell.tscn`, `scripts/ui/ui_theme.gd`)
+- [x] **Virtualized horizontal Club Album** (auto `2 rows` at `1×` / `1 row` at `1.25×–2×`) with filters, sorting & tap-to-open `PlayerDetailModal` (`scripts/cards/collection_view.gd`)
+- [x] Main navigation shell, **Home Hub**, **Settings page (`Auto · 1×–2×` GUI Scale)**, Jersey 15 typography, `35` crisp `48×48` line icons, tap-to-open `InfoBadge` modals & Dugout Graphite design system (`scenes/main/MainShell.tscn`, `scripts/ui/ui_theme.gd`, `scripts/systems/game_settings.gd`)
 
 ## Milestone 3A: 7v7 Squad Builder, Deep OSM Tactics & Club Customization — `implemented`
-- [x] **7v7 Squad Builder (10–20 Players):** Starting 7 + 5 matchday subs + paginated Reserves (`8` cards/page; `12-player` starter squad: `1–2 GK` max + randomized `3–4` per outfield line)
+- [x] **7v7 Squad Builder (10–20 Players):** Starting 7 + 5 matchday subs + paginated Reserves (`12-player` starter squad: `1–2 GK` max + randomized `3–4` per outfield line)
+- [x] **Docked 3-Column Layout & Hold-to-Drag (`180 ms`):** Slim 1-column `Subs` strip (all 5 subs visible), expanded pitch, right `Tactical clipboard`, auto-collapsing drawers below `1120 px`, touch-scroll safe dragging (`BenchPlayerCard` & `LiveSubCard`)
 - [x] **eFootball-Style Drag-and-Drop & Custom Formations:** 5 preset 7v7 formations (`2-3-1 Control`, `3-2-1 Christmas Tree`, `2-2-2 Twin Strikers`, `3-1-2 Counter`, `1-3-2 All-Out Blitz`), free pitch positioning, slot swaps, role-fit penalties & persistent `user://fiveaside_squad.json`
 - [x] **Deep Anti-Meta OSM Tactics (`docs/GAME_LOOP.md`):** 5 rock-paper-scissors Play Styles, ATT/MID/DEF Line Instructions, Zonal vs Man Marking, continuous `Pressing / Mentality / Tempo` sliders (`0–100`), `Tackling` vs Referee Strictness (`1–5`), and live trade-off analyzer
 - [x] **Persistent Jersey Numbers (`#1–#99`) & Shirt Editor:** Starter-priority `#1–#11` default assignment, clean swap on conflict, editable from `PlayerDetailModal`
@@ -46,7 +47,7 @@
 - [ ] Multiplayer-ready JSON squad + tactics + transfer payload
 
 ## Milestone 4: Deterministic 7v7 Match Engine & 16-Bit Broadcast Viewer — `implemented`
-- [x] Top-down 16-bit mowed pixel pitch with uniform team kits, custom badges, dugouts & center tunnel (`scripts/match/match_view.gd`)
+- [x] **TV-1 Pure Broadcast Matchday Viewer:** Top-down 16-bit mowed pixel pitch with **penalty-area "D" arcs, 6-yard GK boxes, worn keeper crease scuffs, crosshatch netting, round goalposts, corner arcs & flags**, edge-docked lower-left `TAC >` drawer, color-coded lower-third commentary ticker, crisp `Subs (5)` pill, flush-right `Feed | Stats | Rate | XI` drawer & **smart ball-proximity HUD fade** (`scripts/match/match_view.gd`)
 - [x] **Option B Multiplayer Command Queue (`match_command.gd`):** Deterministic tick-stamped queue for Mentality, Pressing, Team Talks, Subs, Penalty Aim & GK Dive
 - [x] **45s Halves + 15s Halftime + Added Time:** Real stoppage tracking (`45+N'`, `90+N'`), 3 Team Talks, `+8%` HT stamina recovery, `1x / 2x / 4x` speed, Pause/Resume
 - [x] **Smart Tactical Football AI (`match_simulation_engine.gd`):** Offside-aware runs, `compute_lane_block_risk` passing-lane occlusion, byline cutbacks, double-team recycling, compact block lines, zone-aware free kicks with 10-yard rule, `DEF → GK` back-passes, 2.5D lofted long balls/throw-ins/corners, GK parried rebounds, Away AI style shifts & fatigue substitutions
@@ -68,8 +69,9 @@
 ## Milestone 6: GDScript Web/Android Export, itch.io Launch & Online Multiplayer — `in progress`
 - [x] Complete C# → GDScript 2.0 port (`main`, C# backup tagged `csharp-backup`) & full native `.tscn` visual-editor migration (`tscn-migration`, `docs/SCENE_ARCHITECTURE.md`)
 - [x] Expand `names.json` to **`36,000` fictional everyday names** (40 nations × 30 × 30, scrubbed real footballer names)
-- [x] Brand crest, app icon (`config/icon`), adaptive foreground, header banner & `docs/DESIGN.md`
-- [ ] Android APK export & device testing (Sensor Landscape)
-- [ ] Single-threaded HTML5 / WebGL 2 export & itch.io release (`butler push`) — covers desktop, Android Chrome & iPhone Safari
+- [x] Brand crest, app icon (`config/icon`), adaptive foreground, header banner, `docs/DESIGN.md` & Godot boot splash disabled (`boot_splash/show_image=false`)
+- [x] Android APK debug export & wireless device testing (Sensor Landscape, safe-area cutouts, `AudioStreamWAV` crash fix)
+- [x] Single-threaded HTML5 / WebGL 2 export verified locally (`build/web/`, `build/TouchlineFC-web.zip`)
+- [ ] Release keystore signing & itch.io publish (`butler push`) — covers desktop, Android Chrome & iPhone Safari
 - [ ] Cloud backend (e.g. Supabase): accounts, friend leagues, live cooldown lobbies, bot backfill trigger, async PvP challenges
 - [ ] Cosmetic-only shop (club crests, stadium turf themes, card borders) + optional Ad Removal (strictly zero pay-to-win)

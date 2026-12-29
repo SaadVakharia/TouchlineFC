@@ -14,15 +14,30 @@
 | --- | --- | --- |
 | Project setup & Godot 4.8 | **Implemented** | `GL Compatibility` + `Nearest` pixel filtering, GDScript 2.0 (`30/30` scripts, `0` broken) on `main`, custom crest app icon & banner |
 | M1: Procedural Character Generator | **Implemented** | 116 reusable pixel PNG layers, FNV-1a + SplitMix64 deterministic seeds, compatibility rules, dual-scale `CharacterRenderer`, centered 24-player preview + inspector |
-| M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, paginated `My collection` (`6/page`), OSM-style Lv.1–10 player training, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
-| M3: 7v7 Squad & OSM Tactics Manager | **Implemented** | 7v7 only (`10 min / 20 max`), drag-and-drop custom formations, `5` subs + paginated `Reserves` (`8/page`), 18 permanent per-player roles (`3 GK · 5 DEF · 5 MID · 5 ATT`), kit & badge customizer, jersey numbers `#1–#99`, OSM tactical clipboard |
-| M4: Deterministic 7v7 Match & 2D Viewer | **Implemented** | 45s halves + 15s halftime, added time, offside + VAR, `DEF→GK` back-passes, zone-aware free kicks, 2.5D lofted balls/corners/throw-ins, `5s` blind penalty duels, goal replays, live `Stats`/`Ratings`/`Lineups` sidebar, procedural crowd & pitch audio |
-| M5: OSM League & Season Mode | **Pending (`idea`)** | 8-team league table, fixtures, matchday rewards (offline AI clubs first) |
-| M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 port merged into `main` + brand crest/icons wired; next: install standard Godot `4.8.stable` export templates, Android APK test, HTML5 WebGL 2 push to itch.io |
+| M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, **virtualized horizontal Club Album** (auto `2 rows`/`1 row`), OSM-style Lv.1–10 training modal, `HomeHubView`, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
+| M3: 7v7 Squad & OSM Tactics Manager | **Implemented** | 7v7 only (`10 min / 20 max`), docked 3-column layout (slim 1-col `Subs` rail, big pitch, `Tactical clipboard`), drag-and-drop custom formations + hold-to-drag (`180 ms`), `Reserves` pagination, 18 permanent per-player roles, kit & badge customizer, jersey `#1–#99` |
+| M4: Deterministic 7v7 Match & 2D Viewer | **Implemented** | **TV-1 Pure Broadcast HUD** (edge-docked `TAC >` drawer, lower-third ticker, `Subs (5)` pill, `Feed/Stats/Rate/XI` drawer, ball-proximity fade), **D-arcs + 6-yard GK box + worn crease + crosshatch netting**, 45s halves + 15s HT, offside + VAR, `DEF→GK` back-passes, zone-aware FKs, 2.5D balls, 5s penalties, replays, procedural audio |
+| M5: OSM League & Season Mode | **Pending (`idea`)** | 8-team league table, fixtures, matchday rewards (see [`SET_PIECES_AND_BROADCAST_PLAN.md`](SET_PIECES_AND_BROADCAST_PLAN.md)) |
+| M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 + Web/Android exports verified on device, `GameSettings` (`Auto · 1×–2×` GUI Scale), Godot boot splash disabled, safe-area padding & touch-scroll fixes; next: itch.io HTML5 publish & release keystore |
 
 ---
 
 ## Devlog Entries
+
+### DL-075 — Mobile UX Redesign, TV-1 Pure Broadcast Matchday, D-Arcs & Boot Splash Removal
+- **Date:** 2026-12-29
+- **Milestone:** Mobile UX Polish, Broadcast Redesign & Export Readiness (`mobile-ux-redesign` → `main`)
+- **What changed:**
+  - **TV-1 Pure Broadcast Matchday (`MatchdayView.tscn`, `match_view.gd`):** Replaced floating bottom controls with edge-to-edge pitch, slim top-left Score Bug, minimal top-right Utility bar (`1x`, `Kick off/Pause`, `Stats`), lower-left edge-docked **`TAC >` drawer** (`Def/Bal/Atk`, `Low/Med/High`, `Lines: On/Off`, `Restart`), color-coded **lower-third commentary ticker** (leading minute deduplicated, tap opens `Feed`), crisp **`Subs (5)`** pill, and flush-right **`Feed | Stats | Rate | XI`** drawer (`StatsPane` wrapped in `ScrollContainer`). Added **smart ball-proximity HUD fade** (`26%` alpha during active play; open drawers remain solid).
+  - **Pitch & GK Box Markings:** Added left/right penalty-area **"D" arcs** (matched cleanly to the 18-yard edge), **6-yard GK boxes** with worn keeper crease scuffs & goal-mouth ticks, **crosshatch netting** with depth shadow & round goalposts, outer turf apron, and corner arcs + flags (mirrored on `MiniFormationPitch`).
+  - **Global Mobile UI/UX & Settings (`GameSettings`, `SettingsView.tscn`, `HomeHubView.tscn`):** Added Home Hub, Minecraft-style global **GUI Scale** (`Auto · 1× · 1.25× · 1.5× · 1.75× · 2×`), `Reduce motion`, `Show tactical lines by default`, audio sliders, safe-area cutout clearance, responsive nav compaction, and scrollable `PlayerDetailModal` & `ClubDesignerModal`.
+  - **Virtualized Horizontal Club Album (`CollectionView.tscn`, `collection_view.gd`):** Full-width continuous strip (auto `2 rows` at `1×`, `1 row` at `1.25×–2×`) that instantiates/frees only visible columns + buffer; card taps open `PlayerDetailModal`.
+  - **Docked 3-Column Squad & Tactics (`SquadTacticsView.tscn`, `squad_tactics_view.gd`):** Slim 1-column `Subs` strip (all 5 subs visible), larger centered pitch with re-spaced formations, and right-hand `Tactical clipboard` (collapsing to drawers below `1120 px`).
+  - **Touch Ergonomics & Hover Audit:** Added `UiTheme.enable_touch_scroll()` (`MOUSE_FILTER_PASS` + `scroll_deadzone = 12`), **hold-to-drag (`180 ms`)** inside scroll lists (`BenchPlayerCard` & `LiveSubCard`), fixed `CardView` tap vs swipe detection (`InputEventMouseButton` only), and upgraded `InfoBadge` to tap-to-open modals.
+  - **Glyphs & Boot Splash:** Replaced missing `✕`/`←`/`→` glyphs with ASCII `X`/`<`/`>`. Disabled Godot boot splash (`boot_splash/show_image=false`, `boot_splash/bg_color=#0E100F`) across Desktop, Android, and Web HTML5 (`show-image--false`).
+- **Verification:** `check_godot_project.py` (`0` errors, `0` warnings in 328 files), `test_ui_layout.gd` (`0` issues), `--audit-scales` (`30/30 offscreen=0` across `1×–2×`), `--test-touch` (`album_swipe_ignored=true`, `album_tap_opens_modal=true`, `pack_cards_flipped=3/3`), Web & Android exports built and deployed to wireless Android phone (`10.24.118.121:40535`).
+
+---
 
 ### DL-074 — Native Godot `.tscn` Migration (Phases 0–6), `DESIGN.md`, `SCENE_ARCHITECTURE.md` & 36,000 Safe Names
 - **Date:** 2026-12-29
