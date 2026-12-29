@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/card_shine.gdshader" id="1_shine"]
+
+[resource]
+shader = ExtResource("1_shine")
+shader_parameter/shine_color = Color(0.956863, 0.447059, 0.713726, 1)
+shader_parameter/intensity = 0.11
+shader_parameter/speed = 0.18
+shader_parameter/phase_offset = 0.0
+shader_parameter/band_width = 0.14
+shader_parameter/double_band = true

@@ -41,7 +41,7 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
   - `scripts/match/` — Deterministic `MatchSimulationEngine`, `MatchCommand`, overlays, broadcast `MatchView`
   - `scripts/systems/` — Procedural `AudioManager` (crowd bed + pitch foley)
   - `scripts/ui/` — `UiTheme` design tokens & `ClubBadgeControl`
-  - `docs/` — [`DEVLOG.md`](TouchlineFC/docs/DEVLOG.md), [`MILESTONES.md`](TouchlineFC/docs/MILESTONES.md), [`GAME_LOOP.md`](TouchlineFC/docs/GAME_LOOP.md), [`MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md)
+  - `docs/` — [`DESIGN.md`](TouchlineFC/docs/DESIGN.md), [`DEVLOG.md`](TouchlineFC/docs/DEVLOG.md), [`MILESTONES.md`](TouchlineFC/docs/MILESTONES.md), [`GAME_LOOP.md`](TouchlineFC/docs/GAME_LOOP.md), [`MIGRATION_GDSCRIPT.md`](TouchlineFC/docs/MIGRATION_GDSCRIPT.md)
 
 ## Running Locally
 

@@ -20,6 +20,7 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
 
 ## Docs
 
+- [Design System & Visual Spec (`docs/DESIGN.md`)](docs/DESIGN.md)
 - [GDScript 2.0 Migration Plan (`docs/MIGRATION_GDSCRIPT.md`)](docs/MIGRATION_GDSCRIPT.md)
 - [Development Log (`docs/DEVLOG.md`)](docs/DEVLOG.md)
 - [Milestones (`docs/MILESTONES.md`)](docs/MILESTONES.md)

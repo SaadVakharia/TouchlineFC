@@ -35,6 +35,7 @@ window/handheld/orientation=4
 
 [gui]
 
+theme/custom="res://assets/theme/dugout_theme.tres"
 theme/custom_font="res://assets/fonts/Jersey15-Regular.ttf"
 
 [rendering]

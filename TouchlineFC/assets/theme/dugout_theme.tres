@@ -1,0 +1,150 @@
+[gd_resource type="Theme" load_steps=22 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Jersey15-Regular.ttf" id="1_font"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/panel_deep.tres" id="2_p_deep"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/panel_card.tres" id="3_p_card"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/panel_raised.tres" id="4_p_raised"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/panel_modal.tres" id="5_p_modal"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/pill_hud.tres" id="6_pill_hud"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/tooltip_panel.tres" id="7_tooltip"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_primary_normal.tres" id="8_bp_n"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_primary_hover.tres" id="9_bp_h"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_primary_pressed.tres" id="10_bp_p"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_primary_focus.tres" id="11_bp_f"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_secondary_normal.tres" id="12_bs_n"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_secondary_hover.tres" id="13_bs_h"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_secondary_pressed.tres" id="14_bs_p"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_secondary_focus.tres" id="15_bs_f"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_nav_active.tres" id="16_bn_a"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_nav_idle.tres" id="17_bn_i"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_nav_hover.tres" id="18_bn_h"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/btn_emerald_active.tres" id="19_be_a"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/input_normal.tres" id="20_in_n"]
+[ext_resource type="StyleBox" path="res://assets/theme/styles/input_focus.tres" id="21_in_f"]
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 16
+Button/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+Button/colors/font_disabled_color = Color(0.462745, 0.501961, 0.482353, 1)
+Button/colors/font_focus_color = Color(0.933333, 0.945098, 0.937255, 1)
+Button/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+Button/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+Button/constants/icon_max_width = 16
+Button/font_sizes/font_size = 16
+Button/styles/disabled = ExtResource("3_p_card")
+Button/styles/focus = ExtResource("15_bs_f")
+Button/styles/hover = ExtResource("13_bs_h")
+Button/styles/normal = ExtResource("12_bs_n")
+Button/styles/pressed = ExtResource("14_bs_p")
+CardHeading/base_type = &"Label"
+CardHeading/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+CardHeading/font_sizes/font_size = 20
+CardPanel/base_type = &"PanelContainer"
+CardPanel/styles/panel = ExtResource("3_p_card")
+DeepPanel/base_type = &"PanelContainer"
+DeepPanel/styles/panel = ExtResource("2_p_deep")
+EmeraldPillButton/base_type = &"Button"
+EmeraldPillButton/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+EmeraldPillButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+EmeraldPillButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+EmeraldPillButton/constants/icon_max_width = 16
+EmeraldPillButton/font_sizes/font_size = 15
+EmeraldPillButton/styles/focus = ExtResource("19_be_a")
+EmeraldPillButton/styles/hover = ExtResource("19_be_a")
+EmeraldPillButton/styles/normal = ExtResource("19_be_a")
+EmeraldPillButton/styles/pressed = ExtResource("19_be_a")
+HudPill/base_type = &"PanelContainer"
+HudPill/styles/panel = ExtResource("6_pill_hud")
+Label/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+Label/font_sizes/font_size = 16
+LineEdit/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+LineEdit/colors/font_placeholder_color = Color(0.462745, 0.501961, 0.482353, 1)
+LineEdit/font_sizes/font_size = 16
+LineEdit/styles/focus = ExtResource("21_in_f")
+LineEdit/styles/normal = ExtResource("20_in_n")
+ModalPanel/base_type = &"PanelContainer"
+ModalPanel/styles/panel = ExtResource("5_p_modal")
+MutedLabel/base_type = &"Label"
+MutedLabel/colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+MutedLabel/font_sizes/font_size = 14
+NavTabActiveButton/base_type = &"Button"
+NavTabActiveButton/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+NavTabActiveButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+NavTabActiveButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+NavTabActiveButton/constants/icon_max_width = 16
+NavTabActiveButton/font_sizes/font_size = 18
+NavTabActiveButton/styles/disabled = ExtResource("16_bn_a")
+NavTabActiveButton/styles/focus = ExtResource("16_bn_a")
+NavTabActiveButton/styles/hover = ExtResource("16_bn_a")
+NavTabActiveButton/styles/normal = ExtResource("16_bn_a")
+NavTabActiveButton/styles/pressed = ExtResource("16_bn_a")
+NavTabButton/base_type = &"Button"
+NavTabButton/colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+NavTabButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+NavTabButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+NavTabButton/constants/icon_max_width = 16
+NavTabButton/font_sizes/font_size = 18
+NavTabButton/styles/focus = ExtResource("18_bn_h")
+NavTabButton/styles/hover = ExtResource("18_bn_h")
+NavTabButton/styles/normal = ExtResource("17_bn_i")
+NavTabButton/styles/pressed = ExtResource("16_bn_a")
+NeutralActiveTabButton/base_type = &"Button"
+NeutralActiveTabButton/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+NeutralActiveTabButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+NeutralActiveTabButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+NeutralActiveTabButton/constants/icon_max_width = 16
+NeutralActiveTabButton/font_sizes/font_size = 15
+NeutralActiveTabButton/styles/focus = ExtResource("16_bn_a")
+NeutralActiveTabButton/styles/hover = ExtResource("16_bn_a")
+NeutralActiveTabButton/styles/normal = ExtResource("16_bn_a")
+NeutralActiveTabButton/styles/pressed = ExtResource("16_bn_a")
+OptionButton/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+OptionButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+OptionButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+OptionButton/font_sizes/font_size = 16
+OptionButton/styles/focus = ExtResource("21_in_f")
+OptionButton/styles/hover = ExtResource("13_bs_h")
+OptionButton/styles/normal = ExtResource("20_in_n")
+OptionButton/styles/pressed = ExtResource("14_bs_p")
+OvrLabel/base_type = &"Label"
+OvrLabel/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+OvrLabel/font_sizes/font_size = 40
+PanelContainer/styles/panel = ExtResource("3_p_card")
+PrimaryButton/base_type = &"Button"
+PrimaryButton/colors/font_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+PrimaryButton/colors/font_disabled_color = Color(0.462745, 0.501961, 0.482353, 1)
+PrimaryButton/colors/font_focus_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+PrimaryButton/colors/font_hover_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+PrimaryButton/colors/font_pressed_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+PrimaryButton/constants/icon_max_width = 16
+PrimaryButton/font_sizes/font_size = 18
+PrimaryButton/styles/disabled = ExtResource("4_p_raised")
+PrimaryButton/styles/focus = ExtResource("11_bp_f")
+PrimaryButton/styles/hover = ExtResource("9_bp_h")
+PrimaryButton/styles/normal = ExtResource("8_bp_n")
+PrimaryButton/styles/pressed = ExtResource("10_bp_p")
+RaisedPanel/base_type = &"PanelContainer"
+RaisedPanel/styles/panel = ExtResource("4_p_raised")
+SecondaryButton/base_type = &"Button"
+SecondaryButton/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+SecondaryButton/colors/font_disabled_color = Color(0.462745, 0.501961, 0.482353, 1)
+SecondaryButton/colors/font_focus_color = Color(0.933333, 0.945098, 0.937255, 1)
+SecondaryButton/colors/font_hover_color = Color(0.933333, 0.945098, 0.937255, 1)
+SecondaryButton/colors/font_pressed_color = Color(0.933333, 0.945098, 0.937255, 1)
+SecondaryButton/constants/icon_max_width = 16
+SecondaryButton/font_sizes/font_size = 16
+SecondaryButton/styles/disabled = ExtResource("3_p_card")
+SecondaryButton/styles/focus = ExtResource("15_bs_f")
+SecondaryButton/styles/hover = ExtResource("13_bs_h")
+SecondaryButton/styles/normal = ExtResource("12_bs_n")
+SecondaryButton/styles/pressed = ExtResource("14_bs_p")
+SecondaryLabel/base_type = &"Label"
+SecondaryLabel/colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+SecondaryLabel/font_sizes/font_size = 16
+SectionTitle/base_type = &"Label"
+SectionTitle/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+SectionTitle/font_sizes/font_size = 32
+TooltipLabel/colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+TooltipLabel/font_sizes/font_size = 15
+TooltipPanel/styles/panel = ExtResource("7_tooltip")
