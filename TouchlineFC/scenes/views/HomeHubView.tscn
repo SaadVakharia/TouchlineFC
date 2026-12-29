@@ -1,0 +1,547 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/home_hub_view.gd" id="1_hub"]
+[ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_play.png" id="3_play"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_squad.png" id="4_squad"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_packs.png" id="5_packs"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_collection.png" id="6_col"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_matchday.png" id="7_ball"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hero"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.075, 0.13, 0.10, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.203922, 0.701961, 0.431373, 0.45)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.086, 0.102, 0.094, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_hover"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.11, 0.145, 0.125, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.203922, 0.701961, 0.431373, 0.6)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_gold"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.11, 0.098, 0.075, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.949, 0.718, 0.22, 0.32)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill_emerald"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.203922, 0.701961, 0.431373, 0.16)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.203922, 0.701961, 0.431373, 0.4)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="HomeHubView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_hub")
+
+[node name="HomeHubScroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="MainHBox" type="BoxContainer" parent="HomeHubScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="HeroMatchCard" type="PanelContainer" parent="HomeHubScroll/MainHBox"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.25
+theme_override_styles/panel = SubResource("StyleBoxFlat_hero")
+
+[node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TopRow" type="HBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox"]
+layout_mode = 2
+
+[node name="BadgePill" type="PanelContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/TopRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill_emerald")
+
+[node name="Lbl" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/TopRow/BadgePill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 16
+text = "NEXT MATCH · 7v7"
+
+[node name="Spacer" type="Control" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Sub" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/TopRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 17
+text = "45s halves · Live tactics"
+
+[node name="MatchupSpacerTop" type="Control" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MatchupRow" type="HBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="HomeSide" type="VBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="HubHomeBadge" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/HomeSide" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="HubHomeName" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/HomeSide"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "Touchline FC"
+horizontal_alignment = 1
+
+[node name="HubHomeOvr" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/HomeSide"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 18
+text = "OVR 89 · 2-3-1"
+horizontal_alignment = 1
+
+[node name="VsBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow"]
+layout_mode = 2
+alignment = 1
+
+[node name="VsLabel" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/VsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 38
+text = "VS"
+horizontal_alignment = 1
+
+[node name="AwaySide" type="VBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="AwayBadge" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide" instance=ExtResource("2_badge")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+_shape = 1
+_emblem = 5
+_primary = Color(0.145, 0.388, 0.922, 1)
+_secondary = Color(0.973, 0.98, 0.988, 1)
+
+[node name="AwayName" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "Harbor Athletic"
+horizontal_alignment = 1
+
+[node name="AwayMeta" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.576, 0.773, 0.992, 1)
+theme_override_font_sizes/font_size = 18
+text = "3-2-1 · 7v7"
+horizontal_alignment = 1
+
+[node name="MatchupSpacerBot" type="Control" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ActionsRow" type="HBoxContainer" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HubKickoffButton" type="Button" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/ActionsRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_colors/icon_normal_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_hover_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_pressed_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_focus_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_font_sizes/font_size = 25
+text = "Kick off match"
+icon = ExtResource("3_play")
+
+[node name="HubTacticsButton" type="Button" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/ActionsRow"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(132, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 21
+text = "Tactics"
+icon = ExtResource("4_squad")
+
+[node name="TilesGrid" type="GridContainer" parent="HomeHubScroll/MainHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="HubSquadTile" type="Button" parent="HomeHubScroll/MainHBox/TilesGrid"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 128)
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_hover")
+
+[node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox/Top"]
+modulate = Color(0.290196, 0.870588, 0.501961, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_squad")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sp" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HubSquadOvrBadge" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 27
+text = "89"
+
+[node name="Mid" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+text = "Squad & tactics"
+
+[node name="HubSquadMeta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubSquadTile/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 17
+text = "2-3-1 · 7 starters ready"
+
+[node name="HubPacksTile" type="Button" parent="HomeHubScroll/MainHBox/TilesGrid"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 128)
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile_gold")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_hover")
+
+[node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox/Top"]
+modulate = Color(0.949, 0.718, 0.22, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5_packs")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sp" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Tier" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox/Top"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.949, 0.718, 0.22, 1)
+theme_override_font_sizes/font_size = 25
+text = "3"
+
+[node name="Mid" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+text = "Scout packs"
+
+[node name="HubPacksMeta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubPacksTile/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.761, 0.71, 0.608, 1)
+theme_override_font_sizes/font_size = 17
+text = "Bronze · Silver · Gold"
+
+[node name="HubAlbumTile" type="Button" parent="HomeHubScroll/MainHBox/TilesGrid"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 128)
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_hover")
+
+[node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="HBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox/Top"]
+modulate = Color(0.404, 0.91, 0.976, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("6_col")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sp" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HubAlbumCountBadge" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.404, 0.91, 0.976, 1)
+theme_override_font_sizes/font_size = 27
+text = "56"
+
+[node name="Mid" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 25
+text = "Club album"
+
+[node name="HubAlbumMeta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 18
+text = "56 / 400 signed"
+
+[node name="AlbumBarTrack" type="ColorRect" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0.12)
+
+[node name="HubAlbumProgressFill" type="ColorRect" parent="HomeHubScroll/MainHBox/TilesGrid/HubAlbumTile/VBox/AlbumBarTrack"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 9
+anchor_right = 0.14
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.404, 0.91, 0.976, 1)
+
+[node name="LeagueTile" type="PanelContainer" parent="HomeHubScroll/MainHBox/TilesGrid"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_tile")
+
+[node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile"]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
+modulate = Color(0.796, 0.835, 0.882, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7_ball")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sp" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Tag" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 16
+text = "NEXT"
+
+[node name="Mid" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Title" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "8-Club League"
+
+[node name="Meta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
+theme_override_font_sizes/font_size = 17
+text = "Table & fixtures coming next"

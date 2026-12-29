@@ -8,16 +8,16 @@ content_margin_left = 14.0
 content_margin_top = 14.0
 content_margin_right = 14.0
 content_margin_bottom = 14.0
-bg_color = Color(0.101961, 0.117647, 0.109804, 1)
+bg_color = Color(0.088, 0.104, 0.096, 1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.933, 0.945, 0.937, 0.08)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+border_color = Color(0.933, 0.945, 0.937, 0.12)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
 
 [sub_resource type="Animation" id="Animation_open_pop"]
 resource_name = "open_pop"
@@ -25,7 +25,7 @@ length = 0.22
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("OuterHBox/PackArt:scale")
+tracks/0/path = NodePath("OuterVBox/PackArt:scale")
 tracks/0/interp = 2
 tracks/0/loop_wrap = true
 tracks/0/keys = {
@@ -41,72 +41,77 @@ _data = {
 }
 
 [node name="PackShopCard" type="PanelContainer"]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(200, 0)
 size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 script = ExtResource("1_shop")
 
-[node name="OuterHBox" type="HBoxContainer" parent="."]
+[node name="OuterVBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="PackArt" type="TextureRect" parent="OuterHBox"]
+[node name="TierStrip" type="ColorRect" parent="OuterVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 4)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(0.803922, 0.498039, 0.196078, 1)
+
+[node name="TitleLabel" type="Label" parent="OuterVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+theme_override_font_sizes/font_size = 31
+text = "Bronze pack"
+horizontal_alignment = 1
+
+[node name="SpacerTop" type="Control" parent="OuterVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PackArt" type="TextureRect" parent="OuterVBox"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(64, 88)
+custom_minimum_size = Vector2(118, 160)
 layout_mode = 2
+size_flags_horizontal = 4
 size_flags_vertical = 4
-pivot_offset = Vector2(32, 44)
+pivot_offset = Vector2(59, 80)
 texture = ExtResource("2_art")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="InfoVBox" type="VBoxContainer" parent="OuterHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 4
-
-[node name="TierStrip" type="ColorRect" parent="OuterHBox/InfoVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(32, 3)
-layout_mode = 2
-size_flags_horizontal = 0
-color = Color(0.803922, 0.498039, 0.196078, 1)
-
-[node name="TitleLabel" type="Label" parent="OuterHBox/InfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
-theme_override_font_sizes/font_size = 22
-text = "Bronze pack"
-
-[node name="SubtitleLabel" type="Label" parent="OuterHBox/InfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
-theme_override_font_sizes/font_size = 16
-text = "3 cards · Standard scout odds"
-autowrap_mode = 3
-
-[node name="OddsLabel" type="Label" parent="OuterHBox/InfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
-theme_override_font_sizes/font_size = 13
-text = "Common 72% · Rare 23% · Epic 4% · Legendary 0.5%"
-autowrap_mode = 3
-
-[node name="Spacer" type="Control" parent="OuterHBox/InfoVBox"]
-custom_minimum_size = Vector2(0, 4)
+[node name="SpacerBot" type="Control" parent="OuterVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="OpenButton" type="Button" parent="OuterHBox/InfoVBox"]
+[node name="SubtitleLabel" type="Label" parent="OuterVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.78, 1)
+theme_override_font_sizes/font_size = 21
+text = "3 cards · Standard scout odds"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OddsLabel" type="Label" parent="OuterVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.64, 0.61, 1)
+theme_override_font_sizes/font_size = 18
+text = "Common 72% · Rare 23% · Epic 4% · Legendary 0.5%"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="OpenButton" type="Button" parent="OuterVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 21
 text = "Open · 100 coins"
 
 [node name="AnimPlayer" type="AnimationPlayer" parent="."]

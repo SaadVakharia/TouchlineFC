@@ -13,10 +13,29 @@ const SQUAD_CARD_SIZE: Vector2 = Vector2(118.0, 98.0)
 
 
 class BenchPlayerCard extends PanelContainer:
+	const HOLD_TO_DRAG_MS: int = 180
+	const MOVE_CANCEL_PX: float = 14.0
 	var player: CharacterData
 	var build_drag_preview: Callable
 	var clicked: Callable
+	var on_drag_begin: Callable
 	var _was_dragged: bool = false
+	var _press_down: bool = false
+	var _hold_armed: bool = false
+	var _press_time_ms: int = 0
+	var _press_pos: Vector2 = Vector2.ZERO
+
+	func _ready() -> void:
+		set_process(false)
+
+	func _process(_delta: float) -> void:
+		if not _press_down:
+			set_process(false)
+			return
+		if not _hold_armed and (Time.get_ticks_msec() - _press_time_ms) >= HOLD_TO_DRAG_MS:
+			_hold_armed = true
+			pivot_offset = size * 0.5
+			scale = Vector2(1.05, 1.05)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
@@ -24,15 +43,44 @@ class BenchPlayerCard extends PanelContainer:
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				if mb.pressed:
 					_was_dragged = false
-				elif not _was_dragged and not get_viewport().gui_is_dragging():
-					if clicked.is_valid():
-						clicked.call(player)
+					_press_down = true
+					_hold_armed = false
+					_press_time_ms = Time.get_ticks_msec()
+					_press_pos = mb.global_position
+					set_process(true)
+				else:
+					var dist: float = mb.global_position.distance_to(_press_pos)
+					_press_down = false
+					_hold_armed = false
+					set_process(false)
+					scale = Vector2.ONE
+					if not _was_dragged and not get_viewport().gui_is_dragging() and dist < MOVE_CANCEL_PX:
+						if clicked.is_valid():
+							clicked.call(player)
+		elif event is InputEventMouseMotion and _press_down and not _was_dragged:
+			var mm: InputEventMouseMotion = event as InputEventMouseMotion
+			var moved: float = mm.global_position.distance_to(_press_pos)
+			if not _hold_armed:
+				if moved > MOVE_CANCEL_PX:
+					_press_down = false
+					set_process(false)
+			elif moved > 6.0:
+				_begin_force_drag()
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
+		return null
+
+	func _begin_force_drag() -> void:
 		_was_dragged = true
+		_press_down = false
+		_hold_armed = false
+		set_process(false)
+		scale = Vector2.ONE
+		if on_drag_begin.is_valid():
+			on_drag_begin.call()
+		var wrap := Control.new()
+		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if build_drag_preview.is_valid():
-			var wrap := Control.new()
-			wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var preview_card: Control = build_drag_preview.call(player) as Control
 			var sz: Vector2 = preview_card.custom_minimum_size
 			if sz == Vector2.ZERO:
@@ -41,13 +89,16 @@ class BenchPlayerCard extends PanelContainer:
 			preview_card.position = -sz * 0.5
 			preview_card.modulate = Color(1.0, 1.0, 1.0, 0.92)
 			wrap.add_child(preview_card)
-			set_drag_preview(wrap)
 		modulate = Color(1.0, 1.0, 1.0, 0.35)
-		return player.player_id
+		force_drag(player.player_id, wrap)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_DRAG_END:
 			modulate = Color.WHITE
+			scale = Vector2.ONE
+			_press_down = false
+			_hold_armed = false
+			set_process(false)
 
 
 class PitchSlotChip extends PanelContainer:
@@ -92,10 +143,18 @@ var _renderer_scene: PackedScene
 @onready var _kit_badge_btn: Button = %KitBadgeButton
 @onready var _reset_shape_btn: Button = %ResetShapeButton
 @onready var _team_summary_label: Label = %TeamSummaryLabel
-@onready var _split: BoxContainer = %Split
+@onready var _subs_drawer: PanelContainer = %SubsPanel
+@onready var _tactics_drawer: PanelContainer = %TacticsPanel
+@onready var _toggle_bench_btn: Button = %ToggleBenchButton
+@onready var _toggle_tactics_btn: Button = %ToggleTacticsButton
+@onready var _close_bench_btn: Button = %CloseBenchButton
+@onready var _close_tactics_btn: Button = %CloseTacticsButton
+@onready var _pitch_aspect: AspectRatioContainer = %PitchAspect
 @onready var _pitch_backdrop: TacticalPitchBackdrop = %TacticalPitchBackdrop
 @onready var _pitch_canvas: Control = %PitchCanvas
 @onready var _bench_list: GridContainer = %BenchList
+@onready var _bench_info: Control = $RootVBox/StageHost/SubsPanel/SubsVBox/SubsHead/BenchInfo
+@onready var _bench_margin: MarginContainer = $RootVBox/StageHost/SubsPanel/SubsVBox/BenchScroll/BenchMargin
 @onready var _subs_tab_btn: BenchTabButton = %SubsTabButton
 @onready var _reserves_tab_btn: BenchTabButton = %ReservesTabButton
 @onready var _bench_scroll: ScrollContainer = %BenchScroll
@@ -140,6 +199,8 @@ var _drag_chip_start: Vector2 = Vector2.ZERO
 var _drag_moved: bool = false
 var _suppress_callbacks: bool = false
 var _dirty: bool = true
+var _is_docked: bool = false
+var _dock_mode_init: bool = false
 
 
 func _ready() -> void:
@@ -160,13 +221,23 @@ func _exit_tree() -> void:
 func _wire_controls() -> void:
 	_formation_select.item_selected.connect(_on_formation_selected)
 	_auto_pick_btn.pressed.connect(func() -> void: SquadManager.auto_pick_best_lineup())
+	_toggle_bench_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_subs_drawer.visible = not _subs_drawer.visible
+		if _subs_drawer.visible: _tactics_drawer.visible = false
+	)
+	_toggle_tactics_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_tactics_drawer.visible = not _tactics_drawer.visible
+		if _tactics_drawer.visible: _subs_drawer.visible = false
+	)
+	_close_bench_btn.pressed.connect(func() -> void: AudioManager.play_click(); _subs_drawer.visible = false)
+	_close_tactics_btn.pressed.connect(func() -> void: AudioManager.play_click(); _tactics_drawer.visible = false)
 	_kit_badge_btn.pressed.connect(func() -> void: open_club_designer_requested.emit())
 	_reset_shape_btn.pressed.connect(func() -> void: SquadManager.reset_custom_formation())
 
-	resized.connect(func() -> void:
-		if _split != null:
-			_split.vertical = size.x < 980.0
-	)
+	resized.connect(_apply_dock_layout)
+	_apply_dock_layout.call_deferred()
 	_pitch_canvas.resized.connect(func() -> void:
 		_pitch_backdrop.queue_redraw()
 		_refresh_pitch_nodes()
@@ -295,6 +366,91 @@ func refresh_all() -> void:
 	_refresh_bench()
 
 
+func _apply_dock_layout() -> void:
+	if _pitch_aspect == null or _subs_drawer == null or _tactics_drawer == null:
+		return
+	var w: float = size.x
+	if w <= 0.0:
+		return
+	var want_docked: bool = w >= 1120.0
+	var mode_changed: bool = (not _dock_mode_init) or (want_docked != _is_docked)
+	_dock_mode_init = true
+	_is_docked = want_docked
+
+	_toggle_bench_btn.visible = not _is_docked
+	_toggle_tactics_btn.visible = not _is_docked
+	_close_bench_btn.visible = not _is_docked
+	_close_tactics_btn.visible = not _is_docked
+
+	if _is_docked:
+		var left_w: float = clampf(w * 0.135, 166.0, 192.0)
+		var right_w: float = clampf(w * 0.265, 342.0, 396.0)
+		_subs_drawer.anchor_left = 0.0; _subs_drawer.anchor_right = 0.0
+		_subs_drawer.offset_left = 0.0; _subs_drawer.offset_right = left_w
+		_subs_drawer.offset_top = 0.0; _subs_drawer.offset_bottom = 0.0
+		_subs_drawer.z_index = 10
+		_subs_drawer.visible = true
+		_subs_drawer.modulate = Color.WHITE
+		_subs_drawer.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+		if _bench_list != null:
+			_bench_list.columns = 1
+		if _bench_info != null:
+			_bench_info.visible = false
+		if _bench_margin != null:
+			_bench_margin.add_theme_constant_override("margin_right", 4)
+		_subs_tab_btn.icon = null
+		_reserves_tab_btn.icon = null
+
+		_tactics_drawer.anchor_left = 1.0; _tactics_drawer.anchor_right = 1.0
+		_tactics_drawer.offset_left = -right_w; _tactics_drawer.offset_right = 0.0
+		_tactics_drawer.offset_top = 0.0; _tactics_drawer.offset_bottom = 0.0
+		_tactics_drawer.z_index = 10
+		_tactics_drawer.visible = true
+
+		_pitch_aspect.offset_left = left_w + 12.0
+		_pitch_aspect.offset_right = -right_w - 12.0
+		if mode_changed:
+			_refresh_bench()
+	else:
+		var tw: float = minf(436.0, maxf(280.0, w - 16.0))
+		_subs_drawer.anchor_left = 0.0; _subs_drawer.anchor_right = 0.0
+		_subs_drawer.offset_left = 8.0; _subs_drawer.offset_right = minf(304.0, maxf(240.0, w - 16.0))
+		_subs_drawer.offset_top = 8.0; _subs_drawer.offset_bottom = -8.0
+		_subs_drawer.z_index = 40
+		if _bench_list != null:
+			_bench_list.columns = 2
+		if _bench_info != null:
+			_bench_info.visible = true
+		if _bench_margin != null:
+			_bench_margin.add_theme_constant_override("margin_right", 8)
+		_subs_tab_btn.icon = ResourceLoader.load("res://assets/icons/icon_subs.png") as Texture2D
+		_reserves_tab_btn.icon = ResourceLoader.load("res://assets/icons/icon_reserves.png") as Texture2D
+
+		_tactics_drawer.anchor_left = 1.0; _tactics_drawer.anchor_right = 1.0
+		_tactics_drawer.offset_left = -tw; _tactics_drawer.offset_right = -8.0
+		_tactics_drawer.offset_top = 8.0; _tactics_drawer.offset_bottom = -8.0
+		_tactics_drawer.z_index = 40
+
+		_pitch_aspect.offset_left = 0.0
+		_pitch_aspect.offset_right = 0.0
+		if mode_changed:
+			_subs_drawer.visible = false
+			_tactics_drawer.visible = false
+			_refresh_bench()
+
+
+func _on_bench_drag_begin() -> void:
+	if not _is_docked and _subs_drawer != null and _subs_drawer.visible:
+		_subs_drawer.modulate = Color(1.0, 1.0, 1.0, 0.12)
+		_subs_drawer.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and _subs_drawer != null:
+		_subs_drawer.modulate = Color.WHITE
+		_subs_drawer.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+
+
 func _create_mini_card_drag_preview(player: CharacterData) -> Control:
 	var rarity_col: Color = UiTheme.get_rarity_accent(player.rarity)
 	var surface_col: Color = UiTheme.get_rarity_card_surface(player.rarity)
@@ -332,7 +488,7 @@ func _populate_efootball_card(
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		empty_lbl.add_theme_font_size_override("font_size", 15)
+		empty_lbl.add_theme_font_size_override("font_size", 18)
 		empty_lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		root.add_child(empty_lbl)
 		return
@@ -360,7 +516,7 @@ func _populate_efootball_card(
 	pos_lbl.text = "%s #%d" % [pos_label_text, shirt_num]
 	pos_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pos_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pos_lbl.add_theme_font_size_override("font_size", 13)
+	pos_lbl.add_theme_font_size_override("font_size", 16)
 	pos_lbl.add_theme_color_override("font_color", pos_color)
 	rail.add_child(pos_lbl)
 
@@ -438,7 +594,7 @@ func _populate_efootball_card(
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.add_theme_font_size_override("font_size", 17)
 	name_lbl.add_theme_color_override("font_color", UiTheme.WARNING if out_of_pos else UiTheme.TEXT_PRIMARY)
 	root.add_child(name_lbl)
 
@@ -459,7 +615,7 @@ func _populate_efootball_card(
 		r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		r_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		r_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r_lbl.add_theme_font_size_override("font_size", 10)
+		r_lbl.add_theme_font_size_override("font_size", 13)
 		r_lbl.add_theme_color_override("font_color", r_col)
 		role_pill.add_child(r_lbl)
 		root.add_child(role_pill)
@@ -497,19 +653,22 @@ func _refresh_pitch_nodes() -> void:
 		var normal_style: StyleBoxFlat = UiTheme.make_panel(UiTheme.BG_HOVER if selected else surface_col, 12, 0, 0, UiTheme.TEXT_PRIMARY if selected else rarity_col, 2)
 		var drop_style: StyleBoxFlat = UiTheme.make_panel(UiTheme.BG_HOVER, 12, 0, 0, UiTheme.ACCENT, 3)
 
+		var chip_scale: float = clampf(minf(sz.y / 480.0, sz.x / 540.0), 0.62, 1.06)
 		var chip := PitchSlotChip.new()
 		chip.slot_index = slot_idx
 		chip.normal_style = normal_style
 		chip.drop_hover_style = drop_style
 		chip.custom_minimum_size = SQUAD_CARD_SIZE
 		chip.size = SQUAD_CARD_SIZE
+		chip.pivot_offset = SQUAD_CARD_SIZE * 0.5
+		chip.scale = Vector2(chip_scale, chip_scale)
 		chip.clip_contents = true
 		chip.position = Vector2(norm.x * sz.x - SQUAD_CARD_SIZE.x * 0.5, norm.y * sz.y - SQUAD_CARD_SIZE.y * 0.5)
 		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		chip.add_theme_stylebox_override("panel", normal_style)
 		if player != null:
 			var r_name: String = PlayerRoleCatalog.get_info(player.role_style).name
-			chip.tooltip_text = "%s (%s · %s · %s · Age %d)\nEffective OVR in %s: %d\nClick to inspect · Drag to reposition or swap" % [
+			chip.tooltip_text = "%s (%s · %s · %s · Age %d)\nEffective OVR in %s: %d\nTap to inspect · Hold & drag onto another slot" % [
 				player.display_name, CharacterEnums.position_to_str(player.position), r_name,
 				CharacterEnums.rarity_to_str(player.rarity), player.age, slot_label, eff_ovr
 			]
@@ -600,8 +759,8 @@ func _refresh_bench() -> void:
 		else:
 			reserves_list.append(c)
 
-	_subs_tab_btn.text = "Subs (%d/%d)" % [subs_list.size(), SquadManager.MAX_MATCHDAY_SUBS]
-	_reserves_tab_btn.text = "Reserves (%d)" % reserves_list.size()
+	_subs_tab_btn.text = ("Subs %d" % subs_list.size()) if _is_docked else ("Subs (%d/%d)" % [subs_list.size(), SquadManager.MAX_MATCHDAY_SUBS])
+	_reserves_tab_btn.text = ("Res %d" % reserves_list.size()) if _is_docked else ("Reserves (%d)" % reserves_list.size())
 	_subs_tab_btn.theme_type_variation = &"NavTabActiveButton" if not _showing_reserves else &"NavTabButton"
 	_reserves_tab_btn.theme_type_variation = &"NavTabActiveButton" if _showing_reserves else &"NavTabButton"
 
@@ -623,7 +782,7 @@ func _refresh_bench() -> void:
 		var empty := Label.new()
 		empty.text = "No reserve players yet" if _showing_reserves else "No subs yet — open packs to add bench depth"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_size_override("font_size", 15)
+		empty.add_theme_font_size_override("font_size", 18)
 		empty.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		_bench_list.add_child(empty)
 		return
@@ -634,12 +793,13 @@ func _refresh_bench() -> void:
 		var card := BenchPlayerCard.new()
 		card.player = player
 		card.build_drag_preview = _create_mini_card_drag_preview
+		card.on_drag_begin = _on_bench_drag_begin
 		card.clicked = func(p_clicked: CharacterData) -> void: _player_modal.open_for_player(p_clicked)
-		card.custom_minimum_size = SQUAD_CARD_SIZE
+		card.custom_minimum_size = Vector2(114.0, 90.0) if _is_docked else SQUAD_CARD_SIZE
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.clip_contents = true
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		card.tooltip_text = "%s (%s · %s · Age %d)\nClick to inspect · Drag onto a pitch slot or Subs/Reserves tab" % [
+		card.tooltip_text = "%s (%s · %s · Age %d)\nTap to inspect · Hold & drag onto pitch or Subs/Res tabs" % [
 			player.display_name, CharacterEnums.position_to_str(player.position),
 			CharacterEnums.rarity_to_str(player.rarity), player.age
 		]

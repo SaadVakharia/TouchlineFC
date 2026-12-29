@@ -20,6 +20,7 @@ config/icon="res://assets/branding/app_icon.png"
 [autoload]
 
 AudioManager="*res://scripts/systems/audio_manager.gd"
+GameSettings="*res://scripts/systems/game_settings.gd"
 CharacterComponentLibrary="*res://scripts/characters/character_component_library.gd"
 CollectionManager="*res://scripts/cards/collection_manager.gd"
 ClubIdentity="*res://scripts/squad/club_identity.gd"

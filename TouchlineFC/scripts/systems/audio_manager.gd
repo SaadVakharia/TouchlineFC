@@ -8,6 +8,10 @@ const SAMPLE_RATE: int = 22050
 const SFX_POOL_SIZE: int = 5
 
 var is_muted: bool = false
+var _sfx_gain_db: float = 0.0
+var _crowd_gain_db: float = 0.0
+var _sfx_muted_by_vol: bool = false
+var _crowd_muted_by_vol: bool = false
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _pool_cursor: int = 0
@@ -94,7 +98,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var desired_db: float = -80.0 if (is_muted or not _crowd_active) else _crowd_target_db
+	var crowd_off: bool = is_muted or _crowd_muted_by_vol or not _crowd_active
+	var desired_db: float = -80.0 if crowd_off else (_crowd_target_db + _crowd_gain_db)
 	var lerp_speed: float = 3.5 if desired_db > _crowd_current_db else 1.8
 	_crowd_current_db = lerpf(_crowd_current_db, desired_db, clampf(delta * lerp_speed, 0.0, 1.0))
 	_crowd_loop_player.volume_db = _crowd_current_db
@@ -106,11 +111,26 @@ func _process(delta: float) -> void:
 		if _crowd_swell_fade_timer <= 0.0:
 			_crowd_swell_player.stop()
 
-	if _crowd_active and not is_muted:
+	if not crowd_off:
 		if not _crowd_loop_player.playing:
 			_crowd_loop_player.play()
 	elif _crowd_current_db < -72.0 and _crowd_loop_player.playing:
 		_crowd_loop_player.stop()
+
+
+func apply_settings(muted: bool, sfx_vol: float, crowd_vol: float) -> void:
+	is_muted = muted
+	var sv: float = clampf(sfx_vol, 0.0, 1.0)
+	var cv: float = clampf(crowd_vol, 0.0, 1.0)
+	_sfx_muted_by_vol = sv <= 0.001
+	_crowd_muted_by_vol = cv <= 0.001
+	_sfx_gain_db = -80.0 if _sfx_muted_by_vol else linear_to_db(sv)
+	_crowd_gain_db = -80.0 if _crowd_muted_by_vol else linear_to_db(cv)
+	if is_muted or _crowd_muted_by_vol:
+		_crowd_swell_player.stop()
+	if is_muted or _sfx_muted_by_vol:
+		for p in _sfx_pool:
+			p.stop()
 
 
 func toggle_mute() -> void:
@@ -188,7 +208,7 @@ func play_card_flip(rarity: int) -> void:
 
 
 func _play(stream: AudioStreamWAV, base_db: float = -8.0, pitch_var: float = 0.06, db_var: float = 1.0) -> void:
-	if is_muted or stream == null:
+	if is_muted or _sfx_muted_by_vol or stream == null:
 		return
 	var target: AudioStreamPlayer = _sfx_pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _sfx_pool.size()
@@ -196,17 +216,18 @@ func _play(stream: AudioStreamWAV, base_db: float = -8.0, pitch_var: float = 0.0
 	var db_jitter: float = (_vary_rng.randf() * 2.0 - 1.0) * db_var if db_var > 0.0 else 0.0
 	target.stream = stream
 	target.pitch_scale = 1.0 + pitch_jitter
-	target.volume_db = base_db + db_jitter
+	target.volume_db = base_db + _sfx_gain_db + db_jitter
 	target.play()
 
 
 func _play_crowd_swell(stream: AudioStreamWAV, base_db: float) -> void:
-	if is_muted or stream == null:
+	if is_muted or _crowd_muted_by_vol or stream == null:
 		return
+	var eff_db: float = base_db + _crowd_gain_db
 	_crowd_swell_fade_timer = 0.0
-	_crowd_swell_start_db = base_db
+	_crowd_swell_start_db = eff_db
 	_crowd_swell_player.stream = stream
-	_crowd_swell_player.volume_db = base_db
+	_crowd_swell_player.volume_db = eff_db
 	_crowd_swell_player.pitch_scale = 0.96 + _vary_rng.randf() * 0.08
 	_crowd_swell_player.play()
 

@@ -15,6 +15,11 @@ var _renderer_scene: PackedScene
 var _pack_manager: PackManager
 var _pixel_spark_tex: ImageTexture
 
+@onready var _pack_scroll: ScrollContainer = %PackScroll
+@onready var _pack_row: HBoxContainer = %PackRow
+@onready var _reveal_header_row: HBoxContainer = %RevealHeaderRow
+@onready var _stage_panel: PanelContainer = %StagePanel
+@onready var _back_to_packs_btn: Button = %BackToPacksButton
 @onready var _bronze_card: PackShopCard = %BronzePackCard
 @onready var _silver_card: PackShopCard = %SilverPackCard
 @onready var _gold_card: PackShopCard = %GoldPackCard
@@ -50,6 +55,49 @@ func _ready() -> void:
 
 	_reduce_motion_btn.pressed.connect(_toggle_reduce_motion)
 	_skip_btn.pressed.connect(_reveal_all_cards)
+	_back_to_packs_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_pack_scroll.visible = true
+		_pack_row.visible = true
+		_reveal_header_row.visible = false
+		_stage_panel.visible = false
+	)
+	GameSettings.changed.connect(_sync_reduce_motion_from_settings)
+	resized.connect(_fit_reveal_row)
+	_stage_panel.resized.connect(_fit_reveal_row)
+	_sync_reduce_motion_from_settings()
+
+
+func _fit_reveal_row() -> void:
+	if _reveal_row == null or _stage_panel == null or not _stage_panel.visible:
+		return
+	var avail_w: float = maxf(240.0, _stage_panel.size.x - 48.0)
+	var avail_h: float = maxf(180.0, _stage_panel.size.y - 40.0)
+	var nat_w: float = 3.0 * 236.0 + 2.0 * 24.0
+	var nat_h: float = 324.0
+	var sc: float = clampf(minf(avail_w / nat_w, avail_h / nat_h), 0.45, 1.0)
+	_reveal_row.pivot_offset = _reveal_row.size * 0.5
+	_reveal_row.scale = Vector2(sc, sc)
+	if _reduce_motion_btn != null:
+		var compact: bool = size.x < 920.0
+		_back_to_packs_btn.text = "< Packs" if compact else "< Back to packs"
+		_back_to_packs_btn.custom_minimum_size = Vector2(88 if compact else 138, 44)
+		_reduce_motion_btn.text = ("Motion: On" if _reduce_motion else "Motion: Off") if compact else ("Reduce motion: On" if _reduce_motion else "Reduce motion: Off")
+		_reduce_motion_btn.custom_minimum_size = Vector2(110 if compact else 174, 44)
+		_skip_btn.text = "All" if compact else "Reveal all"
+		_skip_btn.custom_minimum_size = Vector2(64 if compact else 132, 44)
+
+
+func _sync_reduce_motion_from_settings() -> void:
+	_reduce_motion = GameSettings.reduce_motion
+	_reduce_motion_btn.text = "Reduce motion: On" if _reduce_motion else "Reduce motion: Off"
+	for sc in _shop_cards:
+		sc.set_reduce_motion(_reduce_motion)
+	for card in _active_cards:
+		card.reduce_motion = _reduce_motion
+	if _reduce_motion:
+		_trauma = 0.0
+		_stage_shake_pivot.position = Vector2.ZERO
 
 
 func _process(_delta: float) -> void:
@@ -72,6 +120,8 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if GameSettings.changed.is_connected(_sync_reduce_motion_from_settings):
+		GameSettings.changed.disconnect(_sync_reduce_motion_from_settings)
 	_trauma = 0.0
 	if _flash_tween != null:
 		_flash_tween.kill()
@@ -80,15 +130,7 @@ func _exit_tree() -> void:
 
 
 func _toggle_reduce_motion() -> void:
-	_reduce_motion = not _reduce_motion
-	_reduce_motion_btn.text = "Reduce motion: On" if _reduce_motion else "Reduce motion: Off"
-	for sc in _shop_cards:
-		sc.set_reduce_motion(_reduce_motion)
-	for card in _active_cards:
-		card.reduce_motion = _reduce_motion
-	if _reduce_motion:
-		_trauma = 0.0
-		_stage_shake_pivot.position = Vector2.ZERO
+	GameSettings.set_reduce_motion(not GameSettings.reduce_motion)
 
 
 func _open_pack(pack: Dictionary) -> void:
@@ -125,9 +167,14 @@ func _open_pack(pack: Dictionary) -> void:
 		t.tween_interval(i * 0.045)
 		t.tween_property(card, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
+	_pack_scroll.visible = false
+	_pack_row.visible = false
+	_reveal_header_row.visible = true
+	_stage_panel.visible = true
 	_skip_btn.disabled = false
 	_status_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 	_status_label.text = "%s opened — tap a card to flip or choose Reveal all" % str(pack.get("name", "Pack"))
+	_fit_reveal_row.call_deferred()
 
 
 func _on_card_revealed(card: CardView) -> void:

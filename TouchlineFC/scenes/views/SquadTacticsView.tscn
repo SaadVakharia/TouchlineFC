@@ -48,35 +48,52 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 8
 
-[node name="TopBar" type="HBoxContainer" parent="RootVBox"]
+[node name="TopBarScroll" type="ScrollContainer" parent="RootVBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+
+[node name="TopBar" type="HBoxContainer" parent="RootVBox/TopBarScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="TitleLabel" type="Label" parent="RootVBox/TopBar"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"SectionTitle"
-text = "Squad & tactics"
-
-[node name="Gap" type="Control" parent="RootVBox/TopBar"]
-custom_minimum_size = Vector2(12, 0)
-layout_mode = 2
-
-[node name="FormationSelect" type="OptionButton" parent="RootVBox/TopBar"]
+[node name="FormationSelect" type="OptionButton" parent="RootVBox/TopBarScroll/TopBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(216, 40)
+custom_minimum_size = Vector2(172, 40)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 
-[node name="AutoPickButton" type="Button" parent="RootVBox/TopBar"]
+[node name="AutoPickButton" type="Button" parent="RootVBox/TopBarScroll/TopBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
-text = "Auto-pick best"
+text = "Auto-pick"
 
-[node name="KitBadgeButton" type="Button" parent="RootVBox/TopBar"]
+[node name="ToggleBenchButton" type="Button" parent="RootVBox/TopBarScroll/TopBar"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(88, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Bench"
+icon = ExtResource("7_subs")
+
+[node name="ToggleTacticsButton" type="Button" parent="RootVBox/TopBarScroll/TopBar"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(92, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Tactics"
+icon = ExtResource("9_style")
+
+[node name="KitBadgeButton" type="Button" parent="RootVBox/TopBarScroll/TopBar"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -86,7 +103,7 @@ theme_type_variation = &"SecondaryButton"
 text = "Kit & badge"
 icon = ExtResource("6_squad")
 
-[node name="ResetShapeButton" type="Button" parent="RootVBox/TopBar"]
+[node name="ResetShapeButton" type="Button" parent="RootVBox/TopBarScroll/TopBar"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(0, 40)
@@ -95,38 +112,84 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "Reset shape"
 
-[node name="TeamSummaryLabel" type="Label" parent="RootVBox/TopBar"]
+[node name="TeamSummaryLabel" type="Label" parent="RootVBox/TopBarScroll/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "Team OVR 0 · 0/7 fit"
 horizontal_alignment = 2
 
-[node name="Split" type="BoxContainer" parent="RootVBox"]
-unique_name_in_owner = true
+[node name="StageHost" type="Control" parent="RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
 
-[node name="SubsPanel" type="PanelContainer" parent="RootVBox/Split"]
-custom_minimum_size = Vector2(264, 0)
+[node name="PitchAspect" type="AspectRatioContainer" parent="RootVBox/StageHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+ratio = 1.28
+stretch_mode = 2
+
+[node name="PitchFrame" type="PanelContainer" parent="RootVBox/StageHost/PitchAspect"]
+clip_contents = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pitch_frame")
+
+[node name="PitchHost" type="Control" parent="RootVBox/StageHost/PitchAspect/PitchFrame"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.85
+
+[node name="TacticalPitchBackdrop" type="Control" parent="RootVBox/StageHost/PitchAspect/PitchFrame/PitchHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_pitch")
+
+[node name="PitchCanvas" type="Control" parent="RootVBox/StageHost/PitchAspect/PitchFrame/PitchHost"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SubsPanel" type="PanelContainer" parent="RootVBox/StageHost"]
+unique_name_in_owner = true
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 304.0
+offset_bottom = -8.0
+grow_vertical = 2
 theme_type_variation = &"CardPanel"
 
-[node name="SubsVBox" type="VBoxContainer" parent="RootVBox/Split/SubsPanel"]
+[node name="SubsVBox" type="VBoxContainer" parent="RootVBox/StageHost/SubsPanel"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="SubsHead" type="HBoxContainer" parent="RootVBox/Split/SubsPanel/SubsVBox"]
+[node name="SubsHead" type="HBoxContainer" parent="RootVBox/StageHost/SubsPanel/SubsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="SubsTabButton" type="Button" parent="RootVBox/Split/SubsPanel/SubsVBox/SubsHead"]
+[node name="SubsTabButton" type="Button" parent="RootVBox/StageHost/SubsPanel/SubsVBox/SubsHead"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -138,7 +201,7 @@ text = "Subs"
 icon = ExtResource("7_subs")
 script = ExtResource("2_btab")
 
-[node name="ReservesTabButton" type="Button" parent="RootVBox/Split/SubsPanel/SubsVBox/SubsHead"]
+[node name="ReservesTabButton" type="Button" parent="RootVBox/StageHost/SubsPanel/SubsVBox/SubsHead"]
 unique_name_in_owner = true
 texture_filter = 2
 custom_minimum_size = Vector2(0, 40)
@@ -151,26 +214,34 @@ icon = ExtResource("8_res")
 script = ExtResource("2_btab")
 target_reserves = true
 
-[node name="BenchInfo" parent="RootVBox/Split/SubsPanel/SubsVBox/SubsHead" instance=ExtResource("4_info")]
+[node name="BenchInfo" parent="RootVBox/StageHost/SubsPanel/SubsVBox/SubsHead" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Squad & bench controls"
-info_body = "[color=#EEF1EF]Drag to pitch:[/color] Drop any Sub or Reserve onto a pitch slot to start them.
+info_body = "[color=#EEF1EF]Drag to pitch:[/color] Drawer auto-fades so every player behind it is visible & droppable.
 [color=#EEF1EF]Manage subs:[/color] Drag a player onto the [color=#4CC38A]Subs[/color] or [color=#4CC38A]Reserves[/color] tab to swap lists.
 [color=#EEF1EF]Inspect player:[/color] Click any card to view full stats & live league record."
 
-[node name="BenchScroll" type="ScrollContainer" parent="RootVBox/Split/SubsPanel/SubsVBox"]
+[node name="CloseBenchButton" type="Button" parent="RootVBox/StageHost/SubsPanel/SubsVBox/SubsHead"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "X"
+
+[node name="BenchScroll" type="ScrollContainer" parent="RootVBox/StageHost/SubsPanel/SubsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="BenchMargin" type="MarginContainer" parent="RootVBox/Split/SubsPanel/SubsVBox/BenchScroll"]
+[node name="BenchMargin" type="MarginContainer" parent="RootVBox/StageHost/SubsPanel/SubsVBox/BenchScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_right = 8
 
-[node name="BenchList" type="GridContainer" parent="RootVBox/Split/SubsPanel/SubsVBox/BenchScroll/BenchMargin"]
+[node name="BenchList" type="GridContainer" parent="RootVBox/StageHost/SubsPanel/SubsVBox/BenchScroll/BenchMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -178,122 +249,106 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="ReservesPager" type="HBoxContainer" parent="RootVBox/Split/SubsPanel/SubsVBox"]
+[node name="ReservesPager" type="HBoxContainer" parent="RootVBox/StageHost/SubsPanel/SubsVBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="ResPrevButton" type="Button" parent="RootVBox/Split/SubsPanel/SubsVBox/ReservesPager"]
+[node name="ResPrevButton" type="Button" parent="RootVBox/StageHost/SubsPanel/SubsVBox/ReservesPager"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 30)
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "<"
 
-[node name="ResPageLabel" type="Label" parent="RootVBox/Split/SubsPanel/SubsVBox/ReservesPager"]
+[node name="ResPageLabel" type="Label" parent="RootVBox/StageHost/SubsPanel/SubsVBox/ReservesPager"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 17
 text = "1 / 1"
 horizontal_alignment = 1
 
-[node name="ResNextButton" type="Button" parent="RootVBox/Split/SubsPanel/SubsVBox/ReservesPager"]
+[node name="ResNextButton" type="Button" parent="RootVBox/StageHost/SubsPanel/SubsVBox/ReservesPager"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 30)
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = ">"
 
-[node name="PitchFrame" type="PanelContainer" parent="RootVBox/Split"]
-clip_contents = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-size_flags_stretch_ratio = 1.45
-theme_override_styles/panel = SubResource("StyleBoxFlat_pitch_frame")
-
-[node name="PitchHost" type="Control" parent="RootVBox/Split/PitchFrame"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="TacticalPitchBackdrop" type="Control" parent="RootVBox/Split/PitchFrame/PitchHost"]
+[node name="TacticsPanel" type="PanelContainer" parent="RootVBox/StageHost"]
 unique_name_in_owner = true
+visible = false
+z_index = 40
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = 11
+anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
+offset_left = -436.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
 grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("3_pitch")
-
-[node name="PitchCanvas" type="Control" parent="RootVBox/Split/PitchFrame/PitchHost"]
-unique_name_in_owner = true
-clip_contents = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="TacticsPanel" type="PanelContainer" parent="RootVBox/Split"]
-custom_minimum_size = Vector2(360, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-size_flags_stretch_ratio = 1.1
 theme_type_variation = &"CardPanel"
 
-[node name="TacticsScroll" type="ScrollContainer" parent="RootVBox/Split/TacticsPanel"]
+[node name="TacticsScroll" type="ScrollContainer" parent="RootVBox/StageHost/TacticsPanel"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="TacticsMargin" type="MarginContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll"]
+[node name="TacticsMargin" type="MarginContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_right = 12
 
-[node name="TacticsVBox" type="VBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin"]
+[node name="TacticsVBox" type="VBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 
-[node name="HeadRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="HeadRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HeadLabel" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/HeadRow"]
+[node name="HeadLabel" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/HeadRow"]
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 25
 text = "Tactical clipboard"
 
-[node name="ClipboardInfo" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/HeadRow" instance=ExtResource("4_info")]
+[node name="ClipboardInfo" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/HeadRow" instance=ExtResource("4_info")]
 layout_mode = 2
+size_flags_horizontal = 3
 info_title = "Anti-meta tactics"
 info_body = "Every tactical lever has both a [color=#4CC38A]counter[/color] and a [color=#D9A441]physical trade-off[/color].
 
 Scout your opponent and adjust before kick-off — there is no single unbeatable meta."
 
-[node name="StyleRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="CloseTacticsButton" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/HeadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "X"
+
+[node name="StyleRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -301,14 +356,14 @@ texture = ExtResource("9_style")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Play style"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Play style"
 info_body = "[color=#EEF1EF]Passing game:[/color] Beats Deep blocks & Long ball.
@@ -317,9 +372,9 @@ info_body = "[color=#EEF1EF]Passing game:[/color] Beats Deep blocks & Long ball.
 [color=#EEF1EF]Long ball:[/color] Bypasses High Pressing traps.
 [color=#EEF1EF]Shoot on sight:[/color] Tests weaker GKs from range."
 
-[node name="StyleSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
+[node name="StyleSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/StyleRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -336,14 +391,14 @@ popup/item_3/id = 3
 popup/item_4/text = "Shoot on sight"
 popup/item_4/id = 4
 
-[node name="AttLineRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="AttLineRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -351,14 +406,14 @@ texture = ExtResource("10_att")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Attack line"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Attack line"
 info_body = "Controls where forwards position out of possession.
@@ -366,9 +421,9 @@ info_body = "Controls where forwards position out of possession.
 [color=#4CC38A]Push forward:[/color] Higher goal threat.
 [color=#D9A441]Drop deep:[/color] Helps midfield, extra stamina drain."
 
-[node name="AttLineSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
+[node name="AttLineSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AttLineRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -381,14 +436,14 @@ popup/item_1/id = 1
 popup/item_2/text = "Drop deep"
 popup/item_2/id = 2
 
-[node name="MidLineRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="MidLineRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -396,22 +451,22 @@ texture = ExtResource("11_mid")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Midfield line"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Midfield line"
 info_body = "[color=#4CC38A]Push forward:[/color] Supports attacks (+stamina).
 [color=#4CC38A]Drop deep:[/color] Shields defense against counters."
 
-[node name="MidLineSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
+[node name="MidLineSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MidLineRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -424,14 +479,14 @@ popup/item_1/id = 1
 popup/item_2/text = "Drop deep"
 popup/item_2/id = 2
 
-[node name="DefLineRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="DefLineRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -439,22 +494,22 @@ texture = ExtResource("12_def")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Defense line"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Defense line"
 info_body = "[color=#4CC38A]Push forward:[/color] Midfield overloads.
 [color=#E5484D]Risk:[/color] Space behind for Counter & Long Ball."
 
-[node name="DefLineSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
+[node name="DefLineSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/DefLineRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -467,14 +522,14 @@ popup/item_1/id = 1
 popup/item_2/text = "Drop deep"
 popup/item_2/id = 2
 
-[node name="MarkingRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="MarkingRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -482,22 +537,22 @@ texture = ExtResource("13_mark")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Marking"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Marking"
 info_body = "[color=#EEF1EF]Zonal:[/color] Compact shape vs Passing.
 [color=#EEF1EF]Man:[/color] Shuts down stars, pulled out of shape by movement."
 
-[node name="MarkingSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
+[node name="MarkingSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MarkingRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -508,14 +563,14 @@ popup/item_0/id = 0
 popup/item_1/text = "Man marking"
 popup/item_1/id = 1
 
-[node name="TacklingRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="TacklingRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -523,21 +578,21 @@ texture = ExtResource("14_tkl")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Tackling"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Tackling"
 info_body = "Higher tackling wins more duels but raises foul & card risk vs Referee Strictness (1–5)."
 
-[node name="TacklingSelect" type="OptionButton" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
+[node name="TacklingSelect" type="OptionButton" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TacklingRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
@@ -552,20 +607,20 @@ popup/item_2/id = 2
 popup/item_3/text = "Reckless"
 popup/item_3/id = 3
 
-[node name="Rule1" type="ColorRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="Rule1" type="ColorRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.933, 0.945, 0.937, 0.08)
 
-[node name="PressingRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="PressingRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -573,19 +628,19 @@ texture = ExtResource("15_press")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Pressing"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Pressing"
 info_body = "How aggressively defenders close down the carrier."
 
-[node name="PressMinus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="PressMinus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -593,7 +648,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "-"
 
-[node name="PressingSlider" type="HSlider" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="PressingSlider" type="HSlider" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -601,7 +656,7 @@ size_flags_vertical = 4
 step = 5.0
 value = 55.0
 
-[node name="PressPlus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="PressPlus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -609,7 +664,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "+"
 
-[node name="PressingVal" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
+[node name="PressingVal" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/PressingRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
@@ -617,14 +672,14 @@ size_flags_vertical = 4
 text = "55"
 horizontal_alignment = 2
 
-[node name="MentalityRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="MentalityRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -632,19 +687,19 @@ texture = ExtResource("16_ment")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Mentality"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Mentality"
 info_body = "0 Park bus · 50 Balanced · 100 All-out attack."
 
-[node name="MentMinus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="MentMinus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -652,7 +707,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "-"
 
-[node name="MentalitySlider" type="HSlider" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="MentalitySlider" type="HSlider" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -660,7 +715,7 @@ size_flags_vertical = 4
 step = 5.0
 value = 55.0
 
-[node name="MentPlus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="MentPlus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -668,7 +723,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "+"
 
-[node name="MentalityVal" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
+[node name="MentalityVal" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/MentalityRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
@@ -676,14 +731,14 @@ size_flags_vertical = 4
 text = "55"
 horizontal_alignment = 2
 
-[node name="TempoRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="TempoRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Icon" type="TextureRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="Icon" type="TextureRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 modulate = Color(0.639216, 0.67451, 0.654902, 1)
 texture_filter = 2
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(21, 21)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -691,19 +746,19 @@ texture = ExtResource("17_tempo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Lbl" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="Lbl" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
 text = "Tempo"
 
-[node name="Info" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow" instance=ExtResource("4_info")]
+[node name="Info" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Tempo"
 info_body = "Controls pass speed and transition urgency."
 
-[node name="TempoMinus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="TempoMinus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -711,7 +766,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "-"
 
-[node name="TempoSlider" type="HSlider" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="TempoSlider" type="HSlider" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -719,7 +774,7 @@ size_flags_vertical = 4
 step = 5.0
 value = 55.0
 
-[node name="TempoPlus" type="Button" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="TempoPlus" type="Button" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -727,7 +782,7 @@ mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
 text = "+"
 
-[node name="TempoVal" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
+[node name="TempoVal" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/TempoRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
@@ -735,28 +790,28 @@ size_flags_vertical = 4
 text = "55"
 horizontal_alignment = 2
 
-[node name="Rule2" type="ColorRect" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="Rule2" type="ColorRect" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.933, 0.945, 0.937, 0.08)
 
-[node name="AnalyzerRow" type="HBoxContainer" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="AnalyzerRow" type="HBoxContainer" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="AnalyzerTitle" type="Label" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AnalyzerRow"]
+[node name="AnalyzerTitle" type="Label" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AnalyzerRow"]
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 21
 text = "Trade-off analyzer"
 
-[node name="AnalyzerInfo" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AnalyzerRow" instance=ExtResource("4_info")]
+[node name="AnalyzerInfo" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox/AnalyzerRow" instance=ExtResource("4_info")]
 layout_mode = 2
 info_title = "Trade-off analyzer"
 info_body = "Live breakdown of strengths, vulnerabilities, stamina drain, and card risk."
 
-[node name="TradeOffBox" type="RichTextLabel" parent="RootVBox/Split/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
+[node name="TradeOffBox" type="RichTextLabel" parent="RootVBox/StageHost/TacticsPanel/TacticsScroll/TacticsMargin/TacticsVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/default_color = Color(0.639216, 0.67451, 0.654902, 1)

@@ -68,7 +68,7 @@ class PenaltyGoalOverlay extends PanelContainer:
 
 		_matchup_label = Label.new()
 		_matchup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_matchup_label.add_theme_font_size_override("font_size", 15)
+		_matchup_label.add_theme_font_size_override("font_size", 18)
 		_matchup_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		vbox.add_child(_matchup_label)
 
@@ -85,7 +85,7 @@ class PenaltyGoalOverlay extends PanelContainer:
 		_timer_text = Label.new()
 		_timer_text.text = "5s remaining"
 		_timer_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_timer_text.add_theme_font_size_override("font_size", 13)
+		_timer_text.add_theme_font_size_override("font_size", 16)
 		_timer_text.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		vbox.add_child(_timer_text)
 
@@ -128,7 +128,7 @@ class PenaltyGoalOverlay extends PanelContainer:
 			btn.position = Vector2(36.0 + float(i) * 120.0, 26.0)
 			btn.size = Vector2(112.0, 84.0)
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.add_theme_font_size_override("font_size", 18)
+			btn.add_theme_font_size_override("font_size", 21)
 			btn.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 			btn.add_theme_stylebox_override("normal", UiTheme.make_panel(Color(0.10, 0.14, 0.12, 0.25), 8, 4, 4, Color(1, 1, 1, 0.24), 1))
 			btn.add_theme_stylebox_override("hover", UiTheme.make_panel(Color(0.98, 0.80, 0.08, 0.25), 8, 4, 4, Color.html("#FACC15"), 2))
@@ -256,12 +256,12 @@ class GoalBroadcastOverlay extends PanelContainer:
 		col.add_child(_badge_label)
 
 		_name_label = Label.new()
-		_name_label.add_theme_font_size_override("font_size", 20)
+		_name_label.add_theme_font_size_override("font_size", 23)
 		_name_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 		col.add_child(_name_label)
 
 		_meta_label = Label.new()
-		_meta_label.add_theme_font_size_override("font_size", 14)
+		_meta_label.add_theme_font_size_override("font_size", 17)
 		_meta_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		col.add_child(_meta_label)
 
@@ -349,7 +349,7 @@ class FullTimeSummaryOverlay extends Control:
 
 		_reward_label = Label.new()
 		_reward_label.text = "+250 coins"; _reward_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_reward_label.add_theme_font_size_override("font_size", 18)
+		_reward_label.add_theme_font_size_override("font_size", 21)
 		_reward_label.add_theme_color_override("font_color", Color.html("#F2B738"))
 		top_row.add_child(_reward_label)
 
@@ -368,7 +368,7 @@ class FullTimeSummaryOverlay extends Control:
 		_scorers_label = Label.new()
 		_scorers_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_scorers_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_scorers_label.add_theme_font_size_override("font_size", 14)
+		_scorers_label.add_theme_font_size_override("font_size", 17)
 		_scorers_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		vbox.add_child(_scorers_label)
 
@@ -398,14 +398,14 @@ class FullTimeSummaryOverlay extends Control:
 		mi.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mr.add_child(mi)
 		var mt := Label.new()
-		mt.text = "Man of the match"; mt.add_theme_font_size_override("font_size", 13)
+		mt.text = "Man of the match"; mt.add_theme_font_size_override("font_size", 16)
 		mt.add_theme_color_override("font_color", Color.html("#F2B738"))
 		mi.add_child(mt)
 		_motm_name = Label.new()
-		_motm_name.add_theme_font_size_override("font_size", 20); _motm_name.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+		_motm_name.add_theme_font_size_override("font_size", 23); _motm_name.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 		mi.add_child(_motm_name)
 		_motm_meta = Label.new()
-		_motm_meta.add_theme_font_size_override("font_size", 14); _motm_meta.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		_motm_meta.add_theme_font_size_override("font_size", 17); _motm_meta.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		mi.add_child(_motm_meta)
 		_motm_rating = Label.new()
 		_motm_rating.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -424,7 +424,7 @@ class FullTimeSummaryOverlay extends Control:
 		vbox.add_child(r_head)
 		_r_head_label = Label.new()
 		_r_head_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _r_head_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_r_head_label.add_theme_font_size_override("font_size", 15); _r_head_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		_r_head_label.add_theme_font_size_override("font_size", 18); _r_head_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		r_head.add_child(_r_head_label)
 		_ft_home_tab = Button.new(); _ft_home_tab.custom_minimum_size = Vector2(72, 28)
 		_ft_away_tab = Button.new(); _ft_away_tab.custom_minimum_size = Vector2(72, 28)
@@ -523,11 +523,11 @@ class FullTimeSummaryOverlay extends Control:
 			var s_num: int = SquadManager.get_jersey_number(a.player) if a.is_home else ((a.index % 7) + 1)
 			var p_lbl := Label.new()
 			p_lbl.text = "%s #%d" % [a.slot_label, s_num]; p_lbl.custom_minimum_size = Vector2(58, 0)
-			p_lbl.add_theme_font_size_override("font_size", 14); p_lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+			p_lbl.add_theme_font_size_override("font_size", 17); p_lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 			row.add_child(p_lbl)
 			var n_lbl := Label.new()
 			n_lbl.text = a.player.display_name; n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			n_lbl.add_theme_font_size_override("font_size", 15); n_lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+			n_lbl.add_theme_font_size_override("font_size", 18); n_lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 			row.add_child(n_lbl)
 			var badges := HBoxContainer.new(); badges.add_theme_constant_override("separation", 4); row.add_child(badges)
 			if a.match_goals > 0: badges.add_child(MatchOverlays.make_stat_pill("matchday", str(a.match_goals), Color(0.08, 0.30, 0.16, 1.0), Color.html("#4ADE80")))
@@ -538,7 +538,7 @@ class FullTimeSummaryOverlay extends Control:
 			elif a.yellow_cards > 0: badges.add_child(MatchOverlays.make_stat_pill("foul", "YC", Color(0.28, 0.24, 0.06, 1.0), Color.html("#FACC15")))
 			var r_lbl := Label.new()
 			r_lbl.text = "%.1f" % r; r_lbl.custom_minimum_size = Vector2(38, 0); r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			UiTheme.apply_display_font(r_lbl, 19); r_lbl.add_theme_color_override("font_color", r_col)
+			UiTheme.apply_display_font(r_lbl, 22); r_lbl.add_theme_color_override("font_color", r_col)
 			row.add_child(r_lbl)
 			_ratings_list.add_child(row)
 		visible = true
@@ -554,12 +554,12 @@ static func make_stat_pill(icon_name: String, text: String, bg: Color, fg: Color
 	if not icon_name.is_empty():
 		var tr := TextureRect.new()
 		tr.texture = ResourceLoader.load("res://assets/icons/icon_%s.png" % icon_name) as Texture2D
-		tr.custom_minimum_size = Vector2(13, 13); tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(17, 17); tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		tr.modulate = fg; tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(tr)
 	var l := Label.new()
-	l.text = text; l.add_theme_font_size_override("font_size", 14); l.add_theme_color_override("font_color", fg)
+	l.text = text; l.add_theme_font_size_override("font_size", 17); l.add_theme_color_override("font_color", fg)
 	row.add_child(l)
 	return p
 
@@ -592,6 +592,8 @@ class MatchTimelineBar extends Control:
 
 
 class SubDragCard extends PanelContainer:
+	const HOLD_TO_DRAG_MS: int = 180
+	const MOVE_CANCEL_PX: float = 14.0
 	var player_id: String = ""
 	var is_starter: bool = false
 	var can_drop: bool = false
@@ -601,24 +603,51 @@ class SubDragCard extends PanelContainer:
 	var hover_drop_style: StyleBoxFlat
 	var _was_dragged: bool = false
 	var _hovering: bool = false
+	var _press_down: bool = false
+	var _hold_armed: bool = false
+	var _press_time_ms: int = 0
+	var _press_pos: Vector2 = Vector2.ZERO
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
 			var mb: InputEventMouseButton = event as InputEventMouseButton
 			if mb.button_index == MOUSE_BUTTON_LEFT:
-				if mb.pressed: _was_dragged = false
-				elif not _was_dragged and not get_viewport().gui_is_dragging() and clicked.is_valid():
-					clicked.call(player_id)
+				if mb.pressed:
+					_was_dragged = false
+					_press_down = true
+					_hold_armed = false
+					_press_time_ms = Time.get_ticks_msec()
+					_press_pos = mb.global_position
+				else:
+					var dist: float = mb.global_position.distance_to(_press_pos)
+					_press_down = false
+					_hold_armed = false
+					scale = Vector2.ONE
+					if not _was_dragged and not get_viewport().gui_is_dragging() and dist < MOVE_CANCEL_PX and clicked.is_valid():
+						clicked.call(player_id)
+		elif event is InputEventMouseMotion and _press_down and not _was_dragged and not is_starter:
+			var mm: InputEventMouseMotion = event as InputEventMouseMotion
+			var moved: float = mm.global_position.distance_to(_press_pos)
+			if not _hold_armed:
+				if moved > MOVE_CANCEL_PX:
+					_press_down = false
+			elif moved > 6.0:
+				_begin_force_drag()
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
-		if is_starter: return null
+		return null
+
+	func _begin_force_drag() -> void:
 		_was_dragged = true
+		_press_down = false
+		_hold_armed = false
+		scale = Vector2.ONE
 		var preview := PanelContainer.new(); preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		preview.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_HOVER, 10, 10, 6, Color.html("#67E8F9"), 2))
 		var lbl := Label.new(); lbl.text = "Drop onto starter"; lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 14); lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-		preview.add_child(lbl); set_drag_preview(preview)
-		return player_id
+		lbl.add_theme_font_size_override("font_size", 17); lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+		preview.add_child(lbl)
+		force_drag(player_id, preview)
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		var ok: bool = is_starter and can_drop and typeof(data) == TYPE_STRING and not str(data).is_empty()
@@ -627,6 +656,10 @@ class SubDragCard extends PanelContainer:
 		return ok
 
 	func _process(_delta: float) -> void:
+		if _press_down and not is_starter and not _hold_armed and (Time.get_ticks_msec() - _press_time_ms) >= HOLD_TO_DRAG_MS:
+			_hold_armed = true
+			pivot_offset = size * 0.5
+			scale = Vector2(1.05, 1.05)
 		if _hovering and (not get_viewport().gui_is_dragging() or not get_global_rect().has_point(get_global_mouse_position())):
 			_hovering = false
 			if normal_style != null: add_theme_stylebox_override("panel", normal_style)
@@ -723,14 +756,14 @@ class LiveSubsOverlay extends Control:
 		var qp := PanelContainer.new(); qp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		qp.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.08, 0.20, 0.24, 1.0), 8, 10, 4, Color.html("#67E8F9"), 1))
 		_quota_label = Label.new(); _quota_label.text = "5 left"
-		_quota_label.add_theme_font_size_override("font_size", 15); _quota_label.add_theme_color_override("font_color", Color.html("#67E8F9"))
+		_quota_label.add_theme_font_size_override("font_size", 18); _quota_label.add_theme_color_override("font_color", Color.html("#67E8F9"))
 		qp.add_child(_quota_label); head.add_child(qp)
 
 		var x_btn := Button.new(); x_btn.text = "X  Close"; x_btn.custom_minimum_size = Vector2(88, 34)
 		UiTheme.style_secondary_button(x_btn, 34); x_btn.pressed.connect(close); head.add_child(x_btn)
 
 		_hint_label = Label.new()
-		_hint_label.add_theme_font_size_override("font_size", 14); _hint_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+		_hint_label.add_theme_font_size_override("font_size", 17); _hint_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 		vbox.add_child(_hint_label)
 		vbox.add_child(UiTheme.make_chalk_rule())
 
@@ -741,7 +774,7 @@ class LiveSubsOverlay extends Control:
 		cols.add_child(subs_panel)
 		var lb := VBoxContainer.new(); lb.add_theme_constant_override("separation", 8); subs_panel.add_child(lb)
 		var rh := Label.new(); rh.text = "Matchday subs"
-		rh.add_theme_font_size_override("font_size", 16); rh.add_theme_color_override("font_color", Color.html("#67E8F9"))
+		rh.add_theme_font_size_override("font_size", 19); rh.add_theme_color_override("font_color", Color.html("#67E8F9"))
 		lb.add_child(rh)
 		_bench_grid = GridContainer.new(); _bench_grid.columns = 2
 		_bench_grid.add_theme_constant_override("h_separation", 8); _bench_grid.add_theme_constant_override("v_separation", 8)
@@ -762,7 +795,7 @@ class LiveSubsOverlay extends Control:
 		cols.add_child(tp)
 		var tb := VBoxContainer.new(); tb.add_theme_constant_override("separation", 8); tp.add_child(tb)
 		var th := Label.new(); th.text = "Live tactics"
-		th.add_theme_font_size_override("font_size", 18); th.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+		th.add_theme_font_size_override("font_size", 21); th.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 		tb.add_child(th); tb.add_child(UiTheme.make_chalk_rule())
 
 		tb.add_child(_sm_lbl("Play style"))
@@ -785,7 +818,7 @@ class LiveSubsOverlay extends Control:
 
 		var mr := HBoxContainer.new(); mr.add_child(_sm_lbl("Mentality"))
 		_mentality_val = Label.new(); _mentality_val.text = "55"; _mentality_val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_mentality_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _mentality_val.add_theme_font_size_override("font_size", 15)
+		_mentality_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _mentality_val.add_theme_font_size_override("font_size", 18)
 		_mentality_val.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); mr.add_child(_mentality_val); tb.add_child(mr)
 		_mentality_slider = HSlider.new(); _mentality_slider.min_value = 0; _mentality_slider.max_value = 100; _mentality_slider.step = 5
 		_mentality_slider.value_changed.connect(func(v: float) -> void:
@@ -797,7 +830,7 @@ class LiveSubsOverlay extends Control:
 
 		var pr := HBoxContainer.new(); pr.add_child(_sm_lbl("Pressing"))
 		_pressing_val = Label.new(); _pressing_val.text = "55"; _pressing_val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_pressing_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _pressing_val.add_theme_font_size_override("font_size", 15)
+		_pressing_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _pressing_val.add_theme_font_size_override("font_size", 18)
 		_pressing_val.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); pr.add_child(_pressing_val); tb.add_child(pr)
 		_pressing_slider = HSlider.new(); _pressing_slider.min_value = 0; _pressing_slider.max_value = 100; _pressing_slider.step = 5
 		_pressing_slider.value_changed.connect(func(v: float) -> void:
@@ -813,7 +846,7 @@ class LiveSubsOverlay extends Control:
 
 	static func _sm_lbl(txt: String) -> Label:
 		var l := Label.new(); l.text = txt
-		l.add_theme_font_size_override("font_size", 14); l.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		l.add_theme_font_size_override("font_size", 17); l.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 		return l
 
 	func _unhandled_key_input(event: InputEvent) -> void:
@@ -873,7 +906,7 @@ class LiveSubsOverlay extends Control:
 
 		if _engine.home_bench.is_empty():
 			var empty := Label.new(); empty.text = "No subs remaining"
-			empty.add_theme_font_size_override("font_size", 14); empty.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+			empty.add_theme_font_size_override("font_size", 17); empty.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 			_bench_grid.add_child(empty); return
 
 		for sub in _engine.home_bench:
@@ -908,7 +941,7 @@ class LiveSubsOverlay extends Control:
 
 		var pos_lbl := Label.new(); pos_lbl.text = "%s #%d" % [pos_txt, SquadManager.get_jersey_number(p)]
 		pos_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; pos_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pos_lbl.add_theme_font_size_override("font_size", 12); pos_lbl.add_theme_color_override("font_color", UiTheme.ACCENT if is_starter else r_col.lightened(0.22))
+		pos_lbl.add_theme_font_size_override("font_size", 15); pos_lbl.add_theme_color_override("font_color", UiTheme.ACCENT if is_starter else r_col.lightened(0.22))
 		rail.add_child(pos_lbl)
 
 		var val_lbl := Label.new(); val_lbl.text = ("%.1f" % rating) if rating >= 0.0 else str(ovr)
@@ -954,7 +987,7 @@ class LiveSubsOverlay extends Control:
 		nl.offset_left = 5; nl.offset_right = -5; nl.offset_top = -20; nl.offset_bottom = -2
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nl.add_theme_font_size_override("font_size", 14); nl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); root.add_child(nl)
+		nl.add_theme_font_size_override("font_size", 17); nl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); root.add_child(nl)
 		return card
 
 	func update_live_stats() -> void:
@@ -1034,11 +1067,11 @@ class FifaCornerPlayerHud extends PanelContainer:
 		info_col.mouse_filter = Control.MOUSE_FILTER_IGNORE; info_col.add_theme_constant_override("separation", 2)
 		var top_line := HBoxContainer.new(); top_line.mouse_filter = Control.MOUSE_FILTER_IGNORE; top_line.add_theme_constant_override("separation", 5); info_col.add_child(top_line)
 		_pos_label = Label.new(); _pos_label.text = "CM"; _pos_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_pos_label.add_theme_font_size_override("font_size", 12); _pos_label.add_theme_color_override("font_color", accent)
+		_pos_label.add_theme_font_size_override("font_size", 15); _pos_label.add_theme_color_override("font_color", accent)
 		_name_label = Label.new(); _name_label.text = "—"; _name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_name_label.clip_text = true; _name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if is_home else HORIZONTAL_ALIGNMENT_RIGHT
-		_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE; _name_label.add_theme_font_size_override("font_size", 16)
+		_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE; _name_label.add_theme_font_size_override("font_size", 19)
 		_name_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 		if is_home: top_line.add_child(_pos_label); top_line.add_child(_name_label)
 		else: top_line.add_child(_name_label); top_line.add_child(_pos_label)
@@ -1049,7 +1082,7 @@ class FifaCornerPlayerHud extends PanelContainer:
 
 		_rating_label = Label.new(); _rating_label.text = "6.2"; _rating_label.custom_minimum_size = Vector2(34, 0)
 		_rating_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _rating_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_rating_label.mouse_filter = Control.MOUSE_FILTER_IGNORE; UiTheme.apply_display_font(_rating_label, 22)
+		_rating_label.mouse_filter = Control.MOUSE_FILTER_IGNORE; UiTheme.apply_display_font(_rating_label, 25)
 		_rating_label.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
 		if is_home: row.add_child(vpc); row.add_child(info_col); row.add_child(_rating_label)
 		else: row.add_child(_rating_label); row.add_child(info_col); row.add_child(vpc)
@@ -1105,17 +1138,17 @@ class VarCheckOverlay extends PanelContainer:
 		var top := HBoxContainer.new(); top.mouse_filter = Control.MOUSE_FILTER_IGNORE; top.add_theme_constant_override("separation", 8); vbox.add_child(top)
 		var vt_box := PanelContainer.new(); vt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vt_box.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#0EA5E9"), 6, 8, 2))
-		var vt := Label.new(); vt.text = "VAR"; UiTheme.apply_display_font(vt, 22); vt.add_theme_color_override("font_color", Color(0.03, 0.06, 0.09))
+		var vt := Label.new(); vt.text = "VAR"; UiTheme.apply_display_font(vt, 25); vt.add_theme_color_override("font_color", Color(0.03, 0.06, 0.09))
 		vt_box.add_child(vt); top.add_child(vt_box)
 		_header_label = Label.new(); _header_label.text = "Checking incident"; _header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _header_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		UiTheme.apply_display_font(_header_label, 24); _header_label.add_theme_color_override("font_color", Color.html("#E0F2FE")); top.add_child(_header_label)
+		UiTheme.apply_display_font(_header_label, 27); _header_label.add_theme_color_override("font_color", Color.html("#E0F2FE")); top.add_child(_header_label)
 		_detail_label = Label.new(); _detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_detail_label.add_theme_font_size_override("font_size", 16); _detail_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); vbox.add_child(_detail_label)
+		_detail_label.add_theme_font_size_override("font_size", 19); _detail_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); vbox.add_child(_detail_label)
 		var track := ColorRect.new(); track.color = Color(1, 1, 1, 0.12); track.custom_minimum_size = Vector2(0, 6); track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_scan_fill = ColorRect.new(); _scan_fill.color = Color.html("#38BDF8"); _scan_fill.anchor_right = 0.0; _scan_fill.anchor_bottom = 1.0; _scan_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		track.add_child(_scan_fill); vbox.add_child(track)
 		_status_badge = Label.new(); _status_badge.text = "Reviewing footage"; _status_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiTheme.apply_display_font(_status_badge, 20); _status_badge.add_theme_color_override("font_color", Color.html("#38BDF8")); vbox.add_child(_status_badge)
+		UiTheme.apply_display_font(_status_badge, 23); _status_badge.add_theme_color_override("font_color", Color.html("#38BDF8")); vbox.add_child(_status_badge)
 
 	func _process(delta: float) -> void:
 		if _hide_timer > 0.0:

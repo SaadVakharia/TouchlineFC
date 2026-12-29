@@ -1,11 +1,16 @@
 class_name MatchView
 extends Control
 
+signal home_requested
+
 ## Milestone 4: Live 2D 16-Bit Pixel 7v7 Match Viewer with MatchCommand queue,
 ## 45s halves + 15s halftime break, broadcast GOAL/VAR/PEN/FT overlays, 0.60x goal replays,
 ## tunnel & dugout animations, adaptive stadium audio, and DL-071 Lineups tab.
 
 const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
+const PROXIMITY_RADIUS_PX: float = 126.0
+const PROXIMITY_GHOST_ALPHA: float = 0.26
+const PROXIMITY_FADE_SPEED: float = 5.0
 const BOT_CLUB_NAMES: Array[String] = [
 	"Metro Rovers", "Harbor Athletic", "Ironworks FC", "Solstice United",
 	"Northgate City", "Redbrick Sporting", "Cedar Park FC", "Crown Wanderers",
@@ -16,40 +21,130 @@ class StaticPitchBg extends Node2D:
 	func _draw() -> void:
 		var w: float = MatchSimulationEngine.PITCH_WIDTH
 		var h: float = MatchSimulationEngine.PITCH_HEIGHT
+		var m: float = 14.0
+		var inner_w: float = w - m * 2.0
+		var inner_h: float = h - m * 2.0
+
+		# Outer stadium turf apron
+		draw_rect(Rect2(0.0, 0.0, w, h), Color.html("#19492C"))
+
+		# Alternating mowed stripes inside touchlines
 		var turf_a: Color = Color.html("#1F5A36")
 		var turf_b: Color = Color.html("#24663E")
-		var sw: float = w / 12.0
+		var sw: float = inner_w / 12.0
 		for i in range(12):
-			draw_rect(Rect2(float(i) * sw, 0.0, sw + 1.0, h), turf_a if i % 2 == 0 else turf_b)
+			draw_rect(Rect2(m + float(i) * sw, m, sw + 0.8, inner_h), turf_a if i % 2 == 0 else turf_b)
 
-		var chalk := Color(0.94, 0.96, 0.94, 0.56)
-		var net_col := Color(0.94, 0.96, 0.94, 0.25)
-		draw_rect(Rect2(14.0, 14.0, w - 28.0, h - 28.0), chalk, false, 3.0)
-		draw_line(Vector2(w * 0.5, 14.0), Vector2(w * 0.5, h - 14.0), chalk, 3.0)
-		draw_arc(Vector2(w * 0.5, h * 0.5), 64.0, 0.0, TAU, 40, chalk, 3.0)
-		draw_circle(Vector2(w * 0.5, h * 0.5), 4.0, chalk)
+		var chalk := Color(0.95, 0.97, 0.95, 0.62)
+		var chalk_soft := Color(0.95, 0.97, 0.95, 0.34)
+		var net_col := Color(0.95, 0.97, 0.95, 0.28)
+		var g_cy: float = MatchSimulationEngine.GOAL_CENTER_Y
+		var g_hw: float = MatchSimulationEngine.GOAL_HALF_WIDTH
+		var g_y: float = g_cy - g_hw
+		var g_h: float = g_hw * 2.0
 
-		var pen_w: float = 126.0
-		var pen_h: float = 260.0
+		# Subtle worn grass scuff inside both 6-yard GK boxes
+		var gk_w: float = 50.0
+		var gk_h: float = 158.0
+		var gk_y: float = (h - gk_h) * 0.5
+		var scuff := Color(0.32, 0.44, 0.24, 0.22)
+		var crease := Color(0.28, 0.39, 0.22, 0.16)
+		draw_rect(Rect2(m, gk_y + 2.0, gk_w - 2.0, gk_h - 4.0), crease, true)
+		draw_rect(Rect2(w - m - gk_w + 2.0, gk_y + 2.0, gk_w - 2.0, gk_h - 4.0), crease, true)
+		draw_circle(Vector2(m + 18.0, g_cy), 22.0, scuff)
+		draw_circle(Vector2(w - m - 18.0, g_cy), 22.0, scuff)
+		draw_circle(Vector2(m + 12.0, g_cy - 34.0), 11.0, crease)
+		draw_circle(Vector2(m + 12.0, g_cy + 34.0), 11.0, crease)
+		draw_circle(Vector2(w - m - 12.0, g_cy - 34.0), 11.0, crease)
+		draw_circle(Vector2(w - m - 12.0, g_cy + 34.0), 11.0, crease)
+
+		# Subtle chalk touchline perimeter + halfway line + center circle
+		draw_rect(Rect2(m, m, inner_w, inner_h), chalk, false, 3.0)
+		draw_line(Vector2(w * 0.5, m), Vector2(w * 0.5, h - m), chalk, 3.0)
+		draw_arc(Vector2(w * 0.5, h * 0.5), 64.0, 0.0, TAU, 48, chalk, 3.0)
+		draw_circle(Vector2(w * 0.5, h * 0.5), 5.0, chalk)
+		draw_circle(Vector2(w * 0.5, h * 0.5), 2.5, Color(1, 1, 1, 0.90))
+
+		# 18-yard penalty boxes
+		var pen_w: float = 136.0
+		var pen_h: float = 276.0
 		var pen_y: float = (h - pen_h) * 0.5
-		draw_rect(Rect2(14.0, pen_y, pen_w, pen_h), chalk, false, 3.0)
-		draw_rect(Rect2(w - 14.0 - pen_w, pen_y, pen_w, pen_h), chalk, false, 3.0)
-		draw_circle(Vector2(102.0, h * 0.5), 3.0, chalk)
-		draw_circle(Vector2(w - 102.0, h * 0.5), 3.0, chalk)
+		draw_rect(Rect2(m, pen_y, pen_w, pen_h), chalk, false, 3.0)
+		draw_rect(Rect2(w - m - pen_w, pen_y, pen_w, pen_h), chalk, false, 3.0)
 
-		var g_y: float = MatchSimulationEngine.GOAL_CENTER_Y - MatchSimulationEngine.GOAL_HALF_WIDTH
-		var g_h: float = MatchSimulationEngine.GOAL_HALF_WIDTH * 2.0
-		draw_rect(Rect2(2.0, g_y, 12.0, g_h), net_col, true)
-		draw_rect(Rect2(2.0, g_y, 12.0, g_h), chalk, false, 2.0)
-		draw_rect(Rect2(w - 14.0, g_y, 12.0, g_h), net_col, true)
-		draw_rect(Rect2(w - 14.0, g_y, 12.0, g_h), chalk, false, 2.0)
+		# 6-yard goal area (GK box)
+		draw_rect(Rect2(m, gk_y, gk_w, gk_h), chalk, false, 2.5)
+		draw_rect(Rect2(w - m - gk_w, gk_y, gk_w, gk_h), chalk, false, 2.5)
+		# Crisp small inner goal-mouth tick marks on the 6-yard line
+		draw_line(Vector2(m + gk_w, g_cy - 18.0), Vector2(m + gk_w - 5.0, g_cy - 18.0), chalk_soft, 1.5)
+		draw_line(Vector2(m + gk_w, g_cy + 18.0), Vector2(m + gk_w - 5.0, g_cy + 18.0), chalk_soft, 1.5)
+		draw_line(Vector2(w - m - gk_w, g_cy - 18.0), Vector2(w - m - gk_w + 5.0, g_cy - 18.0), chalk_soft, 1.5)
+		draw_line(Vector2(w - m - gk_w, g_cy + 18.0), Vector2(w - m - gk_w + 5.0, g_cy + 18.0), chalk_soft, 1.5)
 
-		# Dugouts & center tunnel
-		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.14, 0.10, 0.72))
-		draw_rect(Rect2(246.0, h - 13.0, 88.0, 11.0), Color(0.29, 0.87, 0.50, 0.55), false, 1.0)
-		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.08, 0.12, 0.16, 0.72))
-		draw_rect(Rect2(w - 334.0, h - 13.0, 88.0, 11.0), Color(0.98, 0.44, 0.52, 0.55), false, 1.0)
-		draw_rect(Rect2(w * 0.5 - 28.0, h - 12.0, 56.0, 12.0), Color(0.03, 0.04, 0.04, 0.85))
+		# Penalty spots (outer ring + bright center dot)
+		var spot_x: float = 104.0
+		draw_circle(Vector2(spot_x, g_cy), 4.5, Color(0, 0, 0, 0.25))
+		draw_circle(Vector2(spot_x, g_cy), 3.4, chalk)
+		draw_circle(Vector2(w - spot_x, g_cy), 4.5, Color(0, 0, 0, 0.25))
+		draw_circle(Vector2(w - spot_x, g_cy), 3.4, chalk)
+
+		# Penalty-area "D" arcs (exact intersection with 18-yard edge)
+		var arc_r: float = 68.0
+		var edge_dist: float = (m + pen_w) - spot_x
+		var theta: float = acos(clampf(edge_dist / arc_r, -1.0, 1.0))
+		draw_arc(Vector2(spot_x, g_cy), arc_r, -theta, theta, 28, chalk, 3.0)
+		draw_arc(Vector2(w - spot_x, g_cy), arc_r, PI - theta, PI + theta, 28, chalk, 3.0)
+
+		# Corner arcs & subtle corner flag markers
+		var cr: float = 16.0
+		draw_arc(Vector2(m, m), cr, 0.0, PI * 0.5, 12, chalk, 2.2)
+		draw_arc(Vector2(w - m, m), cr, PI * 0.5, PI, 12, chalk, 2.2)
+		draw_arc(Vector2(w - m, h - m), cr, PI, PI * 1.5, 12, chalk, 2.2)
+		draw_arc(Vector2(m, h - m), cr, PI * 1.5, TAU, 12, chalk, 2.2)
+		for cp in [Vector2(m, m), Vector2(w - m, m), Vector2(w - m, h - m), Vector2(m, h - m)]:
+			draw_circle(cp, 3.2, Color.html("#FACC15"))
+			draw_arc(cp, 3.2, 0.0, TAU, 10, Color(0, 0, 0, 0.55), 1.0)
+
+		# Subtle penalty-box corner hash ticks (TV broadcast detail)
+		draw_line(Vector2(m - 5.0, pen_y), Vector2(m - 1.0, pen_y), chalk_soft, 1.8)
+		draw_line(Vector2(m - 5.0, pen_y + pen_h), Vector2(m - 1.0, pen_y + pen_h), chalk_soft, 1.8)
+		draw_line(Vector2(w - m + 1.0, pen_y), Vector2(w - m + 5.0, pen_y), chalk_soft, 1.8)
+		draw_line(Vector2(w - m + 1.0, pen_y + pen_h), Vector2(w - m + 5.0, pen_y + pen_h), chalk_soft, 1.8)
+
+		# Detailed goals with depth shadow, crosshatch net mesh & reinforced goalposts
+		var g_depth: float = 12.0
+		var lg_rect := Rect2(m - g_depth, g_y, g_depth, g_h)
+		var rg_rect := Rect2(w - m, g_y, g_depth, g_h)
+		draw_rect(lg_rect, Color(0.05, 0.14, 0.09, 0.58), true)
+		draw_rect(rg_rect, Color(0.05, 0.14, 0.09, 0.58), true)
+		var ny: float = g_y + 8.0
+		while ny < g_y + g_h:
+			draw_line(Vector2(lg_rect.position.x, ny), Vector2(lg_rect.end.x, ny), net_col, 1.0)
+			draw_line(Vector2(rg_rect.position.x, ny), Vector2(rg_rect.end.x, ny), net_col, 1.0)
+			ny += 8.0
+		var lx: float = lg_rect.position.x + 4.0
+		while lx < lg_rect.end.x:
+			draw_line(Vector2(lx, g_y), Vector2(lx, g_y + g_h), net_col, 1.0)
+			lx += 4.0
+		var rx: float = rg_rect.position.x + 4.0
+		while rx < rg_rect.end.x:
+			draw_line(Vector2(rx, g_y), Vector2(rx, g_y + g_h), net_col, 1.0)
+			rx += 4.0
+		draw_rect(lg_rect, Color(0.97, 0.99, 0.97, 0.85), false, 2.2)
+		draw_rect(rg_rect, Color(0.97, 0.99, 0.97, 0.85), false, 2.2)
+		# Crisp white goal-line strip inside mouth & round posts
+		draw_line(Vector2(m, g_y), Vector2(m, g_y + g_h), Color(0.98, 0.99, 0.98, 0.88), 3.0)
+		draw_line(Vector2(w - m, g_y), Vector2(w - m, g_y + g_h), Color(0.98, 0.99, 0.98, 0.88), 3.0)
+		for gp in [Vector2(m, g_y), Vector2(m, g_y + g_h), Vector2(w - m, g_y), Vector2(w - m, g_y + g_h)]:
+			draw_circle(gp, 3.8, Color.WHITE)
+			draw_arc(gp, 3.8, 0.0, TAU, 10, Color(0.05, 0.08, 0.06, 0.85), 1.2)
+
+		# Center tunnel apron (anchored cleanly to bottom edge)
+		draw_rect(Rect2(138.0, h - 12.0, 84.0, 11.0), Color(0.06, 0.12, 0.09, 0.72))
+		draw_rect(Rect2(138.0, h - 12.0, 84.0, 11.0), Color(0.29, 0.87, 0.50, 0.45), false, 1.0)
+		draw_rect(Rect2(w - 222.0, h - 12.0, 84.0, 11.0), Color(0.06, 0.10, 0.14, 0.72))
+		draw_rect(Rect2(w - 222.0, h - 12.0, 84.0, 11.0), Color(0.98, 0.44, 0.52, 0.45), false, 1.0)
+		draw_rect(Rect2(w * 0.5 - 28.0, h - 12.0, 56.0, 12.0), Color(0.03, 0.04, 0.04, 0.88))
 		draw_line(Vector2(w * 0.5 - 28.0, h - 12.0), Vector2(w * 0.5 + 28.0, h - 12.0), Color(1, 1, 1, 0.45), 1.4)
 
 
@@ -146,12 +241,21 @@ class MiniFormationPitch extends Control:
 		var sh: float = h / 8.0
 		for i in range(8):
 			draw_rect(Rect2(0.0, float(i) * sh, w, sh + 1.0), a if i % 2 == 0 else b)
-		var line := Color(1, 1, 1, 0.34)
+		var line := Color(1, 1, 1, 0.36)
 		draw_rect(Rect2(4.0, 4.0, w - 8.0, h - 8.0), line, false, 1.4)
 		draw_line(Vector2(4.0, h * 0.5), Vector2(w - 4.0, h * 0.5), line, 1.4)
 		draw_arc(Vector2(w * 0.5, h * 0.5), 28.0, 0.0, TAU, 24, line, 1.4)
-		draw_rect(Rect2(w * 0.5 - 62.0, 4.0, 124.0, 44.0), line, false, 1.4)
-		draw_rect(Rect2(w * 0.5 - 62.0, h - 48.0, 124.0, 44.0), line, false, 1.4)
+		draw_circle(Vector2(w * 0.5, h * 0.5), 2.2, line)
+		# Penalty boxes + 6-yard GK boxes + spots + D arcs
+		draw_rect(Rect2(w * 0.5 - 64.0, 4.0, 128.0, 46.0), line, false, 1.4)
+		draw_rect(Rect2(w * 0.5 - 64.0, h - 50.0, 128.0, 46.0), line, false, 1.4)
+		draw_rect(Rect2(w * 0.5 - 32.0, 4.0, 64.0, 18.0), line, false, 1.2)
+		draw_rect(Rect2(w * 0.5 - 32.0, h - 22.0, 64.0, 18.0), line, false, 1.2)
+		draw_circle(Vector2(w * 0.5, 36.0), 2.0, line)
+		draw_circle(Vector2(w * 0.5, h - 36.0), 2.0, line)
+		var mt: float = acos(clampf(14.0 / 22.0, -1.0, 1.0))
+		draw_arc(Vector2(w * 0.5, 36.0), 22.0, PI * 0.5 - mt, PI * 0.5 + mt, 18, line, 1.3)
+		draw_arc(Vector2(w * 0.5, h - 36.0), 22.0, -PI * 0.5 - mt, -PI * 0.5 + mt, 18, line, 1.3)
 
 
 var _renderer_scene: PackedScene
@@ -226,14 +330,16 @@ var _intercept_row: Dictionary
 var _foul_row: Dictionary
 var _stamina_row: Dictionary
 
-var _right_tab: int = 0
+var _right_tab: int = 1
 var _ratings_show_home: bool = true
 var _lineups_show_home: bool = true
 var _right_tab_accum: float = 0.0
+var _r_tab_feed_btn: Button
 var _r_tab_stats_btn: Button
 var _r_tab_ratings_btn: Button
 var _r_tab_lineups_btn: Button
-var _stats_pane: VBoxContainer
+var _feed_pane: VBoxContainer
+var _stats_pane: Control
 var _ratings_pane: VBoxContainer
 var _lineups_pane: VBoxContainer
 var _rat_home_btn: Button
@@ -253,12 +359,33 @@ var _last_strip_txt: String = ""
 var _last_subs_txt: String = ""
 var _last_tl_sig: int = -1
 
+var _score_bug: PanelContainer
+var _top_right_controls: HBoxContainer
+var _tactics_tab_btn: Button
+var _tactics_drawer: PanelContainer
+var _close_tactics_btn: Button
+var _ticker_panel: PanelContainer
+var _ticker_min_label: Label
+var _ticker_badge_panel: PanelContainer
+var _ticker_badge_label: Label
+var _ticker_text_label: Label
+var _ticker_log_hint: Label
+var _ticker_hit_btn: Button
+var _subs_pill: PanelContainer
+var _ticker_style: StyleBoxFlat
+var _ticker_badge_style: StyleBoxFlat
+var _ticker_flash_timer: float = 0.0
+var _ticker_base_accent: Color = Color.html("#94A3B8")
 var _lines_btn: Button
 var _pause_btn: Button
 var _subs_btn: Button
 var _summary_btn: Button
 var _kickoff_btn: Button
 var _speed_btn: Button
+var _match_home_btn: Button
+var _drawer_toggle_btn: Button
+var _close_drawer_btn: Button
+var _right_panel: PanelContainer
 var _defend_btn: Button
 var _balanced_btn: Button
 var _attack_btn: Button
@@ -406,8 +533,8 @@ func _process(delta: float) -> void:
 	_tunnel_walk_progress = 1.0 if _waiting_for_kickoff else move_toward(_tunnel_walk_progress, 1.0 if want_exit else 0.0, dt * 0.65)
 	var tunnel_pos := Vector2(MatchSimulationEngine.PITCH_WIDTH * 0.5, MatchSimulationEngine.PITCH_HEIGHT + 8.0)
 
-	_home_corner_hud.visible = not _waiting_for_kickoff
-	_away_corner_hud.visible = not _waiting_for_kickoff
+	_home_corner_hud.visible = false
+	_away_corner_hud.visible = false
 
 	for i in range(_walking_off.size() - 1, -1, -1):
 		var w: Dictionary = _walking_off[i]
@@ -498,12 +625,9 @@ func _process(delta: float) -> void:
 	if away_focus != null and away_focus.player.player_id != _last_away_hud_id:
 		_last_away_hud_id = away_focus.player.player_id
 		_last_away_hud_kit = _build_kit(away_focus.player.appearance, false, away_focus.slot_role == CharacterEnums.PlayerPosition.GK)
-	if not _waiting_for_kickoff:
-		_home_corner_hud.update_agent(home_focus, _engine.ball_owner != null and _engine.ball_owner.is_home, home_lead, is_draw, _last_home_hud_kit)
-		_away_corner_hud.update_agent(away_focus, _engine.ball_owner != null and not _engine.ball_owner.is_home, not home_lead and not is_draw, is_draw, _last_away_hud_kit)
-	else:
-		_home_corner_hud.visible = false
-		_away_corner_hud.visible = false
+	# TV-1 Pure Broadcast keeps bottom corners clean for Lower-Third Ticker & Subs pill
+	_home_corner_hud.visible = false
+	_away_corner_hud.visible = false
 
 	_pitch_drawer.queue_redraw()
 	var tl_sig: int = _engine.match_minute * 1000 + _engine.timeline_events.size()
@@ -511,6 +635,7 @@ func _process(delta: float) -> void:
 		_last_tl_sig = tl_sig
 		_timeline_bar.queue_redraw()
 	_update_hud()
+	_update_hud_proximity(dt)
 
 	if _subs_overlay.visible:
 		_subs_live_timer += dt
@@ -556,10 +681,55 @@ func _nearest_active(is_home: bool) -> MatchSimulationEngine.MatchAgent:
 
 
 func _build_layout() -> void:
-	# Bind static broadcast layout defined visually in res://scenes/views/MatchdayView.tscn
+	# Bind TV-1 Pure Broadcast layout defined visually in res://scenes/views/MatchdayView.tscn
+	_score_bug = %ScoreBug
+	_top_right_controls = %TopRightControls
 	_clock_label = %ClockLabel
 	_added_time_badge = %AddedTimeBadge
 	_home_badge = %HomeBadge
+	_match_home_btn = %MatchHomeButton
+	_match_home_btn.pressed.connect(func() -> void: AudioManager.play_click(); home_requested.emit())
+	_right_panel = %RightPanel
+	_drawer_toggle_btn = %DrawerToggleButton
+	_drawer_toggle_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_set_right_drawer_open(not _right_panel.visible)
+	)
+	_close_drawer_btn = %CloseDrawerButton
+	_close_drawer_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_set_right_drawer_open(false)
+	)
+	_tactics_tab_btn = %TacticsTabButton
+	_tactics_drawer = %TacticsDrawer
+	_close_tactics_btn = %CloseTacticsButton
+	_tactics_tab_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_set_tactics_drawer_open(not _tactics_drawer.visible)
+	)
+	_close_tactics_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_set_tactics_drawer_open(false)
+	)
+	_ticker_panel = %TickerPanel
+	_ticker_min_label = %TickerMinLabel
+	_ticker_badge_panel = %TickerBadgePanel
+	_ticker_badge_label = %TickerBadgeLabel
+	_ticker_text_label = %TickerTextLabel
+	_ticker_log_hint = %TickerLogHint
+	_ticker_hit_btn = %TickerHitButton
+	_subs_pill = %SubsPill
+	var ts_orig: StyleBoxFlat = _ticker_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	_ticker_style = ts_orig.duplicate() if ts_orig != null else StyleBoxFlat.new()
+	_ticker_panel.add_theme_stylebox_override("panel", _ticker_style)
+	var tb_orig: StyleBoxFlat = _ticker_badge_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	_ticker_badge_style = tb_orig.duplicate() if tb_orig != null else StyleBoxFlat.new()
+	_ticker_badge_panel.add_theme_stylebox_override("panel", _ticker_badge_style)
+	_ticker_hit_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		_set_right_tab(3)
+		_set_right_drawer_open(true)
+	)
 	_home_badge.apply_from_club(ClubIdentity.data)
 	_home_name_label = %HomeNameLabel
 	_home_name_label.text = str(ClubIdentity.data.get("ClubName", "Touchline FC"))
@@ -574,7 +744,7 @@ func _build_layout() -> void:
 	_lines_btn = %LinesButton
 	_lines_btn.pressed.connect(func() -> void:
 		_pitch_drawer.show_tactical_lines = not _pitch_drawer.show_tactical_lines
-		_style_emerald_pill(_lines_btn, _pitch_drawer.show_tactical_lines)
+		_update_lines_button_visual()
 		_pitch_drawer.queue_redraw()
 	)
 
@@ -603,8 +773,11 @@ func _build_layout() -> void:
 	_timeline_bar.engine = _engine
 	score_vbox.add_child(_timeline_bar)
 
-	var split: BoxContainer = %Split
-	resized.connect(func() -> void: split.vertical = size.x < 920.0)
+	var split: BoxContainer = get_node_or_null("%Split") as BoxContainer
+	if split != null:
+		resized.connect(func() -> void: split.vertical = size.x < 920.0)
+	resized.connect(_apply_responsive_match_hud)
+	_apply_responsive_match_hud.call_deferred()
 
 	var pitch_host: Control = %PitchHost
 	var vp: SubViewport = %PitchViewport
@@ -688,11 +861,17 @@ func _build_layout() -> void:
 	_press_low_btn = %PressLowButton; _press_low_btn.pressed.connect(func() -> void: _set_live_pressing(25))
 	_press_med_btn = %PressMedButton; _press_med_btn.pressed.connect(func() -> void: _set_live_pressing(55))
 	_press_high_btn = %PressHighButton; _press_high_btn.pressed.connect(func() -> void: _set_live_pressing(85))
-	_subs_btn = %SubsButton; _subs_btn.pressed.connect(func() -> void: _subs_overlay.open(_engine))
+	_subs_btn = %SubsButton
+	_subs_btn.pressed.connect(func() -> void: _subs_overlay.open(_engine))
+	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
+		_subs_btn.add_theme_color_override(k, UiTheme.DARK_INK)
+	_subs_btn.add_theme_constant_override("icon_max_width", 18)
 
+	_r_tab_feed_btn = %FeedTabButton; _r_tab_feed_btn.pressed.connect(func() -> void: _set_right_tab(3))
 	_r_tab_stats_btn = %StatsTabButton; _r_tab_stats_btn.pressed.connect(func() -> void: _set_right_tab(0))
 	_r_tab_ratings_btn = %RatingsTabButton; _r_tab_ratings_btn.pressed.connect(func() -> void: _set_right_tab(1))
 	_r_tab_lineups_btn = %LineupsTabButton; _r_tab_lineups_btn.pressed.connect(func() -> void: _set_right_tab(2))
+	_feed_pane = %FeedPane
 	_stats_pane = %StatsPane
 	_ratings_pane = %RatingsPane
 	_lineups_pane = %LineupsPane
@@ -744,11 +923,11 @@ static func _make_small_icon(icon_name: String, tint: Color, px_size: int = 15) 
 static func _add_stat_bar_row(parent: VBoxContainer, icon_name: String, title_txt: String) -> Dictionary:
 	var box := VBoxContainer.new(); box.add_theme_constant_override("separation", 2); parent.add_child(box)
 	var lr := HBoxContainer.new(); lr.add_theme_constant_override("separation", 4); box.add_child(lr)
-	var lv := Label.new(); lv.text = "0"; lv.custom_minimum_size = Vector2(40, 0); lv.add_theme_font_size_override("font_size", 15); lv.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); lr.add_child(lv)
+	var lv := Label.new(); lv.text = "0"; lv.custom_minimum_size = Vector2(40, 0); lv.add_theme_font_size_override("font_size", 18); lv.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); lr.add_child(lv)
 	var mw := HBoxContainer.new(); mw.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mw.alignment = BoxContainer.ALIGNMENT_CENTER; mw.add_theme_constant_override("separation", 5)
-	mw.add_child(_make_small_icon(icon_name, UiTheme.TEXT_MUTED, 13))
-	var mt := Label.new(); mt.text = title_txt; mt.add_theme_font_size_override("font_size", 14); mt.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); mw.add_child(mt); lr.add_child(mw)
-	var rv := Label.new(); rv.text = "0"; rv.custom_minimum_size = Vector2(40, 0); rv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; rv.add_theme_font_size_override("font_size", 15); rv.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); lr.add_child(rv)
+	mw.add_child(_make_small_icon(icon_name, UiTheme.TEXT_MUTED, 17))
+	var mt := Label.new(); mt.text = title_txt; mt.add_theme_font_size_override("font_size", 17); mt.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); mw.add_child(mt); lr.add_child(mw)
+	var rv := Label.new(); rv.text = "0"; rv.custom_minimum_size = Vector2(40, 0); rv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; rv.add_theme_font_size_override("font_size", 18); rv.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); lr.add_child(rv)
 	var br := HBoxContainer.new(); br.custom_minimum_size = Vector2(0, 5); br.add_theme_constant_override("separation", 2); box.add_child(br)
 	var lb := ColorRect.new(); lb.color = UiTheme.ACCENT; lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lb.size_flags_stretch_ratio = 1.0; br.add_child(lb)
 	var rb := ColorRect.new(); rb.color = Color.html("#C4555A"); rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rb.size_flags_stretch_ratio = 1.0; br.add_child(rb)
@@ -769,7 +948,7 @@ static func _update_stat_bar(row: Dictionary, left: int, right: int, suffix: Str
 
 static func _make_ctrl_lbl(txt: String) -> Label:
 	var l := Label.new(); l.text = txt; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.add_theme_font_size_override("font_size", 15); l.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); return l
+	l.add_theme_font_size_override("font_size", 18); l.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); return l
 
 
 static func _make_toggle(txt: String, on_click: Callable) -> Button:
@@ -780,17 +959,17 @@ static func _style_neutral_active_tab(btn: Button, active: bool) -> void:
 	btn.add_theme_constant_override("icon_max_width", 16)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if not active:
-		UiTheme.style_secondary_button(btn, 34); return
+		UiTheme.style_secondary_button(btn, 36); return
 	var box := StyleBoxFlat.new(); box.bg_color = UiTheme.BG_RAISED; box.border_color = UiTheme.ACCENT; box.border_width_bottom = 2
 	box.corner_radius_top_left = 8; box.corner_radius_top_right = 8
-	box.content_margin_left = 10; box.content_margin_right = 10; box.content_margin_top = 5; box.content_margin_bottom = 5
+	box.content_margin_left = 6; box.content_margin_right = 6; box.content_margin_top = 5; box.content_margin_bottom = 5
 	for state in ["normal", "hover", "pressed", "focus"]: btn.add_theme_stylebox_override(state, box)
 	for c_key in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		btn.add_theme_color_override(c_key, UiTheme.TEXT_PRIMARY)
 
 
 static func _style_emerald_pill(btn: Button, active: bool) -> void:
-	btn.add_theme_constant_override("icon_max_width", 16)
+	btn.add_theme_constant_override("icon_max_width", 22)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if not active:
 		UiTheme.style_secondary_button(btn, 34); return
@@ -842,8 +1021,104 @@ func toggle_kickoff_for_capture() -> void:
 		_style_secondary_action(_pause_btn, "Pause", "pause")
 
 
+func _set_tactics_drawer_open(open: bool) -> void:
+	if _tactics_drawer == null:
+		return
+	_tactics_drawer.visible = open
+	_tactics_tab_btn.visible = not open
+	if open and size.x < 980.0 and _right_panel.visible:
+		_set_right_drawer_open(false)
+
+
+func _set_right_drawer_open(open: bool) -> void:
+	if _right_panel == null:
+		return
+	_right_panel.visible = open
+	_style_emerald_pill(_drawer_toggle_btn, open)
+	if open:
+		if size.x < 980.0 and _tactics_drawer.visible:
+			_set_tactics_drawer_open(false)
+		if _right_tab == 1: _refresh_live_ratings_pane()
+		elif _right_tab == 2: _refresh_live_lineups_pane()
+
+
+func _update_lines_button_visual() -> void:
+	if _lines_btn == null:
+		return
+	_lines_btn.text = "Lines: On" if _pitch_drawer.show_tactical_lines else "Lines: Off"
+	_style_emerald_pill(_lines_btn, _pitch_drawer.show_tactical_lines)
+
+
+func _update_hud_proximity(dt: float) -> void:
+	if _score_bug == null:
+		return
+	# Ticker event accent pulse decay
+	if _ticker_flash_timer > 0.0:
+		_ticker_flash_timer = maxf(0.0, _ticker_flash_timer - dt)
+		var f: float = _ticker_flash_timer / 0.85
+		_ticker_style.border_color = _ticker_base_accent.lerp(Color.WHITE, f * 0.45)
+		_ticker_style.bg_color = Color(0.043, 0.056, 0.051, 0.90).lerp(_ticker_base_accent * Color(1, 1, 1, 0.28), f * 0.55)
+	else:
+		_ticker_style.border_color = _ticker_base_accent
+		_ticker_style.bg_color = Color(0.043, 0.056, 0.051, 0.90)
+
+	var active_play: bool = (
+		not _waiting_for_kickoff
+		and not _is_playing_replay
+		and _engine.phase != MatchCommand.MatchPhase.HALF_TIME
+		and _engine.phase != MatchCommand.MatchPhase.FULL_TIME
+		and _engine.phase != MatchCommand.MatchPhase.PENALTY_DUEL
+	)
+	var ball_screen: Vector2 = _engine.ball_pos * _world_root.scale
+	var radius: float = clampf(minf(size.x, size.y) * 0.175, 76.0, PROXIMITY_RADIUS_PX)
+
+	var zones: Array[Control] = [_score_bug, _top_right_controls, _ticker_panel, _subs_pill]
+	if _tactics_tab_btn.visible:
+		zones.append(_tactics_tab_btn)
+
+	for z in zones:
+		if not is_instance_valid(z):
+			continue
+		var target_a: float = 1.0
+		if active_play and z.visible:
+			var r: Rect2 = z.get_rect()
+			var cx: float = clampf(ball_screen.x, r.position.x, r.end.x)
+			var cy: float = clampf(ball_screen.y, r.position.y, r.end.y)
+			if ball_screen.distance_to(Vector2(cx, cy)) <= radius:
+				target_a = PROXIMITY_GHOST_ALPHA
+		z.modulate.a = move_toward(z.modulate.a, target_a, dt * PROXIMITY_FADE_SPEED)
+
+
+static func _classify_commentary(raw_line: String) -> Dictionary:
+	var low: String = raw_line.to_lower()
+	if low.contains("goal!") or low.contains("scores") or low.contains("own goal"):
+		return {"badge": "GOAL", "color": Color.html("#34B36E")}
+	if low.contains("red card") or low.contains("sent off"):
+		return {"badge": "RED", "color": Color.html("#EF4444")}
+	if low.contains("yellow") or low.contains("booked") or low.contains("caution"):
+		return {"badge": "CARD", "color": Color.html("#FACC15")}
+	if low.contains("penalty"):
+		return {"badge": "PEN", "color": Color.html("#F59E0B")}
+	if low.contains("var"):
+		return {"badge": "VAR", "color": Color.html("#A78BFA")}
+	if low.contains("save") or low.contains("parr") or low.contains("denies") or low.contains("tipped"):
+		return {"badge": "SAVE", "color": Color.html("#38BDF8")}
+	if low.contains("sub") or low.contains("replaces") or low.contains("enters"):
+		return {"badge": "SUB", "color": Color.html("#A78BFA")}
+	if low.contains("foul") or low.contains("free kick") or low.contains("clip"):
+		return {"badge": "FOUL", "color": Color.html("#FB7185")}
+	if low.contains("offside"):
+		return {"badge": "OFF", "color": Color.html("#F59E0B")}
+	if low.contains("corner"):
+		return {"badge": "CORNER", "color": Color.html("#60A5FA")}
+	if low.contains("half time") or low.contains("full time") or low.contains("kick off") or low.contains("reward"):
+		return {"badge": "MATCH", "color": Color.html("#34B36E")}
+	return {"badge": "PLAY", "color": Color.html("#94A3B8")}
+
+
 func set_right_tab_for_capture(idx: int) -> void:
 	_set_right_tab(idx)
+	_set_right_drawer_open(true)
 
 
 func prepare_preview_match() -> void:
@@ -868,6 +1143,14 @@ func start_new_live_match() -> void:
 	_goal_overlay.visible = false; _half_time_overlay.visible = false; _penalty_overlay.visible = false
 	_subs_overlay.visible = false; _ft_overlay.visible = false; _added_time_badge.visible = false
 	_commentary_lines.clear(); _commentary_box.text = ""
+	if _ticker_min_label != null:
+		_ticker_min_label.text = "00'"
+		_ticker_badge_label.text = "READY"
+		_ticker_text_label.text = "Tap Kick off to start the match."
+		_ticker_base_accent = Color.html("#94A3B8")
+		_ticker_style.border_color = _ticker_base_accent
+		_ticker_badge_style.bg_color = Color(0.20, 0.25, 0.28, 0.85)
+		_ticker_badge_label.add_theme_color_override("font_color", Color(0.88, 0.92, 0.94, 1.0))
 	for c in _callouts: (c["label"] as Label).queue_free()
 	_callouts.clear()
 
@@ -927,11 +1210,13 @@ func start_new_live_match() -> void:
 	_engine.set_away_bench(away_b)
 
 	_tunnel_walk_progress = 0.0; _kickoff_walk_dur = 1.15; _kickoff_walk_timer = 1.15
+	_pitch_drawer.show_tactical_lines = GameSettings.default_tactical_lines
+	_update_lines_button_visual()
 	for w in _walking_off: (w["node"] as CharacterRenderer).queue_free()
 	_walking_off.clear(); _walking_in.clear()
 	_rebuild_player_sprites()
 	_refresh_live_control_states()
-	_kickoff_btn.text = "Restart"
+	_kickoff_btn.text = "Restart match"
 
 
 func _build_kit(src: AppearanceConfig, is_home: bool, is_gk: bool) -> AppearanceConfig:
@@ -957,10 +1242,10 @@ func _rebuild_player_sprites() -> void:
 		_agent_node_map[a] = rend
 
 		var nl := Label.new(); nl.text = _surname(a.player.display_name)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.size = Vector2(104, 20); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nl.add_theme_font_size_override("font_size", 15)
-		nl.add_theme_color_override("font_color", Color(0.90, 0.99, 0.94, 0.96) if a.is_home else Color(1.0, 0.90, 0.91, 0.94))
-		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl.size = Vector2(118, 22); nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.add_theme_font_size_override("font_size", 20)
+		nl.add_theme_color_override("font_color", Color(0.92, 0.99, 0.95, 0.98) if a.is_home else Color(1.0, 0.91, 0.92, 0.96))
+		nl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.94))
 		nl.add_theme_constant_override("outline_size", 4)
 		_pitch_overlay_layer.add_child(nl)
 		_agent_name_labels[a] = nl
@@ -1090,10 +1375,50 @@ func _on_added_time_announced(extra: int) -> void:
 	AudioManager.play_whistle(); _added_time_badge.text = "+%d'" % extra; _added_time_badge.visible = true
 
 
+static func _strip_leading_clock(raw_line: String) -> String:
+	var s: String = raw_line.strip_edges()
+	var ap: int = s.find("'")
+	if ap > 0 and ap <= 6:
+		var prefix: String = s.substr(0, ap)
+		var ok: bool = true
+		for i in range(prefix.length()):
+			var ch: String = prefix[i]
+			if not (ch >= "0" and ch <= "9") and ch != "+":
+				ok = false
+				break
+		if ok:
+			s = s.substr(ap + 1).strip_edges()
+			if s.begins_with("·") or s.begins_with("-") or s.begins_with(":"):
+				s = s.substr(1).strip_edges()
+	return s
+
+
 func _on_commentary(line: String) -> void:
-	_commentary_lines.append(line)
-	if _commentary_lines.size() > 45: _commentary_lines.pop_front()
+	var clean: String = _strip_leading_clock(line)
+	var info: Dictionary = _classify_commentary(clean)
+	var badge: String = str(info["badge"])
+	var col: Color = info["color"] as Color
+	var hex: String = "#" + col.to_html(false)
+	var min_txt: String = _engine.formatted_clock if _engine != null else "00'"
+
+	# Color-coded BBCode entry in Feed drawer
+	var formatted: String = "[color=#93A09A]%s[/color] [color=%s][b]%s[/b][/color]  %s" % [min_txt, hex, badge, clean]
+	_commentary_lines.append(formatted)
+	if _commentary_lines.size() > 50:
+		_commentary_lines.pop_front()
 	_commentary_box.text = "\n".join(_commentary_lines)
+
+	# Update TV-1 Lower-Third Broadcast Ticker
+	if _ticker_panel != null:
+		_ticker_min_label.text = min_txt
+		_ticker_badge_label.text = badge
+		_ticker_badge_label.add_theme_color_override("font_color", col.lightened(0.22))
+		_ticker_badge_style.bg_color = Color(col.r * 0.24, col.g * 0.24, col.b * 0.24, 0.92)
+		_ticker_text_label.text = clean
+		_ticker_base_accent = col
+		if badge in ["GOAL", "SAVE", "RED", "CARD", "PEN", "VAR", "SUB", "MATCH"]:
+			_ticker_flash_timer = 0.85
+		_ticker_style.border_color = col
 
 
 func _on_match_finished() -> void:
@@ -1135,7 +1460,7 @@ func _update_hud() -> void:
 	if _engine.phase == MatchCommand.MatchPhase.VAR_CHECK and _var_overlay.visible:
 		_var_overlay.update_progress(_engine.var_timer, MatchSimulationEngine.VAR_DURATION_SECONDS)
 
-	if _right_tab == 1 or _right_tab == 2:
+	if _right_panel.visible and (_right_tab == 1 or _right_tab == 2):
 		_right_tab_accum += get_process_delta_time()
 		if _right_tab_accum >= 0.45:
 			_right_tab_accum = 0.0
@@ -1143,7 +1468,7 @@ func _update_hud() -> void:
 			else: _refresh_live_lineups_pane()
 
 	var subs_left: int = MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used
-	var subs_txt: String = "Subs & tactics (%d)" % subs_left
+	var subs_txt: String = "Subs (%d)" % subs_left
 	if _last_subs_txt != subs_txt:
 		_last_subs_txt = subs_txt
 		_subs_btn.text = subs_txt
@@ -1179,10 +1504,14 @@ func _update_hud() -> void:
 
 func _set_right_tab(idx: int) -> void:
 	_right_tab = idx
-	_stats_pane.visible = idx == 0; _ratings_pane.visible = idx == 1; _lineups_pane.visible = idx == 2
+	_stats_pane.visible = idx == 0
+	_ratings_pane.visible = idx == 1
+	_lineups_pane.visible = idx == 2
+	_feed_pane.visible = idx == 3
 	_style_neutral_active_tab(_r_tab_stats_btn, idx == 0)
 	_style_neutral_active_tab(_r_tab_ratings_btn, idx == 1)
 	_style_neutral_active_tab(_r_tab_lineups_btn, idx == 2)
+	_style_neutral_active_tab(_r_tab_feed_btn, idx == 3)
 	if idx == 1:
 		_cached_ratings_side = -1; _refresh_live_ratings_pane()
 	elif idx == 2:
@@ -1236,13 +1565,13 @@ func _refresh_live_ratings_pane() -> void:
 
 			var info := VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.size_flags_vertical = Control.SIZE_SHRINK_CENTER; info.add_theme_constant_override("separation", 3); row.add_child(info)
 			var tl := HBoxContainer.new(); tl.add_theme_constant_override("separation", 5); info.add_child(tl)
-			var pos_t := Label.new(); pos_t.text = a.slot_label; pos_t.custom_minimum_size = Vector2(22, 0); pos_t.add_theme_font_size_override("font_size", 11); pos_t.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); tl.add_child(pos_t)
+			var pos_t := Label.new(); pos_t.text = a.slot_label; pos_t.custom_minimum_size = Vector2(22, 0); pos_t.add_theme_font_size_override("font_size", 14); pos_t.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); tl.add_child(pos_t)
 			var ri: PlayerRoleCatalog.RoleStyleInfo = PlayerRoleCatalog.get_info(a.role_style)
 			var rp := PanelContainer.new(); rp.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			rp.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_RAISED, 4, 4, 0, UiTheme.HAIRLINE, 1))
-			var rl := Label.new(); rl.text = ri.short_code; rl.mouse_filter = Control.MOUSE_FILTER_IGNORE; rl.add_theme_font_size_override("font_size", 11); rl.add_theme_color_override("font_color", Color.html(ri.accent_hex)); rp.add_child(rl); tl.add_child(rp)
+			var rl := Label.new(); rl.text = ri.short_code; rl.mouse_filter = Control.MOUSE_FILTER_IGNORE; rl.add_theme_font_size_override("font_size", 14); rl.add_theme_color_override("font_color", Color.html(ri.accent_hex)); rp.add_child(rl); tl.add_child(rp)
 			var nm := Label.new(); nm.text = "#%d %s" % [num, _surname(a.player.display_name)]; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true
-			nm.add_theme_font_size_override("font_size", 15); nm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tl.add_child(nm)
+			nm.add_theme_font_size_override("font_size", 19); nm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tl.add_child(nm)
 			var fl := UiTheme.make_flag_icon(a.player.nationality_code); fl.custom_minimum_size = Vector2(15, 10); tl.add_child(fl)
 
 			var bl := HBoxContainer.new(); bl.add_theme_constant_override("separation", 5); info.add_child(bl)
@@ -1251,7 +1580,7 @@ func _refresh_live_ratings_pane() -> void:
 			var pills := HBoxContainer.new(); pills.add_theme_constant_override("separation", 3); bl.add_child(pills)
 			var r_pill := PanelContainer.new(); r_pill.custom_minimum_size = Vector2(40, 30); r_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var r_lbl := Label.new(); r_lbl.text = "6.2"; r_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			UiTheme.apply_display_font(r_lbl, 18); r_pill.add_child(r_lbl); row.add_child(r_pill)
+			UiTheme.apply_display_font(r_lbl, 21); r_pill.add_child(r_lbl); row.add_child(r_pill)
 
 			_rating_row_cache[a.player.player_id] = {"card": card, "stam": sf, "pills": pills, "r_lbl": r_lbl, "r_pill": r_pill}
 			_live_ratings_list.add_child(card)
@@ -1278,6 +1607,46 @@ func _refresh_live_ratings_pane() -> void:
 		if a.sent_off: pills_box.add_child(_make_card_dot(Color.html("#EF4444")))
 		elif a.yellow_cards > 0: pills_box.add_child(_make_card_dot(Color.html("#FACC15")))
 		card.modulate = Color(1, 1, 1, 0.55) if a.sent_off else Color.WHITE
+
+
+func _apply_responsive_match_hud() -> void:
+	if _home_name_label == null:
+		return
+	var w: float = size.x
+	var h: float = size.y
+	var compact: bool = w < 1080.0
+	var ultra: bool = w < 860.0
+	_home_name_label.visible = not compact
+	_away_name_label.visible = not compact
+	_ref_badge.visible = not compact
+	_drawer_toggle_btn.text = "" if ultra else "Stats"
+	_drawer_toggle_btn.custom_minimum_size = Vector2(44 if ultra else 82, 42)
+	_speed_btn.custom_minimum_size = Vector2(52 if ultra else 58, 42)
+	if _pause_btn != null:
+		_pause_btn.custom_minimum_size = Vector2(72 if ultra else 96, 42)
+	if _ticker_log_hint != null:
+		_ticker_log_hint.visible = not ultra
+	if _tactics_tab_btn != null:
+		var tab_h: float = 68.0 if h < 420.0 else 84.0
+		_tactics_tab_btn.offset_bottom = -68.0
+		_tactics_tab_btn.offset_top = -68.0 - tab_h
+	if _tactics_drawer != null:
+		var tw: float = minf(236.0, maxf(196.0, w * 0.28))
+		_tactics_drawer.offset_right = tw
+		var gap_y: float = 66.0 if h >= 440.0 else 60.0
+		_tactics_drawer.offset_top = gap_y
+		_tactics_drawer.offset_bottom = -gap_y
+	if _right_panel != null:
+		var rw: float = minf(384.0, maxf(272.0, w * 0.44))
+		_right_panel.offset_left = -rw
+		var gap_y2: float = 66.0 if h >= 440.0 else 60.0
+		_right_panel.offset_top = gap_y2
+		_right_panel.offset_bottom = -gap_y2
+	if _subs_pill != null and _ticker_panel != null:
+		var sp_w: float = 128.0 if ultra else 144.0
+		_subs_pill.offset_left = -12.0 - sp_w
+		_subs_pill.offset_right = -12.0
+		_ticker_panel.offset_right = -12.0 - sp_w - 10.0
 
 
 func _refresh_live_lineups_pane() -> void:
@@ -1346,18 +1715,18 @@ func _refresh_live_lineups_pane() -> void:
 	for n in _live_lineups_box.get_children(): n.queue_free()
 
 	var hdr_card := PanelContainer.new()
-	hdr_card.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 10, 10, 8, accent * Color(1, 1, 1, 0.45), 1))
-	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 6); hdr_card.add_child(hv)
+	hdr_card.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 10, 10, 5, accent * Color(1, 1, 1, 0.45), 1))
+	var hv := VBoxContainer.new(); hv.add_theme_constant_override("separation", 4); hdr_card.add_child(hv)
 	var hr := HBoxContainer.new(); hr.add_theme_constant_override("separation", 8); hv.add_child(hr)
 	var badge := ClubBadgeControl.new(); badge.custom_minimum_size = Vector2(34, 34); badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if is_home: badge.apply_from_club(ClubIdentity.data)
 	else: badge.apply(_away_badge_shape, _away_badge_emblem, _away_kit_hex, "#F8FAFC")
 	hr.add_child(badge)
 	var htv := VBoxContainer.new(); htv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; htv.add_theme_constant_override("separation", 0); hr.add_child(htv)
-	var cn := Label.new(); cn.text = club_name; cn.clip_text = true; UiTheme.apply_display_font(cn, 20); cn.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); htv.add_child(cn)
-	var fn := Label.new(); fn.text = shape_name; fn.clip_text = true; fn.add_theme_font_size_override("font_size", 12); fn.add_theme_color_override("font_color", accent.lightened(0.20)); htv.add_child(fn)
+	var cn := Label.new(); cn.text = club_name; cn.clip_text = true; UiTheme.apply_display_font(cn, 23); cn.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); htv.add_child(cn)
+	var fn := Label.new(); fn.text = shape_name; fn.clip_text = true; fn.add_theme_font_size_override("font_size", 15); fn.add_theme_color_override("font_color", accent.lightened(0.20)); htv.add_child(fn)
 	var op := PanelContainer.new(); op.size_flags_vertical = Control.SIZE_SHRINK_CENTER; op.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 7, 8, 3, accent * Color(1, 1, 1, 0.7), 1))
-	var ol := Label.new(); ol.text = "OVR %d" % (home_ovr if is_home else away_ovr); UiTheme.apply_display_font(ol, 16); ol.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); op.add_child(ol); hr.add_child(op)
+	var ol := Label.new(); ol.text = "OVR %d" % (home_ovr if is_home else away_ovr); UiTheme.apply_display_font(ol, 19); ol.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); op.add_child(ol); hr.add_child(op)
 
 	var obr := HBoxContainer.new(); obr.custom_minimum_size = Vector2(0, 4); obr.add_theme_constant_override("separation", 2)
 	var osum: float = maxf(1.0, float(home_ovr + away_ovr))
@@ -1375,7 +1744,7 @@ func _refresh_live_lineups_pane() -> void:
 	mr.add_child(_make_lineup_mini_stat("Subs left", "%d/%d" % [subs_left, MatchSimulationEngine.MAX_SUBS_PER_MATCH], UiTheme.TEXT_PRIMARY))
 	_live_lineups_box.add_child(hdr_card)
 
-	var pw: float = 296.0; var ph: float = 224.0
+	var pw: float = 316.0; var ph: float = 276.0
 	var p_wrap := PanelContainer.new(); p_wrap.custom_minimum_size = Vector2(pw + 4.0, ph + 4.0); p_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p_wrap.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.TURF_BG, 10, 2, 2, UiTheme.TURF_LINE, 1))
 	var pc := MiniFormationPitch.new(); pc.custom_minimum_size = Vector2(pw, ph); p_wrap.add_child(pc); _live_lineups_box.add_child(p_wrap)
@@ -1383,7 +1752,7 @@ func _refresh_live_lineups_pane() -> void:
 	var slots: Array = SquadManager.get_active_slots() if is_home else (MatchFormatConfig.get_formation_or_default(tac.formation_id)["slots"] as Array)
 	var centers: Array[Vector2] = []; centers.resize(ags.size())
 	var P := CharacterEnums.PlayerPosition
-	for band in [[P.GK, 0.875], [P.DEF, 0.625], [P.MID, 0.375], [P.ATT, 0.125]]:
+	for band in [[P.GK, 0.88], [P.DEF, 0.64], [P.MID, 0.38], [P.ATT, 0.13]]:
 		var row_idx: Array[int] = []
 		for i in range(ags.size()):
 			if ags[i].slot_role == int(band[0]): row_idx.append(i)
@@ -1395,7 +1764,7 @@ func _refresh_live_lineups_pane() -> void:
 		)
 		var ry: float = float(band[1]) * ph
 		for k in range(row_idx.size()):
-			var xf: float = 0.5 if row_idx.size() == 1 else ((0.31 if k == 0 else 0.69) if row_idx.size() == 2 else lerpf(0.18, 0.82, float(k) / float(row_idx.size() - 1)))
+			var xf: float = 0.5 if row_idx.size() == 1 else ((0.30 if k == 0 else 0.70) if row_idx.size() == 2 else lerpf(0.17, 0.83, float(k) / float(row_idx.size() - 1)))
 			centers[row_idx[k]] = Vector2(xf * pw, ry)
 
 	for i in range(ags.size()):
@@ -1403,45 +1772,45 @@ func _refresh_live_lineups_pane() -> void:
 		var cp: Vector2 = centers[i]
 		var num: int = SquadManager.get_jersey_number(a.player) if is_home else ((a.index % 7) + 1)
 		var r: float = a.compute_rating(team_win, is_draw)
-		var holder := Control.new(); holder.position = Vector2(cp.x - 38.0, cp.y - 29.0); holder.custom_minimum_size = Vector2(76, 58); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var holder := Control.new(); holder.position = Vector2(cp.x - 44.0, cp.y - 26.0); holder.custom_minimum_size = Vector2(88, 54); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-		var p_chip := PanelContainer.new(); p_chip.position = Vector2(21, 3); p_chip.custom_minimum_size = Vector2(34, 34); p_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var p_chip := PanelContainer.new(); p_chip.position = Vector2(28, 2); p_chip.custom_minimum_size = Vector2(32, 32); p_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var cap_la: MatchSimulationEngine.MatchAgent = a
 		p_chip.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 				_detail_modal.open_for_match_scout(cap_la.player, SquadManager.get_jersey_number(cap_la.player) if cap_la.is_home else ((cap_la.index % 7) + 1), cap_la.is_home)
 		)
 		p_chip.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.05, 0.07, 0.06, 0.90), 7, 1, 1, UiTheme.NEGATIVE if a.sent_off else accent, 1))
-		var vpc := SubViewportContainer.new(); vpc.custom_minimum_size = Vector2(30, 30); vpc.stretch = false; vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var vp := SubViewport.new(); vp.size = Vector2i(30, 30); vp.transparent_bg = true; vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		var rend := _renderer_scene.instantiate() as CharacterRenderer; rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48; rend.position = Vector2(15, 42); rend.scale = Vector2(0.90, 0.90); rend.enable_idle_animation = false
+		var vpc := SubViewportContainer.new(); vpc.custom_minimum_size = Vector2(28, 28); vpc.stretch = false; vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var vp := SubViewport.new(); vp.size = Vector2i(28, 28); vp.transparent_bg = true; vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var rend := _renderer_scene.instantiate() as CharacterRenderer; rend.scale_mode = CharacterEnums.CharacterScaleMode.CARD48; rend.position = Vector2(14, 39); rend.scale = Vector2(0.84, 0.84); rend.enable_idle_animation = false
 		vp.add_child(rend); rend.apply_appearance(_agent_kit(a)); vpc.add_child(vp); p_chip.add_child(vpc); holder.add_child(p_chip)
 
 		var r_col: Color = Color.html("#F2B738") if r >= 8.0 else (Color.html("#4ADE80") if r >= 7.0 else (UiTheme.TEXT_PRIMARY if r >= 6.0 else Color.html("#FB7185")))
-		var rb := PanelContainer.new(); rb.position = Vector2(44, 0); rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rb := PanelContainer.new(); rb.position = Vector2(56, 0); rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rb.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.05, 0.06, 0.055, 0.95), 4, 3, 0, r_col * Color(1, 1, 1, 0.65), 1))
-		var rbl := Label.new(); rbl.text = "%.1f" % r; rbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; rbl.add_theme_font_size_override("font_size", 10); rbl.add_theme_color_override("font_color", r_col); rb.add_child(rbl); holder.add_child(rb)
+		var rbl := Label.new(); rbl.text = "%.1f" % r; rbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; rbl.add_theme_font_size_override("font_size", 12); rbl.add_theme_color_override("font_color", r_col); rb.add_child(rbl); holder.add_child(rb)
 
 		if a.sent_off or a.yellow_cards > 0:
-			var cd := _make_card_dot(Color.html("#EF4444") if a.sent_off else Color.html("#FACC15")); cd.position = Vector2(15, 1); holder.add_child(cd)
+			var cd := _make_card_dot(Color.html("#EF4444") if a.sent_off else Color.html("#FACC15")); cd.position = Vector2(21, 1); holder.add_child(cd)
 		elif a.match_goals > 0:
-			var gd := PanelContainer.new(); gd.position = Vector2(14, 0); gd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			gd.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#14532D"), 5, 3, 0, Color.html("#4ADE80"), 1))
-			var gl := Label.new(); gl.text = "%dG" % a.match_goals; gl.mouse_filter = Control.MOUSE_FILTER_IGNORE; gl.add_theme_font_size_override("font_size", 9); gl.add_theme_color_override("font_color", Color.html("#86EFAC")); gd.add_child(gl); holder.add_child(gd)
+			var gd := PanelContainer.new(); gd.position = Vector2(18, 0); gd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			gd.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#14532D"), 5, 2, 0, Color.html("#4ADE80"), 1))
+			var gl := Label.new(); gl.text = "%dG" % a.match_goals; gl.mouse_filter = Control.MOUSE_FILTER_IGNORE; gl.add_theme_font_size_override("font_size", 11); gl.add_theme_color_override("font_color", Color.html("#86EFAC")); gd.add_child(gl); holder.add_child(gd)
 
-		var st := ColorRect.new(); st.position = Vector2(22, 37); st.size = Vector2(32, 3); st.color = Color(0, 0, 0, 0.72); st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var st := ColorRect.new(); st.position = Vector2(28, 35); st.size = Vector2(32, 3); st.color = Color(0, 0, 0, 0.72); st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sf := ColorRect.new(); sf.anchor_right = clampf(a.stamina / 100.0, 0.05, 1.0); sf.anchor_bottom = 1.0; sf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sf.color = UiTheme.POSITIVE if a.stamina >= 70.0 else (UiTheme.WARNING if a.stamina >= 45.0 else UiTheme.NEGATIVE); st.add_child(sf); holder.add_child(st)
 
-		var tag := PanelContainer.new(); tag.position = Vector2(0, 41); tag.custom_minimum_size = Vector2(76, 15); tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.03, 0.04, 0.04, 0.92), 4, 3, 0))
+		var tag := PanelContainer.new(); tag.position = Vector2(0, 38); tag.custom_minimum_size = Vector2(88, 15); tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.03, 0.04, 0.04, 0.92), 4, 2, 0))
 		var tl := Label.new(); tl.text = "#%d %s" % [num, _surname(a.player.display_name)]; tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tl.clip_text = true; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tl.add_theme_font_size_override("font_size", 10); tl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tag.add_child(tl); holder.add_child(tag)
+		tl.add_theme_font_size_override("font_size", 11); tl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); tag.add_child(tl); holder.add_child(tag)
 		pc.add_child(holder)
 		_lineup_chip_cache[a.player.player_id] = {"r_lbl": rbl, "sf": sf}
 
-	var tac_head := Label.new(); tac_head.text = "Tactical setup"; tac_head.add_theme_font_size_override("font_size", 14); tac_head.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); _live_lineups_box.add_child(tac_head)
-	var tg := GridContainer.new(); tg.columns = 2; tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tg.add_theme_constant_override("h_separation", 6); tg.add_theme_constant_override("v_separation", 6); _live_lineups_box.add_child(tg)
+	var tac_head := Label.new(); tac_head.text = "Tactical setup"; tac_head.add_theme_font_size_override("font_size", 15); tac_head.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); _live_lineups_box.add_child(tac_head)
+	var tg := GridContainer.new(); tg.columns = 2; tg.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tg.add_theme_constant_override("h_separation", 6); tg.add_theme_constant_override("v_separation", 4); _live_lineups_box.add_child(tg)
 	tg.add_child(_make_tac_chip("style", "Style", TacticsConfig.style_label(tac.style), accent))
 	tg.add_child(_make_tac_chip("tackling", "Tackling", TacticsConfig.tackling_label(tac.tackling), accent))
 	tg.add_child(_make_tac_chip("marking", "Marking", "Man" if tac.marking == TacticsConfig.MarkingStyle.MAN_MARKING else "Zonal", accent))
@@ -1455,9 +1824,9 @@ func _refresh_live_lineups_pane() -> void:
 	lr.add_child(_make_line_pill("defense", "DEF", tac.defense_line))
 
 	var bench: Array[CharacterData] = _engine.home_bench if is_home else _engine.away_bench
-	var bh_lbl := Label.new(); bh_lbl.text = "Bench (%d available)" % bench.size(); bh_lbl.add_theme_font_size_override("font_size", 14); bh_lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); _live_lineups_box.add_child(bh_lbl)
+	var bh_lbl := Label.new(); bh_lbl.text = "Bench (%d available)" % bench.size(); bh_lbl.add_theme_font_size_override("font_size", 17); bh_lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); _live_lineups_box.add_child(bh_lbl)
 	if bench.is_empty():
-		var none := Label.new(); none.text = "No unused substitutes remaining"; none.add_theme_font_size_override("font_size", 12); none.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); _live_lineups_box.add_child(none)
+		var none := Label.new(); none.text = "No unused substitutes remaining"; none.add_theme_font_size_override("font_size", 15); none.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); _live_lineups_box.add_child(none)
 	else:
 		var bg := GridContainer.new(); bg.columns = 2; bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bg.add_theme_constant_override("h_separation", 6); bg.add_theme_constant_override("v_separation", 4); _live_lineups_box.add_child(bg)
 		for bi in range(bench.size()):
@@ -1471,17 +1840,17 @@ func _refresh_live_lineups_pane() -> void:
 					_detail_modal.open_for_match_scout(bp, b_num, is_home)
 			)
 			var bh := HBoxContainer.new(); bh.add_theme_constant_override("separation", 5); bc.add_child(bh)
-			var bpos := Label.new(); bpos.text = CharacterEnums.position_to_str(bp.position); bpos.add_theme_font_size_override("font_size", 11); bpos.add_theme_color_override("font_color", Color.html(br_info.accent_hex)); bh.add_child(bpos)
-			var bnm := Label.new(); bnm.text = "#%d %s" % [b_num, _surname(bp.display_name)]; bnm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bnm.clip_text = true; bnm.add_theme_font_size_override("font_size", 12); bnm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); bh.add_child(bnm)
-			var bovr := Label.new(); bovr.text = str(bp.overall); bovr.add_theme_font_size_override("font_size", 12); bovr.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); bh.add_child(bovr)
+			var bpos := Label.new(); bpos.text = CharacterEnums.position_to_str(bp.position); bpos.add_theme_font_size_override("font_size", 14); bpos.add_theme_color_override("font_color", Color.html(br_info.accent_hex)); bh.add_child(bpos)
+			var bnm := Label.new(); bnm.text = "#%d %s" % [b_num, _surname(bp.display_name)]; bnm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bnm.clip_text = true; bnm.add_theme_font_size_override("font_size", 15); bnm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); bh.add_child(bnm)
+			var bovr := Label.new(); bovr.text = str(bp.overall); bovr.add_theme_font_size_override("font_size", 15); bovr.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY); bh.add_child(bovr)
 			bg.add_child(bc)
 
 
 static func _make_sidebar_pill(icon_name: String, txt: String, bg: Color, fg: Color) -> PanelContainer:
 	var p := PanelContainer.new(); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_theme_stylebox_override("panel", UiTheme.make_panel(bg, 5, 4, 1))
 	var h := HBoxContainer.new(); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", 3); p.add_child(h)
-	h.add_child(_make_small_icon(icon_name, fg, 11))
-	var l := Label.new(); l.text = txt; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_theme_font_size_override("font_size", 11); l.add_theme_color_override("font_color", fg); h.add_child(l)
+	h.add_child(_make_small_icon(icon_name, fg, 15))
+	var l := Label.new(); l.text = txt; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_theme_font_size_override("font_size", 14); l.add_theme_color_override("font_color", fg); h.add_child(l)
 	return p
 
 
@@ -1493,8 +1862,8 @@ static func _make_card_dot(col: Color) -> PanelContainer:
 static func _make_lineup_mini_stat(lbl_txt: String, val_txt: String, val_col: Color) -> PanelContainer:
 	var box := PanelContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 6, 6, 3))
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 4); box.add_child(h)
-	var l := Label.new(); l.text = lbl_txt; l.add_theme_font_size_override("font_size", 11); l.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); h.add_child(l)
-	var v := Label.new(); v.text = val_txt; v.add_theme_font_size_override("font_size", 12); v.add_theme_color_override("font_color", val_col); h.add_child(v)
+	var l := Label.new(); l.text = lbl_txt; l.add_theme_font_size_override("font_size", 14); l.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); h.add_child(l)
+	var v := Label.new(); v.text = val_txt; v.add_theme_font_size_override("font_size", 15); v.add_theme_color_override("font_color", val_col); h.add_child(v)
 	return box
 
 
@@ -1503,8 +1872,8 @@ static func _make_tac_meter(icon_name: String, lbl_txt: String, val: int, accent
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 3); box.add_child(v)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 5); v.add_child(h)
 	h.add_child(_make_small_icon(icon_name, accent.lightened(0.18), 13))
-	var l1 := Label.new(); l1.text = lbl_txt; l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l1.add_theme_font_size_override("font_size", 11); l1.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); h.add_child(l1)
-	var l2 := Label.new(); l2.text = str(val); l2.add_theme_font_size_override("font_size", 12); l2.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); h.add_child(l2)
+	var l1 := Label.new(); l1.text = lbl_txt; l1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l1.add_theme_font_size_override("font_size", 14); l1.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); h.add_child(l1)
+	var l2 := Label.new(); l2.text = str(val); l2.add_theme_font_size_override("font_size", 15); l2.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); h.add_child(l2)
 	var tr := ColorRect.new(); tr.color = Color(1, 1, 1, 0.10); tr.custom_minimum_size = Vector2(0, 3)
 	var fl := ColorRect.new(); fl.anchor_right = clampf(float(val) / 100.0, 0.04, 1.0); fl.anchor_bottom = 1.0; fl.color = accent; tr.add_child(fl); v.add_child(tr)
 	return box
@@ -1514,8 +1883,8 @@ static func _make_line_pill(icon_name: String, tag: String, instr: int) -> Panel
 	var col: Color = Color.html("#4ADE80") if instr == TacticsConfig.LineInstruction.PUSH_FORWARD else (Color.html("#60A5FA") if instr == TacticsConfig.LineInstruction.DROP_DEEP else UiTheme.TEXT_SECONDARY)
 	var box := PanelContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 7, 6, 4, UiTheme.HAIRLINE, 1))
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 4); box.add_child(h)
-	h.add_child(_make_small_icon(icon_name, UiTheme.TEXT_MUTED, 12))
-	var l := Label.new(); l.text = "%s · %s" % [tag, TacticsConfig.line_label(instr)]; l.add_theme_font_size_override("font_size", 11); l.add_theme_color_override("font_color", col); h.add_child(l)
+	h.add_child(_make_small_icon(icon_name, UiTheme.TEXT_MUTED, 16))
+	var l := Label.new(); l.text = "%s · %s" % [tag, TacticsConfig.line_label(instr)]; l.add_theme_font_size_override("font_size", 14); l.add_theme_color_override("font_color", col); h.add_child(l)
 	return box
 
 
@@ -1524,8 +1893,8 @@ static func _make_tac_chip(icon_name: String, lbl_txt: String, val_txt: String, 
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); box.add_child(h)
 	h.add_child(_make_small_icon(icon_name, accent.lightened(0.18), 14))
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 0); h.add_child(v)
-	var l1 := Label.new(); l1.text = lbl_txt; l1.add_theme_font_size_override("font_size", 11); l1.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); v.add_child(l1)
-	var l2 := Label.new(); l2.text = val_txt; l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l2.clip_text = true; l2.add_theme_font_size_override("font_size", 14); l2.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); v.add_child(l2)
+	var l1 := Label.new(); l1.text = lbl_txt; l1.add_theme_font_size_override("font_size", 14); l1.add_theme_color_override("font_color", UiTheme.TEXT_MUTED); v.add_child(l1)
+	var l2 := Label.new(); l2.text = val_txt; l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l2.clip_text = true; l2.add_theme_font_size_override("font_size", 17); l2.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY); v.add_child(l2)
 	return box
 
 

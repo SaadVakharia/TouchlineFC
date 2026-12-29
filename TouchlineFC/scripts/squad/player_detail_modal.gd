@@ -9,6 +9,7 @@ var _read_only_mode: bool = false
 var _override_shirt_num: int = 0
 
 @onready var _backdrop: ColorRect = %Backdrop
+@onready var _card: PanelContainer = %Card
 @onready var _portrait_renderer: CharacterRenderer = %PortraitRenderer
 @onready var _name_label: Label = %NameLabel
 @onready var _meta_label: Label = %MetaLabel
@@ -41,12 +42,26 @@ func _ready() -> void:
 		_refresh_display()
 	)
 	_train_btn.pressed.connect(_on_train_clicked)
+	resized.connect(_fit_card)
+	_fit_card.call_deferred()
+
+
+func _fit_card() -> void:
+	if _card == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	var cw: float = minf(690.0, vp.x - 36.0)
+	var ch: float = minf(520.0, vp.y - 44.0)
+	_card.custom_minimum_size = Vector2(cw, ch)
 
 
 func open_for_player(player: CharacterData) -> void:
 	_read_only_mode = false
 	_player = player
 	_train_msg.text = ""
+	_fit_card()
 	_refresh_display()
 	visible = true
 
@@ -56,6 +71,7 @@ func open_for_match_scout(player: CharacterData, shirt_num: int, editable_home: 
 	_override_shirt_num = shirt_num
 	_player = player
 	_train_msg.text = "" if editable_home else "Opposition scouting report (read-only)"
+	_fit_card()
 	_refresh_display()
 	visible = true
 
@@ -95,7 +111,7 @@ func _refresh_display() -> void:
 		var p_lbl := Label.new()
 		p_lbl.text = "%s  %d" % [str(s["label"]), val]
 		p_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p_lbl.add_theme_font_size_override("font_size", 17)
+		p_lbl.add_theme_font_size_override("font_size", 20)
 		p_lbl.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY if val >= 85 else UiTheme.TEXT_SECONDARY)
 		pill.add_child(p_lbl)
 		_attr_grid.add_child(pill)
@@ -122,9 +138,19 @@ func _refresh_display() -> void:
 		_train_btn.text = "Max level reached (Lv.10)"
 	else:
 		var cost: Vector2i = CollectionManager.get_upgrade_cost(fresh.level, fresh.rarity, fresh.age)
-		var can_afford: bool = CollectionManager.coins >= cost.x and CollectionManager.tokens >= cost.y
+		var missing_c: int = maxi(0, cost.x - CollectionManager.coins)
+		var missing_t: int = maxi(0, cost.y - CollectionManager.tokens)
+		var can_afford: bool = missing_c == 0 and missing_t == 0
 		_train_btn.disabled = not can_afford
 		_train_btn.text = "Train to Lv.%d · %d coins, %d tokens" % [fresh.level + 1, cost.x, cost.y]
+		if not can_afford:
+			var parts: PackedStringArray = PackedStringArray()
+			if missing_c > 0: parts.append("%d coins" % missing_c)
+			if missing_t > 0: parts.append("%d tokens" % missing_t)
+			_train_msg.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+			_train_msg.text = "Need %s more (tokens come from duplicate pulls)" % " and ".join(parts)
+		elif _train_msg.text.begins_with("Need "):
+			_train_msg.text = ""
 
 
 func _add_league_stat_tile(title_text: String, val: int) -> void:
@@ -138,14 +164,14 @@ func _add_league_stat_tile(title_text: String, val: int) -> void:
 	var num := Label.new()
 	num.text = str(val)
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	num.add_theme_font_size_override("font_size", 26)
+	num.add_theme_font_size_override("font_size", 22)
 	num.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY if val > 0 else UiTheme.TEXT_MUTED)
 	v.add_child(num)
 
 	var lbl := Label.new()
 	lbl.text = title_text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_font_size_override("font_size", 15)
 	lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	v.add_child(lbl)
 

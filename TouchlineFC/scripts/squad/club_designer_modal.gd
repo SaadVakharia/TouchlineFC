@@ -9,6 +9,7 @@ var _sample_outfield_base: AppearanceConfig
 var _sample_gk_base: AppearanceConfig
 
 @onready var _backdrop: ColorRect = %Backdrop
+@onready var _panel: PanelContainer = %Panel
 @onready var _close_btn: Button = %CloseButton
 @onready var _cancel_btn: Button = %CancelButton
 @onready var _save_btn: Button = %SaveButton
@@ -46,6 +47,17 @@ func _ready() -> void:
 		_preview_club_title.text = "Touchline FC" if txt.strip_edges().is_empty() else txt
 	)
 	_build_dynamic_controls()
+	resized.connect(_fit_panel)
+	_fit_panel.call_deferred()
+
+
+func _fit_panel() -> void:
+	if _panel == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	if vp.x <= 0.0 or vp.y <= 0.0:
+		return
+	_panel.custom_minimum_size = Vector2(minf(960.0, vp.x - 40.0), minf(560.0, vp.y - 44.0))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -59,6 +71,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func open() -> void:
 	_draft = ClubIdentity.data.duplicate(true)
 	_name_edit.text = str(_draft.get("ClubName", "Touchline FC"))
+	_fit_panel()
 	_refresh_preview()
 	visible = true
 
@@ -115,12 +128,15 @@ func _build_dynamic_controls() -> void:
 
 	_controls_vbox.add_child(_make_swatch_row("Badge primary", func(hex: String) -> void: _draft["BadgePrimaryHex"] = hex; _refresh_preview()))
 	_controls_vbox.add_child(_make_swatch_row("Badge trim", func(hex: String) -> void: _draft["BadgeSecondaryHex"] = hex; _refresh_preview()))
+	var bot_pad := Control.new()
+	bot_pad.custom_minimum_size = Vector2(0, 8)
+	_controls_vbox.add_child(bot_pad)
 
 
 static func _make_sec_label(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_font_size_override("font_size", 17)
 	l.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
 	return l
 
@@ -132,7 +148,7 @@ static func _make_swatch_row(label_text: String, on_pick: Callable) -> HBoxConta
 	lbl.text = label_text
 	lbl.custom_minimum_size = Vector2(112, 0)
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 16)
 	lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 	row.add_child(lbl)
 

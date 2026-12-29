@@ -28,6 +28,8 @@ var _back_style: StyleBoxFlat
 var _has_foil: bool = false
 var _is_animating: bool = false
 var _gleam_tween: Tween = null
+var _press_pos: Vector2 = Vector2(-1.0, -1.0)
+var _press_active: bool = false
 
 @onready var _front_root: Control = %FrontMargin
 @onready var _back_root: Control = %BackCenter
@@ -204,16 +206,22 @@ func _apply_face_state() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var pressed: bool = false
-	if event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
-	elif event is InputEventScreenTouch:
-		pressed = (event as InputEventScreenTouch).pressed
-	if not pressed:
+	if not (event is InputEventMouseButton):
 		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if mb.pressed:
+		_press_active = true
+		_press_pos = mb.global_position
+	elif _press_active:
+		_press_active = false
+		if mb.global_position.distance_to(_press_pos) < 18.0:
+			_trigger_tap()
+
+
+func _trigger_tap() -> void:
 	if not is_revealed:
 		reveal_animated(_reduce_motion)
 	else:
 		clicked.emit(self)
-	accept_event()

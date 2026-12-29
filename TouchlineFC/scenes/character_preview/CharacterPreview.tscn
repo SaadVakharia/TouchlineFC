@@ -61,12 +61,12 @@ theme_override_constants/separation = 8
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 31
 text = "Procedural footballer generator"
 
 [node name="ResetButton" type="Button" parent="MainVBox/Toolbar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -74,7 +74,7 @@ text = "Default 24 (FC-0001–0024)"
 
 [node name="NewBatchButton" type="Button" parent="MainVBox/Toolbar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PrimaryButton"
@@ -92,13 +92,13 @@ text = "Player ID"
 
 [node name="IdInput" type="LineEdit" parent="MainVBox/IdBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 36)
+custom_minimum_size = Vector2(200, 42)
 layout_mode = 2
 placeholder_text = "FC-0007"
 
 [node name="ReproduceButton" type="Button" parent="MainVBox/IdBar"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"SecondaryButton"
@@ -110,7 +110,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "Deterministic seed engine active"
 horizontal_alignment = 2
 
@@ -161,7 +161,7 @@ theme_override_constants/separation = 4
 [node name="Header" type="Label" parent="MainVBox/BodyHBox/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "Card · 48×48"
 horizontal_alignment = 1
 
@@ -198,7 +198,7 @@ theme_override_constants/separation = 4
 [node name="Header" type="Label" parent="MainVBox/BodyHBox/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "Pitch · 24×24"
 horizontal_alignment = 1
 
@@ -228,7 +228,7 @@ scale_mode = 1
 [node name="InspectorName" type="Label" parent="MainVBox/BodyHBox/InspectorPanel/InspectorVBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 29
 text = "Select a footballer"
 horizontal_alignment = 1
 
@@ -236,7 +236,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 
 [node name="Divider" type="ColorRect" parent="MainVBox/BodyHBox/InspectorPanel/InspectorVBox"]

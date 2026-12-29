@@ -11,17 +11,14 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 @onready var _owned_label: Label = %OwnedLabel
 
 @onready var _safe_area_margin: MarginContainer = %SafeAreaMargin
+@onready var _top_nav_panel: PanelContainer = %TopNavPanel
 @onready var _content_margin: MarginContainer = %ContentMargin
-@onready var _top_nav_tabs_host: HBoxContainer = %TopNavTabsHost
-@onready var _bottom_nav_panel: PanelContainer = %MobileBottomNav
-@onready var _bottom_nav_tabs_host: HBoxContainer = %BottomNavTabsHost
+@onready var _home_btn: Button = %HomeButton
+@onready var _section_crumb: Label = %SectionCrumb
 @onready var _dev_bar_panel: PanelContainer = %DevBarPanel
 
-@onready var _packs_tab_btn: Button = %PacksTabButton
-@onready var _collection_tab_btn: Button = %CollectionTabButton
-@onready var _squad_tab_btn: Button = %SquadTabButton
-@onready var _match_tab_btn: Button = %MatchTabButton
 @onready var _mute_btn: Button = %MuteButton
+@onready var _settings_btn: Button = %SettingsButton
 @onready var _dev_toggle_btn: Button = %DevToggleButton
 @onready var _brand_btn: Button = %BrandButton
 @onready var _lab_btn: Button = %LabButton
@@ -31,16 +28,18 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 
 @onready var _top_club_badge: ClubBadgeControl = %ClubBadge
 @onready var _top_club_name: Label = %ClubNameLabel
+@onready var _album_pill: PanelContainer = %AlbumPill
 
+@onready var _hub_view: HomeHubView = %HomeHubView
 @onready var _packs_view: PackOpeningView = %PackOpeningView
 @onready var _collection_view: CollectionView = %CollectionView
 @onready var _squad_view: SquadTacticsView = %SquadTacticsView
 @onready var _match_view: MatchView = %MatchdayView
 @onready var _lab_view: Control = %CharacterPreview
+@onready var _settings_view: SettingsView = %SettingsView
 @onready var _club_designer: ClubDesignerModal = %ClubDesignerModal
 
-var _current_tab: int = 0
-var _is_mobile_nav: bool = false
+var _current_tab: int = 5
 var _sim_safe_area: Array[int] = []
 
 
@@ -50,14 +49,23 @@ func _ready() -> void:
 	_mount_views()
 	CollectionManager.changed.connect(_update_currency_hud)
 	ClubIdentity.changed.connect(_update_club_brand_hud)
-	resized.connect(_update_responsive_nav)
+	GameSettings.changed.connect(_on_settings_changed)
 	resized.connect(_apply_safe_area)
 	_update_currency_hud()
 	_update_club_brand_hud()
-	show_tab(0)
-	_update_responsive_nav()
+	_sync_mute_button()
+	_enable_mobile_touch_scrolling()
+	show_tab(5)
 	_apply_safe_area.call_deferred()
 	_check_cli_modes()
+
+
+func _enable_mobile_touch_scrolling() -> void:
+	for n in find_children("*", "ScrollContainer", true, false):
+		var sc: ScrollContainer = n as ScrollContainer
+		if sc == null:
+			continue
+		UiTheme.enable_touch_scroll(sc, true)
 
 
 func _parse_sim_safe_area() -> void:
@@ -94,11 +102,26 @@ func _apply_safe_area() -> void:
 	_safe_area_margin.add_theme_constant_override("margin_top", mt)
 	_safe_area_margin.add_theme_constant_override("margin_right", mr)
 	_safe_area_margin.add_theme_constant_override("margin_bottom", mb)
-	if OS.has_feature("mobile") or not _sim_safe_area.is_empty():
-		_content_margin.add_theme_constant_override("margin_left", 10)
-		_content_margin.add_theme_constant_override("margin_right", 10)
-		_content_margin.add_theme_constant_override("margin_top", 8)
-		_content_margin.add_theme_constant_override("margin_bottom", 8)
+	_apply_content_margins()
+	_apply_responsive_nav()
+
+
+func _apply_responsive_nav() -> void:
+	var w: float = get_viewport_rect().size.x
+	var compact: bool = w < 980.0
+	var ultra: bool = w < 780.0
+	if _album_pill != null:
+		_album_pill.visible = not compact
+	if _top_club_name != null:
+		_top_club_name.visible = not compact
+	if _section_crumb != null:
+		_section_crumb.visible = (_current_tab != 5 and _current_tab != 3) and not compact
+	if _mute_btn != null:
+		_mute_btn.text = "" if ultra else ("Muted" if AudioManager.is_muted else "SFX")
+		_mute_btn.custom_minimum_size = Vector2(44 if ultra else 72, 38)
+	if _dev_toggle_btn != null:
+		_dev_toggle_btn.text = "" if ultra else "Dev"
+		_dev_toggle_btn.custom_minimum_size = Vector2(44 if ultra else 68, 38)
 
 
 func _exit_tree() -> void:
@@ -106,19 +129,30 @@ func _exit_tree() -> void:
 		CollectionManager.changed.disconnect(_update_currency_hud)
 	if ClubIdentity.changed.is_connected(_update_club_brand_hud):
 		ClubIdentity.changed.disconnect(_update_club_brand_hud)
+	if GameSettings.changed.is_connected(_on_settings_changed):
+		GameSettings.changed.disconnect(_on_settings_changed)
+
+
+func _on_settings_changed() -> void:
+	_sync_mute_button()
+	_apply_safe_area.call_deferred()
+
+
+func _sync_mute_button() -> void:
+	_mute_btn.icon = _load_icon("sound_off" if AudioManager.is_muted else "sound_on")
+	_apply_responsive_nav()
 
 
 func _wire_shell_controls() -> void:
+	_home_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(5))
 	_brand_btn.pressed.connect(func() -> void: AudioManager.play_click(); _club_designer.open())
-	_packs_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(0))
-	_collection_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(1))
-	_squad_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(2))
-	_match_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); show_tab(3))
 
 	_mute_btn.pressed.connect(func() -> void:
-		AudioManager.toggle_mute()
-		_mute_btn.icon = _load_icon("sound_off" if AudioManager.is_muted else "sound_on")
-		_mute_btn.text = "Muted" if AudioManager.is_muted else "SFX"
+		GameSettings.set_master_muted(not AudioManager.is_muted)
+	)
+	_settings_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		show_tab(6)
 	)
 	_dev_toggle_btn.pressed.connect(func() -> void:
 		AudioManager.play_click()
@@ -130,7 +164,10 @@ func _wire_shell_controls() -> void:
 
 
 func _mount_views() -> void:
+	_hub_view.navigate_requested.connect(show_tab)
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
+	_settings_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
+	_match_view.home_requested.connect(func() -> void: show_tab(5))
 
 
 func _update_club_brand_hud() -> void:
@@ -142,40 +179,58 @@ static func _load_icon(icon_name: String) -> Texture2D:
 	return ResourceLoader.load("res://assets/icons/icon_%s.png" % icon_name) as Texture2D
 
 
-func _update_responsive_nav() -> void:
-	var want_mobile: bool = size.x < MOBILE_NAV_BREAKPOINT
-	if want_mobile == _is_mobile_nav and _bottom_nav_panel.visible == want_mobile:
-		return
-	_is_mobile_nav = want_mobile
-	var target: HBoxContainer = _bottom_nav_tabs_host if want_mobile else _top_nav_tabs_host
-	for btn in [_packs_tab_btn, _collection_tab_btn, _squad_tab_btn, _match_tab_btn]:
-		var p: Node = btn.get_parent()
-		if p != null: p.remove_child(btn)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL if want_mobile else Control.SIZE_SHRINK_CENTER
-		target.add_child(btn)
-	_top_nav_tabs_host.visible = not want_mobile
-	_bottom_nav_panel.visible = want_mobile
+func _apply_content_margins() -> void:
+	if _current_tab == 3:
+		_content_margin.add_theme_constant_override("margin_left", 0)
+		_content_margin.add_theme_constant_override("margin_right", 0)
+		_content_margin.add_theme_constant_override("margin_top", 0)
+		_content_margin.add_theme_constant_override("margin_bottom", 0)
+	elif OS.has_feature("mobile") or not _sim_safe_area.is_empty():
+		_content_margin.add_theme_constant_override("margin_left", 10)
+		_content_margin.add_theme_constant_override("margin_right", 10)
+		_content_margin.add_theme_constant_override("margin_top", 8)
+		_content_margin.add_theme_constant_override("margin_bottom", 8)
+	else:
+		_content_margin.add_theme_constant_override("margin_left", 14)
+		_content_margin.add_theme_constant_override("margin_right", 14)
+		_content_margin.add_theme_constant_override("margin_top", 10)
+		_content_margin.add_theme_constant_override("margin_bottom", 10)
 
 
 func show_tab(index: int) -> void:
 	_current_tab = index
+	_hub_view.visible = index == 5
 	_packs_view.visible = index == 0
 	_collection_view.visible = index == 1
 	_squad_view.visible = index == 2
 	_match_view.visible = index == 3
 	_lab_view.visible = index == 4
+	_settings_view.visible = index == 6
 
-	_packs_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 0 else &"NavTabButton"
-	_collection_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 1 else &"NavTabButton"
-	_squad_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 2 else &"NavTabButton"
-	_match_tab_btn.theme_type_variation = &"NavTabActiveButton" if index == 3 else &"NavTabButton"
+	var is_match: bool = index == 3
+	_top_nav_panel.visible = not is_match
+	if is_match:
+		_dev_bar_panel.visible = false
+	_home_btn.visible = index != 5 and not is_match
+	match index:
+		0: _section_crumb.text = "· Scout packs"
+		1: _section_crumb.text = "· Club album"
+		2: _section_crumb.text = "· Squad & tactics"
+		4: _section_crumb.text = "· Generator lab"
+		6: _section_crumb.text = "· Settings"
+	_apply_content_margins()
+	_apply_responsive_nav()
 
 	if index != 3:
 		AudioManager.set_match_crowd_ambience(false)
-	if index == 1:
+	if index == 5:
+		_hub_view.refresh()
+	elif index == 1:
 		_collection_view.ensure_fresh()
 	elif index == 2:
 		_squad_view.ensure_fresh()
+	elif index == 6:
+		_settings_view.refresh()
 
 
 func _update_currency_hud() -> void:
@@ -198,8 +253,11 @@ static func _format_int(v: int) -> String:
 
 func _check_cli_modes() -> void:
 	var out_dir: String = ""
+	var audit_scales_dir: String = ""
+	var audit_modals_dir: String = ""
 	var match_frames_dir: String = ""
 	var run_match_test: bool = false
+	var run_touch_test: bool = false
 	var run_fk_test: bool = false
 	var run_perf: bool = false
 	var mobile_capture: bool = false
@@ -207,12 +265,18 @@ func _check_cli_modes() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-screens="):
 			out_dir = arg.substr("--capture-screens=".length())
+		elif arg.begins_with("--audit-scales="):
+			audit_scales_dir = arg.substr("--audit-scales=".length())
+		elif arg.begins_with("--audit-modals="):
+			audit_modals_dir = arg.substr("--audit-modals=".length())
 		elif arg == "--mobile":
 			mobile_capture = true
 		elif arg.begins_with("--capture-match-frames="):
 			match_frames_dir = arg.substr("--capture-match-frames=".length())
 		elif arg == "--test-match-sim":
 			run_match_test = true
+		elif arg == "--test-touch":
+			run_touch_test = true
 		elif arg == "--test-freekicks":
 			run_fk_test = true
 		elif arg == "--profile-perf":
@@ -230,6 +294,18 @@ func _check_cli_modes() -> void:
 		_run_match_sim_soak_test()
 		get_tree().quit(0)
 		return
+	if run_touch_test:
+		var ok: bool = await _run_touch_tap_regression_test()
+		get_tree().quit(0 if ok else 1)
+		return
+	if not audit_scales_dir.is_empty():
+		await _audit_all_scales(audit_scales_dir)
+		get_tree().quit(0)
+		return
+	if not audit_modals_dir.is_empty():
+		await _audit_modals(audit_modals_dir)
+		get_tree().quit(0)
+		return
 	if not match_frames_dir.is_empty():
 		await _capture_match_frames(match_frames_dir)
 		get_tree().quit(0)
@@ -243,6 +319,11 @@ func _check_cli_modes() -> void:
 		await get_tree().process_frame
 
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(5)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("00_home_hub.png"))
 	var names: Array[String] = ["01_open_packs.png", "02_my_collection.png", "03_squad_tactics.png", "04_matchday.png", "05_generator_lab.png"]
 	for i in range(names.size()):
 		show_tab(i)
@@ -260,7 +341,147 @@ func _check_cli_modes() -> void:
 			await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png(out_dir.path_join("04_matchday_lineups.png"))
 			_match_view.set_right_tab_for_capture(0)
+	show_tab(6)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("06_settings.png"))
+	var prev_scale: float = get_tree().root.content_scale_factor
+	get_tree().root.content_scale_factor = 2.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_apply_safe_area()
+	_settings_view.refresh()
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("06_settings_200.png"))
+	get_tree().root.content_scale_factor = prev_scale
 	get_tree().quit(0)
+
+
+func _run_touch_tap_regression_test() -> bool:
+	var all_ok: bool = true
+	# 1. Club Album: Android emulated tap opens PlayerDetailModal; swipe does not
+	show_tab(1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var col_track: Control = _collection_view.get_node("%VirtualTrack") as Control
+	var col_modal: PlayerDetailModal = _collection_view.get_node("%PlayerDetailModal") as PlayerDetailModal
+	var first_card: CardView = col_track.get_child(0) as CardView
+	var st_down := InputEventScreenTouch.new(); st_down.pressed = true; st_down.position = Vector2(20, 20)
+	var mb_down := InputEventMouseButton.new(); mb_down.button_index = MOUSE_BUTTON_LEFT; mb_down.pressed = true; mb_down.global_position = Vector2(300, 300)
+	var mb_up_swipe := InputEventMouseButton.new(); mb_up_swipe.button_index = MOUSE_BUTTON_LEFT; mb_up_swipe.pressed = false; mb_up_swipe.global_position = Vector2(300, 360)
+	var st_up_swipe := InputEventScreenTouch.new(); st_up_swipe.pressed = false; st_up_swipe.position = Vector2(20, 80)
+	first_card._gui_input(st_down); first_card._gui_input(mb_down); first_card._gui_input(st_up_swipe); first_card._gui_input(mb_up_swipe)
+	var swipe_blocked: bool = not col_modal.visible
+	var mb_up_tap := InputEventMouseButton.new(); mb_up_tap.button_index = MOUSE_BUTTON_LEFT; mb_up_tap.pressed = false; mb_up_tap.global_position = Vector2(304, 302)
+	var st_up_tap := InputEventScreenTouch.new(); st_up_tap.pressed = false; st_up_tap.position = Vector2(24, 22)
+	first_card._gui_input(st_down); first_card._gui_input(mb_down); first_card._gui_input(st_up_tap); first_card._gui_input(mb_up_tap)
+	var album_opened: bool = col_modal.visible
+	col_modal.visible = false
+	print("[TOUCH] album_swipe_ignored=", swipe_blocked, " album_tap_opens_modal=", album_opened)
+	all_ok = all_ok and swipe_blocked and album_opened
+
+	# 2. Pack Opening: Open pack + tap each face-down card to reveal all 3
+	var prev_coins: int = CollectionManager.coins
+	if CollectionManager.coins < 200:
+		CollectionManager.add_coins(200)
+	show_tab(0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bronze_btn: Button = _packs_view.get_node("%BronzePackCard").get_node("%OpenButton") as Button
+	bronze_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var reveal_row: HBoxContainer = _packs_view.get_node("%RevealRow") as HBoxContainer
+	var revealed_count: int = 0
+	for ch in reveal_row.get_children():
+		if ch is CardView:
+			var pc: CardView = ch as CardView
+			pc._gui_input(st_down); pc._gui_input(mb_down); pc._gui_input(st_up_tap); pc._gui_input(mb_up_tap)
+			await get_tree().create_timer(0.55).timeout
+			if pc.is_revealed:
+				revealed_count += 1
+	print("[TOUCH] pack_cards_flipped=", revealed_count, "/3")
+	all_ok = all_ok and revealed_count == 3
+	CollectionManager.coins = prev_coins
+	return all_ok
+
+
+func _audit_modals(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("squad_thinner.png"))
+	_club_designer.open()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("modal_club_designer.png"))
+	_club_designer.visible = false
+	var owned: Array[CharacterData] = CollectionManager.get_owned_characters()
+	if not owned.is_empty():
+		var p_modal: PlayerDetailModal = _squad_view.get_node("%PlayerDetailModal") as PlayerDetailModal
+		p_modal.open_for_player(owned[0])
+		await get_tree().process_frame
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out_dir.path_join("modal_player_detail.png"))
+		p_modal.visible = false
+
+
+func _audit_all_scales(base_dir: String) -> void:
+	var scales: Array[float] = [1.0, 1.25, 1.5, 1.75, 2.0]
+	var tabs: Array[Array] = [
+		[5, "hub"],
+		[0, "packs"],
+		[1, "album"],
+		[2, "squad"],
+		[3, "matchday"],
+		[6, "settings"],
+	]
+	var prev_scale: float = get_tree().root.content_scale_factor
+	for sc in scales:
+		var tag: String = "s_%03d" % int(roundf(sc * 100.0))
+		var sdir: String = base_dir.path_join(tag)
+		DirAccess.make_dir_recursive_absolute(sdir)
+		get_tree().root.content_scale_factor = sc
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_apply_safe_area()
+		var vp_sz: Vector2 = get_viewport_rect().size
+		print("=== SCALE %.2fx  canvas=%.0fx%.0f ===" % [sc, vp_sz.x, vp_sz.y])
+		for t in tabs:
+			show_tab(int(t[0]))
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var off: Array[String] = _find_offscreen_controls(Rect2(Vector2.ZERO, vp_sz).grow(2.0))
+			print("  [%s] offscreen=%d %s" % [str(t[1]), off.size(), (", ".join(off.slice(0, 4))) if not off.is_empty() else ""])
+			get_viewport().get_texture().get_image().save_png(sdir.path_join("%s.png" % str(t[1])))
+	get_tree().root.content_scale_factor = prev_scale
+
+
+func _find_offscreen_controls(bounds: Rect2) -> Array[String]:
+	var out: Array[String] = []
+	for n in find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree():
+			continue
+		var p: Node = c.get_parent()
+		var skip: bool = false
+		while p != null:
+			if p is ScrollContainer or p.name == "PitchHost":
+				skip = true
+				break
+			p = p.get_parent()
+		if skip:
+			continue
+		var r: Rect2 = c.get_global_rect()
+		if r.size.x <= 0.0 or r.size.y <= 0.0:
+			continue
+		if not bounds.encloses(r):
+			out.append("%s(%.0f,%.0f %.0fx%.0f)" % [c.name, r.position.x, r.position.y, r.size.x, r.size.y])
+	return out
 
 
 func _capture_match_frames(out_dir: String) -> void:

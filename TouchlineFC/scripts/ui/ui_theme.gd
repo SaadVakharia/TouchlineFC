@@ -132,9 +132,9 @@ static func make_top_accent_card(
 static func style_primary_button(btn: Button, height: int = 44) -> void:
 	btn.custom_minimum_size = Vector2(btn.custom_minimum_size.x, height)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_constant_override("icon_max_width", 16)
+	btn.add_theme_constant_override("icon_max_width", 22)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_font_size_override("font_size", 21)
 	btn.add_theme_color_override("font_color", DARK_INK)
 	btn.add_theme_color_override("font_hover_color", DARK_INK)
 	btn.add_theme_color_override("font_pressed_color", DARK_INK)
@@ -151,9 +151,9 @@ static func style_primary_button(btn: Button, height: int = 44) -> void:
 static func style_secondary_button(btn: Button, height: int = 40) -> void:
 	btn.custom_minimum_size = Vector2(btn.custom_minimum_size.x, height)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_constant_override("icon_max_width", 16)
+	btn.add_theme_constant_override("icon_max_width", 22)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_font_size_override("font_size", 19)
 	btn.add_theme_color_override("font_color", TEXT_PRIMARY)
 	btn.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	btn.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
@@ -170,9 +170,9 @@ static func style_secondary_button(btn: Button, height: int = 40) -> void:
 static func style_nav_tab(btn: Button, active: bool) -> void:
 	btn.custom_minimum_size = Vector2(btn.custom_minimum_size.x, 40)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_constant_override("icon_max_width", 16)
+	btn.add_theme_constant_override("icon_max_width", 22)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_font_size_override("font_size", 21)
 	btn.add_theme_color_override("font_color", TEXT_PRIMARY if active else TEXT_SECONDARY)
 	btn.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	btn.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
@@ -201,7 +201,7 @@ static func style_nav_tab(btn: Button, active: bool) -> void:
 
 static func style_input(input: LineEdit, height: int = 40) -> void:
 	input.custom_minimum_size = Vector2(input.custom_minimum_size.x, height)
-	input.add_theme_font_size_override("font_size", 16)
+	input.add_theme_font_size_override("font_size", 19)
 	input.add_theme_color_override("font_color", TEXT_PRIMARY)
 	input.add_theme_color_override("font_placeholder_color", TEXT_MUTED)
 	input.add_theme_stylebox_override("normal", make_panel(BG_RAISED, 8, 12, 6, HAIRLINE, 1))
@@ -211,7 +211,7 @@ static func style_input(input: LineEdit, height: int = 40) -> void:
 static func style_dropdown(opt: OptionButton, height: int = 40) -> void:
 	opt.custom_minimum_size = Vector2(opt.custom_minimum_size.x, height)
 	opt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	opt.add_theme_font_size_override("font_size", 16)
+	opt.add_theme_font_size_override("font_size", 19)
 	opt.add_theme_color_override("font_color", TEXT_PRIMARY)
 	opt.add_theme_color_override("font_hover_color", TEXT_PRIMARY)
 	opt.add_theme_color_override("font_pressed_color", TEXT_PRIMARY)
@@ -246,3 +246,36 @@ static func make_flag_icon(nation_code: String) -> PanelContainer:
 	tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(tex_rect)
 	return frame
+
+
+static func enable_touch_scroll(scroll: ScrollContainer, relax_children: bool = true) -> void:
+	if scroll == null or scroll.has_meta("_touch_scroll_ready"):
+		return
+	scroll.set_meta("_touch_scroll_ready", true)
+	scroll.scroll_deadzone = 12
+	scroll.follow_focus = false
+	if relax_children:
+		_hook_scroll_subtree(scroll)
+
+
+static func _hook_scroll_subtree(root_node: Node) -> void:
+	for ch in root_node.get_children():
+		_apply_touch_pass(ch)
+	if not root_node.has_meta("_touch_hook"):
+		root_node.set_meta("_touch_hook", true)
+		root_node.child_entered_tree.connect(func(child: Node) -> void:
+			_apply_touch_pass.call_deferred(child)
+		)
+
+
+static func _apply_touch_pass(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node is Control:
+		var ctrl: Control = node as Control
+		var keep_stop: bool = (ctrl is Range) or (ctrl is SpinBox) or (ctrl is LineEdit) or (ctrl is TextEdit) or (ctrl is ScrollContainer)
+		if not keep_stop and ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
+			ctrl.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not (node is ScrollContainer):
+		_hook_scroll_subtree(node)
+

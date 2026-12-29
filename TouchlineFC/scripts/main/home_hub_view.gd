@@ -1,0 +1,89 @@
+class_name HomeHubView
+extends Control
+
+## Mobile-first Game Hub landing screen backed by res://scenes/views/HomeHubView.tscn.
+## One hero Next Match card + 4 big thumb-friendly tiles (Squad, Packs, Album, League).
+
+signal navigate_requested(tab_index: int)
+signal open_club_designer_requested
+
+@onready var _main_box: BoxContainer = %MainHBox
+@onready var _hero_card: PanelContainer = %HeroMatchCard
+@onready var _home_badge: ClubBadgeControl = %HubHomeBadge
+@onready var _home_name: Label = %HubHomeName
+@onready var _home_ovr: Label = %HubHomeOvr
+@onready var _kickoff_btn: Button = %HubKickoffButton
+@onready var _tactics_btn: Button = %HubTacticsButton
+@onready var _squad_btn: Button = %HubSquadTile
+@onready var _packs_btn: Button = %HubPacksTile
+@onready var _album_btn: Button = %HubAlbumTile
+@onready var _squad_meta: Label = %HubSquadMeta
+@onready var _squad_ovr_badge: Label = %HubSquadOvrBadge
+@onready var _album_meta: Label = %HubAlbumMeta
+@onready var _album_count_badge: Label = %HubAlbumCountBadge
+@onready var _album_progress_fill: ColorRect = %HubAlbumProgressFill
+@onready var _packs_meta: Label = %HubPacksMeta
+
+
+func _ready() -> void:
+	_kickoff_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(3))
+	_tactics_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(2))
+	_squad_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(2))
+	_packs_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(0))
+	_album_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(1))
+	ClubIdentity.changed.connect(refresh)
+	CollectionManager.changed.connect(refresh)
+	SquadManager.changed.connect(refresh)
+	resized.connect(_apply_responsive_layout)
+	refresh()
+	_apply_responsive_layout()
+
+
+func _apply_responsive_layout() -> void:
+	if _main_box == null:
+		return
+	var stacked: bool = size.x < 1080.0
+	_main_box.vertical = stacked
+	_hero_card.custom_minimum_size.y = 250.0 if stacked else 0.0
+	_hero_card.size_flags_stretch_ratio = 1.0 if stacked else 1.25
+
+
+func _exit_tree() -> void:
+	if ClubIdentity.changed.is_connected(refresh):
+		ClubIdentity.changed.disconnect(refresh)
+	if CollectionManager.changed.is_connected(refresh):
+		CollectionManager.changed.disconnect(refresh)
+	if SquadManager.changed.is_connected(refresh):
+		SquadManager.changed.disconnect(refresh)
+
+
+func refresh() -> void:
+	if _home_badge == null:
+		return
+	_home_badge.apply_from_club(ClubIdentity.data)
+	_home_name.text = str(ClubIdentity.data.get("ClubName", "Touchline FC"))
+
+	var owned: Array[CharacterData] = CollectionManager.get_owned_characters()
+	var owned_map: Dictionary = {}
+	for p in owned:
+		owned_map[p.player_id] = p
+
+	var sum_ovr: int = 0
+	var count: int = 0
+	for pid in SquadManager.starting_slot_player_ids:
+		if owned_map.has(pid):
+			sum_ovr += (owned_map[pid] as CharacterData).overall
+			count += 1
+	var team_ovr: int = int(roundf(float(sum_ovr) / float(maxi(1, count)))) if count > 0 else 72
+
+	var form_name: String = str(SquadManager.get_current_formation().get("name", "2-3-1"))
+	_home_ovr.text = "OVR %d · %s" % [team_ovr, form_name]
+	_squad_ovr_badge.text = str(team_ovr)
+	_squad_meta.text = "%s · %d starters ready" % [form_name, count]
+
+	_album_count_badge.text = str(owned.size())
+	_album_meta.text = "%d / %d signed" % [owned.size(), PackManager.TOTAL_COLLECTIBLE_ROSTER]
+	_album_progress_fill.anchor_right = clampf(float(owned.size()) / float(maxi(1, PackManager.TOTAL_COLLECTIBLE_ROSTER)), 0.03, 1.0)
+
+	var coins: int = CollectionManager.coins
+	_packs_meta.text = "Bronze (100) · Silver (250) · Gold (500)" if coins >= 100 else "Win matches to earn coins"

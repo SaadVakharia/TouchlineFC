@@ -1,0 +1,433 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/settings_view.gd" id="1_set"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_settings.png" id="2_ico"]
+
+[node name="SettingsView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_set")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Pad" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="Scroll/Pad"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="HeaderRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GearIcon" type="TextureRect" parent="Scroll/Pad/RootVBox/HeaderRow"]
+modulate = Color(0.290196, 0.870588, 0.501961, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2_ico")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="Scroll/Pad/RootVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SectionTitle"
+text = "Settings"
+
+[node name="VersionBadge" type="Label" parent="Scroll/Pad/RootVBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "v0.4.0 · Android & Web"
+
+[node name="Columns" type="BoxContainer" parent="Scroll/Pad/RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="DisplayCol" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="GuiScaleCard" type="PanelContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeadRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Lbl" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/HeadRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "GUI Scale"
+
+[node name="ScaleReadout" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/HeadRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 18
+text = "Auto · 100%"
+
+[node name="Desc" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 16
+text = "Scales menus, text, icons and pitch HUD globally. Auto adapts for high-DPI phones."
+autowrap_mode = 3
+
+[node name="StepperRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ScaleMinusButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "−"
+
+[node name="ScalePresetFlow" type="HFlowContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
+[node name="ScaleAutoButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Auto"
+
+[node name="Scale100Button" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "1×"
+
+[node name="Scale125Button" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "1.25×"
+
+[node name="Scale150Button" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "1.5×"
+
+[node name="Scale175Button" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "1.75×"
+
+[node name="Scale200Button" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow/ScalePresetFlow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "2×"
+
+[node name="ScalePlusButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/StepperRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "+"
+
+[node name="CanvasMeta" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 15
+text = "Effective canvas: 1280×720"
+
+[node name="PreviewPanel" type="PanelContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"DeepPanel"
+
+[node name="PreviewRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/PreviewPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SampleLbl" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/PreviewPanel/PreviewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 18
+text = "Live preview · #10 Silva · 8.4"
+
+[node name="SampleBtn" type="Button" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/GuiScaleCard/VBox/PreviewPanel/PreviewRow"]
+custom_minimum_size = Vector2(88, 38)
+layout_mode = 2
+disabled = true
+theme_type_variation = &"SecondaryButton"
+text = "Sample"
+
+[node name="DisplayPrefsCard" type="PanelContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Display & Matchday"
+
+[node name="ReduceMotionRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Info" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/ReduceMotionRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/ReduceMotionRow/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Reduce motion"
+
+[node name="Sub" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/ReduceMotionRow/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "Disables foil shimmer & flip shake during pack openings."
+
+[node name="ReduceMotionToggle" type="CheckButton" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/ReduceMotionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 42)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="Rule1" type="ColorRect" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.933, 0.945, 0.937, 0.08)
+
+[node name="LinesRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Info" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/LinesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/LinesRow/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Show tactical lines by default"
+
+[node name="Sub" type="Label" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/LinesRow/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "Starts Matchday with defensive shape lines toggled on."
+
+[node name="DefaultLinesToggle" type="CheckButton" parent="Scroll/Pad/RootVBox/Columns/DisplayCol/DisplayPrefsCard/VBox/LinesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 42)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="RightCol" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="AudioCard" type="PanelContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeadRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/HeadRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Audio"
+
+[node name="TestSfxButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/HeadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 38)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Test SFX"
+
+[node name="MuteRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Lbl" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/MuteRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 18
+text = "Mute all audio"
+
+[node name="MuteToggle" type="CheckButton" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/MuteRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 42)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="Rule1" type="ColorRect" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.933, 0.945, 0.937, 0.08)
+
+[node name="SfxBlock" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LblRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/SfxBlock"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/SfxBlock/LblRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "SFX & match foley"
+
+[node name="SfxValLabel" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/SfxBlock/LblRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 18
+text = "100%"
+
+[node name="SfxSlider" type="HSlider" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/SfxBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="CrowdBlock" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LblRow" type="HBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/CrowdBlock"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/CrowdBlock/LblRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Stadium crowd ambience"
+
+[node name="CrowdValLabel" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/CrowdBlock/LblRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 18
+text = "100%"
+
+[node name="CrowdSlider" type="HSlider" parent="Scroll/Pad/RootVBox/Columns/RightCol/AudioCard/VBox/CrowdBlock"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="ClubCard" type="PanelContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol"]
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="VBox" type="VBoxContainer" parent="Scroll/Pad/RootVBox/Columns/RightCol/ClubCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Head" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/ClubCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Club & Data"
+
+[node name="CustomizeClubButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/RightCol/ClubCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+text = "Customize club name, badge & kit"
+
+[node name="ResetSettingsButton" type="Button" parent="Scroll/Pad/RootVBox/Columns/RightCol/ClubCard/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Reset settings to defaults"
+
+[node name="StatusLabel" type="Label" parent="Scroll/Pad/RootVBox/Columns/RightCol/ClubCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 15
+text = "Settings save automatically and do not affect your squad or album."
+autowrap_mode = 3
