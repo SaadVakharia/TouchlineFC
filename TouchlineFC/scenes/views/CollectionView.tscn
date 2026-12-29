@@ -1,0 +1,316 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/collection_view.gd" id="1_col"]
+[ext_resource type="PackedScene" path="res://scenes/character_preview/CharacterRenderer.tscn" id="2_rig"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_box"]
+content_margin_left = 4.0
+content_margin_top = 8.0
+content_margin_right = 4.0
+content_margin_bottom = 8.0
+bg_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pitch_box"]
+content_margin_left = 4.0
+content_margin_top = 8.0
+content_margin_right = 4.0
+content_margin_bottom = 8.0
+bg_color = Color(0.121569, 0.305882, 0.196078, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.14)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="CollectionView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_col")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="FilterBar" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CountLabel" type="Label" parent="RootVBox/FilterBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"SectionTitle"
+text = "Club album · 0 / 400"
+
+[node name="PosFilter" type="OptionButton" parent="RootVBox/FilterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+selected = 0
+item_count = 5
+popup/item_0/text = "All positions"
+popup/item_0/id = 0
+popup/item_1/text = "GK"
+popup/item_1/id = 1
+popup/item_2/text = "DEF"
+popup/item_2/id = 2
+popup/item_3/text = "MID"
+popup/item_3/id = 3
+popup/item_4/text = "ATT"
+popup/item_4/id = 4
+
+[node name="RarityFilter" type="OptionButton" parent="RootVBox/FilterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(132, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+selected = 0
+item_count = 5
+popup/item_0/text = "All rarities"
+popup/item_0/id = 0
+popup/item_1/text = "Common"
+popup/item_1/id = 1
+popup/item_2/text = "Rare"
+popup/item_2/id = 2
+popup/item_3/text = "Epic"
+popup/item_3/id = 3
+popup/item_4/text = "Legendary"
+popup/item_4/id = 4
+
+[node name="SortSelect" type="OptionButton" parent="RootVBox/FilterBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+selected = 0
+item_count = 4
+popup/item_0/text = "Sort: OVR"
+popup/item_0/id = 0
+popup/item_1/text = "Sort: Rarity"
+popup/item_1/id = 1
+popup/item_2/text = "Sort: Level"
+popup/item_2/id = 2
+popup/item_3/text = "Sort: Name"
+popup/item_3/id = 3
+
+[node name="BodySplit" type="BoxContainer" parent="RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="LeftCol" type="VBoxContainer" parent="RootVBox/BodySplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.95
+theme_override_constants/separation = 10
+
+[node name="GridScroll" type="ScrollContainer" parent="RootVBox/BodySplit/LeftCol"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CardGrid" type="GridContainer" parent="RootVBox/BodySplit/LeftCol/GridScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="PaginationBar" type="HBoxContainer" parent="RootVBox/BodySplit/LeftCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="PrevPageButton" type="Button" parent="RootVBox/BodySplit/LeftCol/PaginationBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Prev"
+
+[node name="PageInfoLabel" type="Label" parent="RootVBox/BodySplit/LeftCol/PaginationBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+text = "Page 1 / 1"
+horizontal_alignment = 1
+
+[node name="NextPageButton" type="Button" parent="RootVBox/BodySplit/LeftCol/PaginationBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 34)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Next"
+
+[node name="InspectorPanel" type="PanelContainer" parent="RootVBox/BodySplit"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"CardPanel"
+
+[node name="InspectorVBox" type="VBoxContainer" parent="RootVBox/BodySplit/InspectorPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewRow" type="HBoxContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CardPreviewBox" type="PanelContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_box")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="Label" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "Card · 48×48"
+horizontal_alignment = 1
+
+[node name="Center" type="CenterContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox/Center"]
+texture_filter = 1
+custom_minimum_size = Vector2(168, 164)
+layout_mode = 2
+
+[node name="CardViewport" type="SubViewport" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox/Center/ViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(168, 164)
+render_target_update_mode = 2
+
+[node name="InspectorCardRenderer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/CardPreviewBox/VBox/Center/ViewportContainer/CardViewport" instance=ExtResource("2_rig")]
+unique_name_in_owner = true
+position = Vector2(84, 150)
+scale = Vector2(3.5, 3.5)
+
+[node name="PitchPreviewBox" type="PanelContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pitch_box")
+
+[node name="VBox" type="VBoxContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="Label" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 15
+text = "Pitch · 24×24"
+horizontal_alignment = 1
+
+[node name="Center" type="CenterContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox/Center"]
+texture_filter = 1
+custom_minimum_size = Vector2(104, 164)
+layout_mode = 2
+
+[node name="PitchViewport" type="SubViewport" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox/Center/ViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+canvas_item_default_texture_filter = 0
+size = Vector2i(104, 164)
+render_target_update_mode = 2
+
+[node name="InspectorPitchRenderer" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox/PreviewRow/PitchPreviewBox/VBox/Center/ViewportContainer/PitchViewport" instance=ExtResource("2_rig")]
+unique_name_in_owner = true
+position = Vector2(52, 118.08)
+scale = Vector2(3.5, 3.5)
+scale_mode = 1
+
+[node name="InspectorName" type="Label" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+theme_override_font_sizes/font_size = 28
+text = "Select a player"
+horizontal_alignment = 1
+
+[node name="InspectorMeta" type="Label" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 16
+text = "POS · Rarity · Nation"
+horizontal_alignment = 1
+
+[node name="Divider" type="ColorRect" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.933, 0.945, 0.937, 0.08)
+
+[node name="InspectorStats" type="RichTextLabel" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+scroll_active = false
+
+[node name="TrainButton" type="Button" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+disabled = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+text = "Train player"
+
+[node name="TrainFeedback" type="Label" parent="RootVBox/BodySplit/InspectorPanel/InspectorVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.298039, 0.764706, 0.541176, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 3

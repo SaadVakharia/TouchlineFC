@@ -1,0 +1,207 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/pack_opening_view.gd" id="1_view"]
+[ext_resource type="PackedScene" path="res://scenes/components/PackShopCard.tscn" id="2_shop"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.054902, 0.0627451, 0.0588235, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slot"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.1, 0.12, 0.11, 0.45)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.18)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="Theme" id="Theme_empty"]
+
+[node name="PackOpeningView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_view")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="StoreHeader" type="Label" parent="RootVBox"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Scout packs"
+
+[node name="PackRow" type="HBoxContainer" parent="RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BronzePackCard" parent="RootVBox/PackRow" instance=ExtResource("2_shop")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SilverPackCard" parent="RootVBox/PackRow" instance=ExtResource("2_shop")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="GoldPackCard" parent="RootVBox/PackRow" instance=ExtResource("2_shop")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RevealHeaderRow" type="HBoxContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StatusLabel" type="Label" parent="RootVBox/RevealHeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 17
+text = "Select a pack to sign three footballers"
+
+[node name="ReduceMotionButton" type="Button" parent="RootVBox/RevealHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 36)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Reduce motion: Off"
+
+[node name="SkipButton" type="Button" parent="RootVBox/RevealHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 36)
+layout_mode = 2
+disabled = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Reveal all"
+
+[node name="StagePanel" type="PanelContainer" parent="RootVBox"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_stage")
+
+[node name="StageHost" type="Control" parent="RootVBox/StagePanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="StageShakePivot" type="Control" parent="RootVBox/StagePanel/StageHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterStage" type="CenterContainer" parent="RootVBox/StagePanel/StageHost/StageShakePivot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RevealRow" type="HBoxContainer" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Slot1" type="PanelContainer" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow"]
+custom_minimum_size = Vector2(212, 292)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="Num1" type="Label" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow/Slot1"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = SubResource("Theme_empty")
+theme_override_colors/font_color = Color(0.93, 0.95, 0.94, 0.12)
+theme_override_font_sizes/font_size = 36
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot2" type="PanelContainer" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow"]
+custom_minimum_size = Vector2(212, 292)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="Num2" type="Label" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow/Slot2"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = SubResource("Theme_empty")
+theme_override_colors/font_color = Color(0.93, 0.95, 0.94, 0.12)
+theme_override_font_sizes/font_size = 36
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot3" type="PanelContainer" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow"]
+custom_minimum_size = Vector2(212, 292)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
+
+[node name="Num3" type="Label" parent="RootVBox/StagePanel/StageHost/StageShakePivot/CenterStage/RevealRow/Slot3"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = SubResource("Theme_empty")
+theme_override_colors/font_color = Color(0.93, 0.95, 0.94, 0.12)
+theme_override_font_sizes/font_size = 36
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ParticleLayer" type="Node2D" parent="RootVBox/StagePanel/StageHost"]
+unique_name_in_owner = true
+z_index = 20
+
+[node name="StageFlash" type="ColorRect" parent="RootVBox/StagePanel/StageHost"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)

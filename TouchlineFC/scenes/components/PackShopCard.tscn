@@ -1,0 +1,116 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/cards/pack_shop_card.gd" id="1_shop"]
+[ext_resource type="Texture2D" path="res://assets/packs/pack_bronze.png" id="2_art"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.101961, 0.117647, 0.109804, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.933, 0.945, 0.937, 0.08)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="Animation" id="Animation_open_pop"]
+resource_name = "open_pop"
+length = 0.22
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("OuterHBox/PackArt:scale")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.08, 0.22),
+"transitions": PackedFloat32Array(2.0, 0.5, 1.0),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1.12, 0.9), Vector2(1, 1)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_pack"]
+_data = {
+&"open_pop": SubResource("Animation_open_pop")
+}
+
+[node name="PackShopCard" type="PanelContainer"]
+custom_minimum_size = Vector2(280, 0)
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+script = ExtResource("1_shop")
+
+[node name="OuterHBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PackArt" type="TextureRect" parent="OuterHBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(64, 88)
+layout_mode = 2
+size_flags_vertical = 4
+pivot_offset = Vector2(32, 44)
+texture = ExtResource("2_art")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="OuterHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="TierStrip" type="ColorRect" parent="OuterHBox/InfoVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 3)
+layout_mode = 2
+size_flags_horizontal = 0
+color = Color(0.803922, 0.498039, 0.196078, 1)
+
+[node name="TitleLabel" type="Label" parent="OuterHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933333, 0.945098, 0.937255, 1)
+theme_override_font_sizes/font_size = 22
+text = "Bronze pack"
+
+[node name="SubtitleLabel" type="Label" parent="OuterHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 16
+text = "3 cards · Standard scout odds"
+autowrap_mode = 3
+
+[node name="OddsLabel" type="Label" parent="OuterHBox/InfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.462745, 0.501961, 0.482353, 1)
+theme_override_font_sizes/font_size = 13
+text = "Common 72% · Rare 23% · Epic 4% · Legendary 0.5%"
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="OuterHBox/InfoVBox"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="OpenButton" type="Button" parent="OuterHBox/InfoVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"SecondaryButton"
+text = "Open · 100 coins"
+
+[node name="AnimPlayer" type="AnimationPlayer" parent="."]
+unique_name_in_owner = true
+libraries = {
+&"": SubResource("AnimationLibrary_pack")
+}

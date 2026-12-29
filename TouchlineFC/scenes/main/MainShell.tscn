@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main_shell_controller.gd" id="1_shell"]
 [ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_coins.png" id="9_coin"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_sound_on.png" id="10_sfx"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_dev.png" id="11_dev"]
+[ext_resource type="PackedScene" path="res://scenes/views/PackOpeningView.tscn" id="12_packs_view"]
+[ext_resource type="PackedScene" path="res://scenes/views/CollectionView.tscn" id="13_col_view"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 20.0
@@ -327,6 +329,15 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+
+[node name="PackOpeningView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("12_packs_view")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="CollectionView" parent="RootVBox/ContentMargin/ContentHost" instance=ExtResource("13_col_view")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="MobileBottomNav" type="PanelContainer" parent="RootVBox"]
 unique_name_in_owner = true

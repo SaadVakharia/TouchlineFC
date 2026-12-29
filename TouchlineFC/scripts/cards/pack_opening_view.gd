@@ -1,28 +1,33 @@
 class_name PackOpeningView
 extends Control
 
-## Pack shop and skippable reveal stage with trauma screen shake,
-## 16-bit pixel bursts, restrained tonal flashes, and reduce-motion toggle.
+## Pack shop and skippable reveal stage backed by res://scenes/views/PackOpeningView.tscn.
+## Uses PackShopCard.tscn, CardView.tscn, and PackBurstParticles.tscn prefabs.
 
 const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
+const CARD_SCENE: PackedScene = preload("res://scenes/components/CardView.tscn")
+const BURST_SCENE: PackedScene = preload("res://scenes/components/PackBurstParticles.tscn")
+
 const TRAUMA_DECAY: float = 2.4
 const MAX_SHAKE_OFFSET: Vector2 = Vector2(14.0, 10.0)
-
-const CARD_SCENE: PackedScene = preload("res://scenes/components/CardView.tscn")
 
 var _renderer_scene: PackedScene
 var _pack_manager: PackManager
 var _pixel_spark_tex: ImageTexture
 
-var _stage_shake_pivot: Control
-var _particle_layer: Node2D
-var _stage_flash: ColorRect
-var _reveal_row: HBoxContainer
-var _status_label: Label
-var _skip_btn: Button
-var _reduce_motion_btn: Button
-var _active_cards: Array[CardView] = []
+@onready var _bronze_card: PackShopCard = %BronzePackCard
+@onready var _silver_card: PackShopCard = %SilverPackCard
+@onready var _gold_card: PackShopCard = %GoldPackCard
+@onready var _stage_shake_pivot: Control = %StageShakePivot
+@onready var _particle_layer: Node2D = %ParticleLayer
+@onready var _stage_flash: ColorRect = %StageFlash
+@onready var _reveal_row: HBoxContainer = %RevealRow
+@onready var _status_label: Label = %StatusLabel
+@onready var _skip_btn: Button = %SkipButton
+@onready var _reduce_motion_btn: Button = %ReduceMotionButton
 
+var _shop_cards: Array[PackShopCard] = []
+var _active_cards: Array[CardView] = []
 var _trauma: float = 0.0
 var _shake_time: float = 0.0
 var _last_shake_usec: int = 0
@@ -34,7 +39,17 @@ func _ready() -> void:
 	_renderer_scene = ResourceLoader.load(RENDERER_SCENE_PATH) as PackedScene
 	_pack_manager = PackManager.new()
 	_pixel_spark_tex = _create_pixel_square_texture(6)
-	_build_layout()
+
+	_shop_cards = [_bronze_card, _silver_card, _gold_card]
+	var packs: Array = PackManager.get_packs()
+	for i in range(mini(packs.size(), _shop_cards.size())):
+		var pack: Dictionary = packs[i] as Dictionary
+		var sc: PackShopCard = _shop_cards[i]
+		sc.setup(pack, str(pack.get("id", "")) == "gold")
+		sc.open_requested.connect(_open_pack)
+
+	_reduce_motion_btn.pressed.connect(_toggle_reduce_motion)
+	_skip_btn.pressed.connect(_reveal_all_cards)
 
 
 func _process(_delta: float) -> void:
@@ -64,191 +79,11 @@ func _exit_tree() -> void:
 		_stage_shake_pivot.position = Vector2.ZERO
 
 
-func _build_layout() -> void:
-	var vbox := VBoxContainer.new()
-	vbox.anchor_right = 1.0
-	vbox.anchor_bottom = 1.0
-	vbox.add_theme_constant_override("separation", 16)
-	add_child(vbox)
-
-	var store_header := Label.new()
-	store_header.text = "Scout packs"
-	UiTheme.apply_display_font(store_header, 32)
-	store_header.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	vbox.add_child(store_header)
-
-	var pack_row := HBoxContainer.new()
-	pack_row.add_theme_constant_override("separation", 16)
-	vbox.add_child(pack_row)
-
-	for pack in PackManager.get_packs():
-		pack_row.add_child(_build_pack_tile(pack))
-
-	var reveal_header_row := HBoxContainer.new()
-	reveal_header_row.add_theme_constant_override("separation", 8)
-	vbox.add_child(reveal_header_row)
-
-	_status_label = Label.new()
-	_status_label.text = "Select a pack to sign three footballers"
-	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_status_label.add_theme_font_size_override("font_size", 17)
-	_status_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	reveal_header_row.add_child(_status_label)
-
-	_reduce_motion_btn = Button.new()
-	_reduce_motion_btn.text = "Reduce motion: Off"
-	_reduce_motion_btn.custom_minimum_size = Vector2(152, 36)
-	UiTheme.style_secondary_button(_reduce_motion_btn, 36)
-	_reduce_motion_btn.pressed.connect(_toggle_reduce_motion)
-	reveal_header_row.add_child(_reduce_motion_btn)
-
-	_skip_btn = Button.new()
-	_skip_btn.text = "Reveal all"
-	_skip_btn.custom_minimum_size = Vector2(120, 36)
-	_skip_btn.disabled = true
-	UiTheme.style_secondary_button(_skip_btn, 36)
-	_skip_btn.pressed.connect(_reveal_all_cards)
-	reveal_header_row.add_child(_skip_btn)
-
-	var stage_panel := PanelContainer.new()
-	stage_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_panel.clip_contents = true
-	stage_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_DEEP, 16, 24, 20))
-	vbox.add_child(stage_panel)
-
-	var stage_host := Control.new()
-	stage_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stage_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_panel.add_child(stage_host)
-
-	_stage_shake_pivot = Control.new()
-	_stage_shake_pivot.anchor_right = 1.0
-	_stage_shake_pivot.anchor_bottom = 1.0
-	stage_host.add_child(_stage_shake_pivot)
-
-	var center_stage := CenterContainer.new()
-	center_stage.anchor_right = 1.0
-	center_stage.anchor_bottom = 1.0
-	_stage_shake_pivot.add_child(center_stage)
-
-	_reveal_row = HBoxContainer.new()
-	_reveal_row.add_theme_constant_override("separation", 24)
-	center_stage.add_child(_reveal_row)
-
-	for s in range(3):
-		var slot := PanelContainer.new()
-		slot.custom_minimum_size = Vector2(212, 292)
-		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.10, 0.12, 0.11, 0.45), 12, 16, 16, UiTheme.HAIRLINE_STRONG, 1))
-		var num_lbl := Label.new()
-		num_lbl.text = str(s + 1)
-		num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		num_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		num_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		UiTheme.apply_display_font(num_lbl, 36)
-		num_lbl.add_theme_color_override("font_color", Color(0.93, 0.95, 0.94, 0.12))
-		slot.add_child(num_lbl)
-		_reveal_row.add_child(slot)
-
-	_particle_layer = Node2D.new()
-	_particle_layer.z_index = 20
-	stage_host.add_child(_particle_layer)
-
-	_stage_flash = ColorRect.new()
-	_stage_flash.color = Color(1.0, 1.0, 1.0, 0.0)
-	_stage_flash.anchor_right = 1.0
-	_stage_flash.anchor_bottom = 1.0
-	_stage_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_host.add_child(_stage_flash)
-
-
-func _build_pack_tile(pack: Dictionary) -> PanelContainer:
-	var pack_id: String = str(pack.get("id", "bronze"))
-	var tier_tint: Color = Color.html(str(pack.get("accent_hex", "#CD7F32")))
-	var is_featured: bool = pack_id == "gold"
-
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 12, 16, 14))
-
-	var outer_hbox := HBoxContainer.new()
-	outer_hbox.add_theme_constant_override("separation", 14)
-	panel.add_child(outer_hbox)
-
-	var pack_art := TextureRect.new()
-	pack_art.texture = ResourceLoader.load("res://assets/packs/pack_%s.png" % pack_id) as Texture2D
-	pack_art.custom_minimum_size = Vector2(64, 88)
-	pack_art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pack_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pack_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pack_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pack_art.pivot_offset = Vector2(32, 44)
-	outer_hbox.add_child(pack_art)
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 4)
-	outer_hbox.add_child(vbox)
-
-	var strip := ColorRect.new()
-	strip.color = tier_tint
-	strip.custom_minimum_size = Vector2(32, 3)
-	strip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	vbox.add_child(strip)
-
-	var title := Label.new()
-	title.text = str(pack.get("name", "Pack"))
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
-	vbox.add_child(title)
-
-	var sub := Label.new()
-	sub.text = str(pack.get("subtitle", ""))
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_size_override("font_size", 16)
-	sub.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-	vbox.add_child(sub)
-
-	var leg_pct: float = float(pack.get("legendary_weight", 0.0)) * 100.0
-	var odds := Label.new()
-	odds.text = "Common %d%% · Rare %d%% · Epic %d%% · Legendary %s%%" % [
-		int(float(pack.get("common_weight", 0.0)) * 100.0),
-		int(float(pack.get("rare_weight", 0.0)) * 100.0),
-		int(float(pack.get("epic_weight", 0.0)) * 100.0),
-		("%.1f" % leg_pct).trim_suffix(".0")
-	]
-	odds.add_theme_font_size_override("font_size", 14)
-	odds.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-	vbox.add_child(odds)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.custom_minimum_size = Vector2(0, 4)
-	vbox.add_child(spacer)
-
-	var btn := Button.new()
-	btn.text = "Open · %d coins" % int(pack.get("cost_coins", 100))
-	if is_featured:
-		UiTheme.style_primary_button(btn, 42)
-	else:
-		UiTheme.style_secondary_button(btn, 42)
-
-	btn.pressed.connect(func() -> void:
-		if not _reduce_motion:
-			var t := pack_art.create_tween()
-			t.tween_property(pack_art, "scale", Vector2(1.12, 0.90), 0.08).set_trans(Tween.TRANS_QUAD)
-			t.tween_property(pack_art, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_open_pack(pack)
-	)
-	vbox.add_child(btn)
-	return panel
-
-
 func _toggle_reduce_motion() -> void:
 	_reduce_motion = not _reduce_motion
 	_reduce_motion_btn.text = "Reduce motion: On" if _reduce_motion else "Reduce motion: Off"
+	for sc in _shop_cards:
+		sc.set_reduce_motion(_reduce_motion)
 	for card in _active_cards:
 		card.reduce_motion = _reduce_motion
 	if _reduce_motion:
@@ -340,30 +175,16 @@ func _trigger_stage_flash(tint: Color, max_alpha: float) -> void:
 
 
 func _spawn_pixel_burst(local_pos: Vector2, tint: Color, count: int, speed: float) -> void:
-	var burst := CPUParticles2D.new()
+	var burst := BURST_SCENE.instantiate() as CPUParticles2D
 	burst.position = local_pos
 	burst.texture = _pixel_spark_tex
-	burst.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	burst.emitting = true
-	burst.one_shot = true
-	burst.explosiveness = 0.92
 	burst.amount = count
-	burst.lifetime = 0.65
-	burst.spread = 180.0
-	burst.direction = Vector2.UP
 	burst.initial_velocity_min = speed * 0.45
 	burst.initial_velocity_max = speed
-	burst.gravity = Vector2(0.0, 380.0)
-	burst.damping_min = 40.0
-	burst.damping_max = 80.0
 	burst.scale_amount_min = 0.7
 	burst.scale_amount_max = 1.4
 	burst.color = tint
-
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	burst.color_ramp = grad
+	burst.emitting = true
 	_particle_layer.add_child(burst)
 
 	get_tree().create_timer(0.95, true, false, true).timeout.connect(func() -> void:

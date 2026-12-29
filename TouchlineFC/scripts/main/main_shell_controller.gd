@@ -31,8 +31,8 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 @onready var _top_club_badge: ClubBadgeControl = %ClubBadge
 @onready var _top_club_name: Label = %ClubNameLabel
 
-var _packs_view: PackOpeningView
-var _collection_view: CollectionView
+@onready var _packs_view: PackOpeningView = %PackOpeningView
+@onready var _collection_view: CollectionView = %CollectionView
 var _squad_view: SquadTacticsView
 var _match_view: MatchView
 var _lab_view: Control
@@ -84,14 +84,6 @@ func _wire_shell_controls() -> void:
 
 
 func _mount_views() -> void:
-	_packs_view = PackOpeningView.new()
-	_packs_view.anchor_right = 1.0; _packs_view.anchor_bottom = 1.0
-	_content_host.add_child(_packs_view)
-
-	_collection_view = CollectionView.new()
-	_collection_view.anchor_right = 1.0; _collection_view.anchor_bottom = 1.0
-	_content_host.add_child(_collection_view)
-
 	_squad_view = SquadTacticsView.new()
 	_squad_view.anchor_right = 1.0; _squad_view.anchor_bottom = 1.0
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
