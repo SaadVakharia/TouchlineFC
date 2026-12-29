@@ -5,6 +5,7 @@ extends Control
 ## dual-scale inspector, batch generation, and deterministic Player ID reproduction.
 
 const RENDERER_SCENE_PATH: String = "res://scenes/character_preview/CharacterRenderer.tscn"
+const CARD_SCENE: PackedScene = preload("res://scenes/components/CardView.tscn")
 const DEFAULT_BATCH_SIZE: int = 24
 
 var _renderer_scene: PackedScene
@@ -19,7 +20,7 @@ var _inspector_details: RichTextLabel
 var _id_input: LineEdit
 var _status_label: Label
 
-var _tiles: Array[CharacterCardTile] = []
+var _cards: Array[CardView] = []
 var _batch_counter: int = 1
 
 
@@ -107,7 +108,7 @@ func _build_layout() -> void:
 	body_hbox.add_child(scroll)
 
 	_grid = GridContainer.new()
-	_grid.columns = 4
+	_grid.columns = 3
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
@@ -242,20 +243,23 @@ func _reproduce_entered_id() -> void:
 func _populate_grid(chars: Array[CharacterData]) -> void:
 	for child in _grid.get_children():
 		child.queue_free()
-	_tiles.clear()
+	_cards.clear()
 	for c in chars:
-		var tile := CharacterCardTile.new()
-		tile.setup(c, _renderer_scene)
-		tile.selected.connect(_select_character)
-		_grid.add_child(tile)
-		_tiles.append(tile)
+		var card := CARD_SCENE.instantiate() as CardView
+		_grid.add_child(card)
+		card.setup(c, _renderer_scene, false)
+		card.clicked.connect(func(cv: CardView) -> void:
+			if cv.character != null:
+				_select_character(cv.character)
+		)
+		_cards.append(card)
 	if not chars.is_empty():
 		_select_character(chars[0])
 
 
 func _select_character(c: CharacterData) -> void:
-	for tile in _tiles:
-		tile.set_selected(tile.character != null and tile.character.player_id == c.player_id)
+	for card in _cards:
+		card.set_selected(card.character != null and card.character.player_id == c.player_id)
 	_inspector_card_renderer.apply_character(c)
 	_inspector_pitch_renderer.apply_character(c)
 	_id_input.text = c.player_id
