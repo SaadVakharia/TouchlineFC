@@ -37,6 +37,7 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 @onready var _match_view: MatchView = %MatchdayView
 @onready var _lab_view: Control = %CharacterPreview
 @onready var _settings_view: SettingsView = %SettingsView
+@onready var _league_view: LeagueView = %LeagueView
 @onready var _club_designer: ClubDesignerModal = %ClubDesignerModal
 
 var _current_tab: int = 5
@@ -167,6 +168,7 @@ func _mount_views() -> void:
 	_hub_view.navigate_requested.connect(show_tab)
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
 	_settings_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
+	_league_view.kickoff_requested.connect(func() -> void: show_tab(3))
 	_match_view.home_requested.connect(func() -> void: show_tab(5))
 
 
@@ -206,6 +208,9 @@ func show_tab(index: int) -> void:
 	_match_view.visible = index == 3
 	_lab_view.visible = index == 4
 	_settings_view.visible = index == 6
+	_league_view.visible = index == 7
+	if index == 7 and _league_view != null:
+		_league_view.refresh()
 
 	var is_match: bool = index == 3
 	_top_nav_panel.visible = not is_match
@@ -218,6 +223,7 @@ func show_tab(index: int) -> void:
 		2: _section_crumb.text = "· Squad & tactics"
 		4: _section_crumb.text = "· Generator lab"
 		6: _section_crumb.text = "· Settings"
+		7: _section_crumb.text = "· 8-Club League"
 	_apply_content_margins()
 	_apply_responsive_nav()
 
@@ -231,6 +237,8 @@ func show_tab(index: int) -> void:
 		_squad_view.ensure_fresh()
 	elif index == 6:
 		_settings_view.refresh()
+	elif index == 7:
+		_league_view.refresh()
 
 
 func _update_currency_hud() -> void:
@@ -259,6 +267,7 @@ func _check_cli_modes() -> void:
 	var run_match_test: bool = false
 	var run_touch_test: bool = false
 	var run_fk_test: bool = false
+	var run_sp_test: bool = false
 	var run_perf: bool = false
 	var mobile_capture: bool = false
 
@@ -279,9 +288,15 @@ func _check_cli_modes() -> void:
 			run_touch_test = true
 		elif arg == "--test-freekicks":
 			run_fk_test = true
+		elif arg == "--test-setpieces":
+			run_sp_test = true
 		elif arg == "--profile-perf":
 			run_perf = true
 
+	if run_sp_test:
+		var sp_ok: bool = _run_set_pieces_and_roles_test()
+		get_tree().quit(0 if sp_ok else 1)
+		return
 	if run_fk_test:
 		_run_free_kick_sim()
 		get_tree().quit(0)
@@ -341,6 +356,17 @@ func _check_cli_modes() -> void:
 			await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png(out_dir.path_join("04_matchday_lineups.png"))
 			_match_view.set_right_tab_for_capture(0)
+	show_tab(7)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("07_league_table.png"))
+	for pair in [[1, "07_league_fixtures.png"], [2, "07_league_players.png"], [3, "07_league_clubs.png"], [4, "07_league_history.png"]]:
+		_league_view._select_tab(int(pair[0]))
+		await get_tree().process_frame
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out_dir.path_join(str(pair[1])))
+	_league_view._select_tab(0)
 	show_tab(6)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -559,6 +585,118 @@ static func _build_lineup(gen: CharacterGenerator, prefix: String, form: Diction
 		var sl: Dictionary = slots[i] as Dictionary
 		out.append({"player": gen.generate_by_id("%s-%d" % [prefix, i], int(sl["position"]), rarity), "slot": sl})
 	return out
+
+
+func _run_set_pieces_and_roles_test() -> bool:
+	var ok: bool = true
+	var gen := CharacterGenerator.new()
+	var f: Dictionary = MatchFormatConfig.get_formations()[1] # 3-2-1 Christmas Tree (only 1 ATT!)
+	var h_lineup: Array = _build_lineup(gen, "SP-H", f, CharacterEnums.PlayerRarity.RARE)
+	var a_lineup: Array = _build_lineup(gen, "SP-A", f, CharacterEnums.PlayerRarity.RARE)
+	var roles: Dictionary = {
+		"captain": (h_lineup[1]["player"] as CharacterData).player_id,
+		"penalty": (h_lineup[6]["player"] as CharacterData).player_id,
+		"corner_left": (h_lineup[4]["player"] as CharacterData).player_id,
+		"corner_right": (h_lineup[5]["player"] as CharacterData).player_id,
+		"fk_short": (h_lineup[6]["player"] as CharacterData).player_id,
+		"fk_long": (h_lineup[4]["player"] as CharacterData).player_id,
+		"own_fk_primary": (h_lineup[2]["player"] as CharacterData).player_id,
+		"own_fk_secondary": (h_lineup[3]["player"] as CharacterData).player_id,
+	}
+
+	print("=== SET PIECES & SPECIALIST ROLES TEST ===")
+
+	# 1. Throw-ins: 0 self-passes across 12 scenarios
+	var self_passes: int = 0
+	for i in range(12):
+		var eng := MatchSimulationEngine.new()
+		var ht := TacticsConfig.new(); ht.formation_id = str(f["id"]); ht.style = i % 5; ht.tempo = 30 + (i % 3) * 30
+		eng.start_match("THW-%d" % i, "H", h_lineup, ht, "A", a_lineup, TacticsConfig.new())
+		eng.debug_force_throw_in(true, Vector2(220.0 + float(i * 42), 20.0 if i % 2 == 0 else MatchSimulationEngine.PITCH_HEIGHT - 20.0))
+		for _s in range(260):
+			eng.step(1.0 / 60.0)
+		self_passes += int(eng.debug_get_set_piece_debug_snapshot()["self_passes"])
+	print("  [THROW-IN] self_passes=%d (expect 0)" % self_passes)
+	if self_passes != 0: ok = false
+
+	# 2. Corners: dynamic box count (2/3/4) + L/R takers + trailing 85'+ GK push
+	for spec in [["Low Mentality", 25, 0, 2, 2], ["Balanced", 55, 0, 3, 3], ["Attack", 82, 0, 4, 4]]:
+		var eng := MatchSimulationEngine.new()
+		var ht := TacticsConfig.new(); ht.formation_id = str(f["id"]); ht.mentality = int(spec[1])
+		eng.start_match("CK-%s" % str(spec[0]), "H", h_lineup, ht, "A", a_lineup, TacticsConfig.new())
+		eng.set_home_specialist_roles(roles)
+		eng.debug_force_corner(true, Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, 22.0))
+		var snap: Dictionary = eng.debug_get_set_piece_debug_snapshot()
+		var cnt: int = int(snap["att_in_box"])
+		var pass_c: bool = cnt >= int(spec[3]) and cnt <= int(spec[4]) and str(snap["taker_id"]) == str(roles["corner_left"])
+		print("  [CORNER-L %-14s] att_in_box=%d taker=%s ok=%s" % [str(spec[0]), cnt, str(snap["role_tag"]), str(pass_c)])
+		if not pass_c: ok = false
+
+	# Right corner taker check + trailing 85'+ GK in box
+	var eng_cr := MatchSimulationEngine.new()
+	var ht_cr := TacticsConfig.new(); ht_cr.formation_id = str(f["id"]); ht_cr.mentality = 80
+	eng_cr.start_match("CK-R-LATE", "H", h_lineup, ht_cr, "A", a_lineup, TacticsConfig.new())
+	eng_cr.set_home_specialist_roles(roles)
+	eng_cr._half_time_triggered = true
+	eng_cr.elapsed_play_seconds = 86.0
+	eng_cr.stats.away_goals = 1
+	eng_cr.debug_force_corner(true, Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, MatchSimulationEngine.PITCH_HEIGHT - 22.0))
+	var snap_cr: Dictionary = eng_cr.debug_get_set_piece_debug_snapshot()
+	var cr_ok: bool = str(snap_cr["taker_id"]) == str(roles["corner_right"]) and bool(snap_cr["gk_in_opp_box"])
+	print("  [CORNER-R 86' trailing] taker_ok=%s gk_in_opp_box=%s" % [str(str(snap_cr["taker_id"]) == str(roles["corner_right"])), str(snap_cr["gk_in_opp_box"])])
+	if not cr_ok: ok = false
+
+	# 3. Attacking FK: runners inside box + Short vs Long specialist
+	var eng_fks := MatchSimulationEngine.new()
+	eng_fks.start_match("FK-S", "H", h_lineup, TacticsConfig.new(), "A", a_lineup, TacticsConfig.new())
+	eng_fks.set_home_specialist_roles(roles)
+	eng_fks.debug_force_free_kick(true, Vector2(730.0, 220.0))
+	var sn_fks: Dictionary = eng_fks.debug_get_set_piece_debug_snapshot()
+	var fks_ok: bool = int(sn_fks["att_in_box"]) >= 2 and str(sn_fks["taker_id"]) == str(roles["fk_short"])
+	print("  [FK-SHORT] att_in_box=%d taker_ok=%s" % [int(sn_fks["att_in_box"]), str(str(sn_fks["taker_id"]) == str(roles["fk_short"]))])
+	if not fks_ok: ok = false
+
+	var eng_fkl := MatchSimulationEngine.new()
+	eng_fkl.start_match("FK-L", "H", h_lineup, TacticsConfig.new(), "A", a_lineup, TacticsConfig.new())
+	eng_fkl.set_home_specialist_roles(roles)
+	eng_fkl.debug_force_free_kick(true, Vector2(460.0, 260.0))
+	var sn_fkl: Dictionary = eng_fkl.debug_get_set_piece_debug_snapshot()
+	var fkl_ok: bool = str(sn_fkl["taker_id"]) == str(roles["fk_long"])
+	print("  [FK-LONG ] taker_ok=%s role=%s" % [str(fkl_ok), str(sn_fkl["role_tag"])])
+	if not fkl_ok: ok = false
+
+	# 4. Own-half FK: Primary vs Smart GK Override
+	var eng_own := MatchSimulationEngine.new()
+	var ht_own := TacticsConfig.new(); ht_own.mentality = 50; ht_own.tempo = 55
+	eng_own.start_match("FK-OWN", "H", h_lineup, ht_own, "A", a_lineup, TacticsConfig.new())
+	eng_own.set_home_specialist_roles(roles)
+	eng_own.debug_force_free_kick(true, Vector2(235.0, 280.0))
+	var sn_own: Dictionary = eng_own.debug_get_set_piece_debug_snapshot()
+	var own_ok: bool = not bool(sn_own["taker_is_gk"]) and str(sn_own["taker_id"]) == str(roles["own_fk_primary"])
+	print("  [FK-OWN normal] taker_is_gk=%s primary_ok=%s" % [str(sn_own["taker_is_gk"]), str(own_ok)])
+	if not own_ok: ok = false
+
+	for ov in [["too_close_150", 150.0, 50, 55, 10.0, 0], ["high_ment_80", 235.0, 80, 55, 10.0, 0], ["late_trailing", 235.0, 50, 55, 78.0, 1]]:
+		var eo := MatchSimulationEngine.new()
+		var ho := TacticsConfig.new(); ho.mentality = int(ov[2]); ho.tempo = int(ov[3])
+		eo.start_match("FK-OV-%s" % str(ov[0]), "H", h_lineup, ho, "A", a_lineup, TacticsConfig.new())
+		eo.set_home_specialist_roles(roles)
+		eo._half_time_triggered = float(ov[4]) >= 45.0
+		eo.elapsed_play_seconds = float(ov[4])
+		eo.stats.away_goals = int(ov[5])
+		eo.debug_force_free_kick(true, Vector2(float(ov[1]), 280.0))
+		var sno: Dictionary = eo.debug_get_set_piece_debug_snapshot()
+		print("  [FK-OV %-14s] gk_override=%s taker_is_gk=%s" % [str(ov[0]), str(sno["gk_override"]), str(sno["taker_is_gk"])])
+		if not bool(sno["taker_is_gk"]): ok = false
+
+	# 5. LeagueManager integrity check
+	var rr: Array = LeagueManager._build_double_round_robin()
+	var lg_ok: bool = rr.size() == 14
+	print("  [LEAGUE] rounds=%d ok=%s" % [rr.size(), str(lg_ok)])
+	if not lg_ok: ok = false
+
+	print("=== SET PIECES TEST %s ===" % ("PASS" if ok else "FAIL"))
+	return ok
 
 
 func _run_free_kick_sim() -> void:

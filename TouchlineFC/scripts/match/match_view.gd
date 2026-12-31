@@ -426,6 +426,7 @@ func _ready() -> void:
 	_engine.sound_triggered.connect(_on_match_sound_triggered)
 	_engine.var_check_started.connect(_on_var_check_started)
 	_engine.var_check_resolved.connect(_on_var_check_resolved)
+	_engine.set_piece_spotlight.connect(_on_set_piece_spotlight)
 	_engine.match_finished.connect(_on_match_finished)
 	ClubIdentity.changed.connect(_on_club_identity_changed)
 
@@ -1170,32 +1171,32 @@ func start_new_live_match() -> void:
 
 	var avg_ovr: int = int(roundf(float(sum_ovr) / float(maxi(1, home_lineup.size()))))
 	var bot_rarity: int = CharacterEnums.PlayerRarity.EPIC if avg_ovr >= 86 else (CharacterEnums.PlayerRarity.RARE if avg_ovr >= 76 else CharacterEnums.PlayerRarity.COMMON)
-	var bot_seed: int = _match_counter; _match_counter += 1
-	var bot_name: String = BOT_CLUB_NAMES[bot_seed % BOT_CLUB_NAMES.size()]
+	var fx: Dictionary = LeagueManager.get_next_user_fixture()
+	var bot_seed: int = int(fx["season"]) * 100 + int(fx["matchday"]) * 10 + int(fx["club_id"]); _match_counter += 1
+	var bot_name: String = str(fx["name"])
 	var formations: Array[Dictionary] = MatchFormatConfig.get_formations()
-	var bot_form: Dictionary = formations[bot_seed % formations.size()]
+	var bot_form: Dictionary = formations[int(fx["formation_idx"]) % formations.size()]
 	var bot_slots: Array = bot_form["slots"] as Array
 	var bot_lineup: Array = []
 	for i in range(bot_slots.size()):
 		var sl: Dictionary = bot_slots[i] as Dictionary
-		bot_lineup.append({"player": gen.generate_by_id("BOT-%d-P%d" % [bot_seed, i], int(sl["position"]), bot_rarity), "slot": sl})
+		bot_lineup.append({"player": gen.generate_by_id("BOT-%d-P%d" % [int(fx["club_id"]), i], int(sl["position"]), bot_rarity), "slot": sl})
 
 	var bot_tac := TacticsConfig.new()
 	bot_tac.formation_id = str(bot_form["id"]); bot_tac.style = bot_seed % 5; bot_tac.pressing = 50; bot_tac.mentality = 50; bot_tac.tempo = 55
 
-	var away_hexes: Array[String] = ["#E1424A", "#2563EB", "#F97316", "#9333EA", "#0EA5E9", "#DC2626", "#D97706", "#4F46E5"]
-	var away_pats: Array[String] = ["solid", "stripes", "hoops", "chest_band", "sash", "halves"]
-	_away_kit_hex = away_hexes[bot_seed % away_hexes.size()]
-	_away_kit_pattern = away_pats[bot_seed % away_pats.size()]
-	_away_badge_shape = bot_seed % 6
-	_away_badge_emblem = int(bot_seed / 3) % 6
+	_away_kit_hex = str(fx["kit_hex"])
+	_away_kit_pattern = str(fx["kit_pattern"])
+	_away_badge_shape = int(fx["badge_shape"])
+	_away_badge_emblem = int(fx["badge_emblem"])
 	_away_badge.apply(_away_badge_shape, _away_badge_emblem, _away_kit_hex, "#F8FAFC")
 	_home_corner_hud.set_team_accent(Color.html(str(ClubIdentity.data.get("KitPrimaryHex", "#1FA968"))))
 	_home_name_label.text = str(ClubIdentity.data.get("ClubName", "Touchline FC"))
 	_away_name_label.text = bot_name
 	_away_corner_hud.set_team_accent(Color.html(_away_kit_hex))
 
-	_engine.start_match("MATCH-%d-%d" % [bot_seed, Time.get_ticks_usec() % 10000], str(ClubIdentity.data.get("ClubName", "Touchline FC")), home_lineup, SquadManager.tactics, bot_name, bot_lineup, bot_tac)
+	_engine.start_match("MATCH-S%d-MD%d-C%d" % [int(fx["season"]), int(fx["matchday"]), int(fx["club_id"])], str(ClubIdentity.data.get("ClubName", "Touchline FC")), home_lineup, SquadManager.tactics, bot_name, bot_lineup, bot_tac)
+	_engine.set_home_specialist_roles(SquadManager.get_resolved_specialist_roles_copy())
 
 	var bench_p: Array = []
 	for sid in SquadManager.sub_player_ids:
@@ -1421,11 +1422,28 @@ func _on_commentary(line: String) -> void:
 		_ticker_style.border_color = col
 
 
+func _on_set_piece_spotlight(_sp_type: int, for_home: bool, _taker: MatchSimulationEngine.MatchAgent, role_tag: String, detail_text: String) -> void:
+	if _ticker_panel == null:
+		return
+	var col: Color = Color.html("#34B36E") if for_home else Color.html("#FB7185")
+	_ticker_min_label.text = _engine.formatted_clock if _engine != null else "00'"
+	_ticker_badge_label.text = role_tag
+	_ticker_badge_label.add_theme_color_override("font_color", col.lightened(0.24))
+	_ticker_badge_style.bg_color = Color(col.r * 0.24, col.g * 0.24, col.b * 0.24, 0.94)
+	_ticker_text_label.text = detail_text
+	_ticker_base_accent = col
+	_ticker_flash_timer = 0.85
+	_ticker_style.border_color = col
+
+
 func _on_match_finished() -> void:
 	if _reward_paid: return
 	_reward_paid = true
 	AudioManager.play_whistle(); AudioManager.play_crowd_roar(); AudioManager.set_match_crowd_ambience(false)
 	var reward: int = 250 if _engine.stats.home_goals > _engine.stats.away_goals else (120 if _engine.stats.home_goals == _engine.stats.away_goals else 60)
+	var lres: Dictionary = LeagueManager.record_user_match(_engine.stats.home_goals, _engine.stats.away_goals)
+	if bool(lres.get("season_finished", false)):
+		reward += int(lres.get("season_bonus", 0))
 	_last_reward = reward; _summary_btn.visible = true; _pause_btn.disabled = true
 	CollectionManager.begin_batch()
 	var home_ids: Array = []
@@ -1434,9 +1452,14 @@ func _on_match_finished() -> void:
 			home_ids.append(a.player.player_id)
 			if a.yellow_cards > 0: CollectionManager.record_yellow_card(a.player.player_id)
 	CollectionManager.record_match_appearance(home_ids)
-	CollectionManager.add_coins(reward)
+	CollectionManager.add_coins(250 if _engine.stats.home_goals > _engine.stats.away_goals else (120 if _engine.stats.home_goals == _engine.stats.away_goals else 60))
 	CollectionManager.end_batch()
-	_on_commentary("Match reward: +%d coins added to club budget" % reward)
+	var prev_r: int = int(lres.get("prev_rank", 1))
+	var new_r: int = int(lres.get("new_rank", 1))
+	var rank_note: String = "League table: %s -> %s" % [LeagueManager.format_ordinal(prev_r), LeagueManager.format_ordinal(new_r)]
+	if bool(lres.get("season_finished", false)):
+		rank_note = "Season complete (%s)! +%d bonus coins" % [LeagueManager.format_ordinal(new_r), int(lres.get("season_bonus", 0))]
+	_on_commentary("%s · +%d coins" % [rank_note, reward])
 	_kickoff_btn.text = "Play next match"
 	_ft_overlay.open(_engine, reward, _agent_kit)
 
@@ -1602,6 +1625,12 @@ func _refresh_live_ratings_pane() -> void:
 		for p in pills_box.get_children(): p.queue_free()
 		if a.match_goals > 0: pills_box.add_child(_make_sidebar_pill("matchday", str(a.match_goals), Color(0.08, 0.30, 0.16, 1.0), Color.html("#4ADE80")))
 		if a.match_assists > 0: pills_box.add_child(_make_sidebar_pill("pass", str(a.match_assists), Color(0.06, 0.24, 0.30, 1.0), Color.html("#67E8F9")))
+		if _engine.is_agent_captain(a):
+			var cap_b := PanelContainer.new(); cap_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cap_b.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#FACC15"), 4, 3, 0, Color.html("#713F12"), 1))
+			var cap_t := Label.new(); cap_t.text = "C"; cap_t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cap_t.add_theme_font_size_override("font_size", 11); cap_t.add_theme_color_override("font_color", Color.html("#111827"))
+			cap_b.add_child(cap_t); pills_box.add_child(cap_b)
 		if a.slot_role == CharacterEnums.PlayerPosition.GK and a.match_saves > 0: pills_box.add_child(_make_sidebar_pill("save", str(a.match_saves), Color(0.28, 0.21, 0.06, 1.0), Color.html("#F2B738")))
 		elif a.match_tackles > 0: pills_box.add_child(_make_sidebar_pill("tackling", str(a.match_tackles), UiTheme.BG_RAISED, UiTheme.TEXT_SECONDARY))
 		if a.sent_off: pills_box.add_child(_make_card_dot(Color.html("#EF4444")))

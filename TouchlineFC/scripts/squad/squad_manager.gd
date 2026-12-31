@@ -5,6 +5,26 @@ extends Node
 
 const SAVE_PATH: String = "user://fiveaside_squad.json"
 const MAX_MATCHDAY_SUBS: int = 5
+const SPECIALIST_ROLE_KEYS: Array[String] = [
+	"captain",
+	"penalty",
+	"corner_left",
+	"corner_right",
+	"fk_short",
+	"fk_long",
+	"own_fk_primary",
+	"own_fk_secondary",
+]
+const SPECIALIST_ROLE_LABELS: Dictionary = {
+	"captain": "Captain",
+	"penalty": "Penalty taker",
+	"corner_left": "Corner (Left)",
+	"corner_right": "Corner (Right)",
+	"fk_short": "FK Short / Direct",
+	"fk_long": "FK Long / Cross",
+	"own_fk_primary": "Own-half FK #1",
+	"own_fk_secondary": "Own-half FK #2",
+}
 
 signal changed
 
@@ -13,6 +33,7 @@ var starting_slot_player_ids: Array[String] = []
 var sub_player_ids: Array[String] = []
 var custom_slot_positions: Array[Vector2] = []
 var jersey_numbers: Dictionary = {} # player_id -> int
+var specialist_roles: Dictionary = {} # role_key -> player_id
 
 var has_custom_shape: bool:
 	get:
@@ -353,6 +374,131 @@ func ensure_valid_lineup() -> void:
 			if not sid.is_empty():
 				prioritize_starter_jersey_numbers(false)
 				break
+	_ensure_specialist_roles_valid()
+
+
+func set_specialist_role(role_key: String, player_id: String) -> void:
+	if not SPECIALIST_ROLE_KEYS.has(role_key):
+		return
+	specialist_roles[role_key] = player_id
+	save_now()
+	changed.emit()
+
+
+func get_specialist_role(role_key: String) -> String:
+	return str(specialist_roles.get(role_key, ""))
+
+
+func auto_assign_specialist_roles(notify: bool = true) -> void:
+	var owned_map: Dictionary = _owned_map()
+	var slots: Array[Dictionary] = get_active_slots()
+	var starters: Array[Dictionary] = []
+	for i in range(mini(slots.size(), starting_slot_player_ids.size())):
+		var pid: String = starting_slot_player_ids[i]
+		if owned_map.has(pid):
+			starters.append({"id": pid, "player": owned_map[pid] as CharacterData, "slot": slots[i]})
+	if starters.is_empty():
+		return
+
+	var P := CharacterEnums.PlayerPosition
+	var outfield: Array[Dictionary] = []
+	var def_mid: Array[Dictionary] = []
+	for e in starters:
+		var sp: int = int((e["slot"] as Dictionary)["position"])
+		if sp != P.GK:
+			outfield.append(e)
+		if sp == P.DEF or sp == P.MID:
+			def_mid.append(e)
+	if outfield.is_empty():
+		outfield = starters.duplicate()
+	if def_mid.is_empty():
+		def_mid = outfield.duplicate()
+
+	# Captain: highest OVR starter
+	var by_ovr: Array[Dictionary] = starters.duplicate()
+	by_ovr.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["player"] as CharacterData).overall > (b["player"] as CharacterData).overall
+	)
+	specialist_roles["captain"] = str(by_ovr[0]["id"])
+
+	# Penalty: highest SHO outfielder
+	var by_sho: Array[Dictionary] = outfield.duplicate()
+	by_sho.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["player"] as CharacterData).shooting > (b["player"] as CharacterData).shooting
+	)
+	specialist_roles["penalty"] = str(by_sho[0]["id"])
+
+	# FK Short / Direct: best SHO * 0.65 + PAS * 0.35
+	var by_fks: Array[Dictionary] = outfield.duplicate()
+	by_fks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa := a["player"] as CharacterData
+		var pb := b["player"] as CharacterData
+		return (pa.shooting * 0.65 + pa.passing * 0.35) > (pb.shooting * 0.65 + pb.passing * 0.35)
+	)
+	specialist_roles["fk_short"] = str(by_fks[0]["id"])
+
+	# FK Long / Delivery: highest PAS outfielder
+	var by_pas: Array[Dictionary] = outfield.duplicate()
+	by_pas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["player"] as CharacterData).passing > (b["player"] as CharacterData).passing
+	)
+	specialist_roles["fk_long"] = str(by_pas[0]["id"])
+
+	# Corner Left: highest PAS preferring left-side normalized_pos.x < 0.5
+	var by_cl: Array[Dictionary] = outfield.duplicate()
+	by_cl.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ax: float = ((a["slot"] as Dictionary)["normalized_pos"] as Vector2).x
+		var bx: float = ((b["slot"] as Dictionary)["normalized_pos"] as Vector2).x
+		var sa: float = float((a["player"] as CharacterData).passing) + (8.0 if ax < 0.48 else 0.0)
+		var sb: float = float((b["player"] as CharacterData).passing) + (8.0 if bx < 0.48 else 0.0)
+		return sa > sb
+	)
+	specialist_roles["corner_left"] = str(by_cl[0]["id"])
+
+	# Corner Right: highest PAS preferring right-side normalized_pos.x >= 0.5
+	var by_cr: Array[Dictionary] = outfield.duplicate()
+	by_cr.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ax: float = ((a["slot"] as Dictionary)["normalized_pos"] as Vector2).x
+		var bx: float = ((b["slot"] as Dictionary)["normalized_pos"] as Vector2).x
+		var sa: float = float((a["player"] as CharacterData).passing) + (8.0 if ax > 0.52 else 0.0)
+		var sb: float = float((b["player"] as CharacterData).passing) + (8.0 if bx > 0.52 else 0.0)
+		return sa > sb
+	)
+	specialist_roles["corner_right"] = str(by_cr[0]["id"])
+
+	# Own-half FK #1 and #2: best DEF/MID passers
+	def_mid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["player"] as CharacterData).passing > (b["player"] as CharacterData).passing
+	)
+	specialist_roles["own_fk_primary"] = str(def_mid[0]["id"])
+	specialist_roles["own_fk_secondary"] = str(def_mid[1]["id"] if def_mid.size() >= 2 else def_mid[0]["id"])
+
+	if notify:
+		save_now()
+		changed.emit()
+
+
+func _ensure_specialist_roles_valid() -> void:
+	var starter_set: Dictionary = {}
+	for sid in starting_slot_player_ids:
+		if not sid.is_empty():
+			starter_set[sid] = true
+	if starter_set.is_empty():
+		return
+	var missing_any: bool = false
+	for k in SPECIALIST_ROLE_KEYS:
+		var pid: String = str(specialist_roles.get(k, ""))
+		if pid.is_empty() or not starter_set.has(pid):
+			missing_any = true
+			break
+	if missing_any:
+		auto_assign_specialist_roles(false)
+		save_now()
+
+
+func get_resolved_specialist_roles_copy() -> Dictionary:
+	_ensure_specialist_roles_valid()
+	return specialist_roles.duplicate()
 
 
 func compute_team_summary() -> Dictionary:
@@ -399,6 +545,7 @@ func save_now() -> void:
 		"SubPlayerIds": sub_player_ids,
 		"CustomSlotPositions": custom_dtos,
 		"JerseyNumbers": jersey_numbers,
+		"SpecialistRoles": specialist_roles,
 		"Tactics": tactics.to_dict(),
 	}
 	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -449,3 +596,9 @@ func load_save() -> void:
 	if j_dict is Dictionary:
 		for k in (j_dict as Dictionary).keys():
 			jersey_numbers[str(k)] = int((j_dict as Dictionary)[k])
+
+	specialist_roles.clear()
+	var sr_dict: Variant = dto.get("SpecialistRoles", {})
+	if sr_dict is Dictionary:
+		for k in (sr_dict as Dictionary).keys():
+			specialist_roles[str(k)] = str((sr_dict as Dictionary)[k])

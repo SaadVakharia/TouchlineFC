@@ -12,17 +12,23 @@ signal open_club_designer_requested
 @onready var _home_badge: ClubBadgeControl = %HubHomeBadge
 @onready var _home_name: Label = %HubHomeName
 @onready var _home_ovr: Label = %HubHomeOvr
+@onready var _away_badge: ClubBadgeControl = %AwayBadge
+@onready var _away_name: Label = %AwayName
+@onready var _away_meta: Label = %AwayMeta
 @onready var _kickoff_btn: Button = %HubKickoffButton
 @onready var _tactics_btn: Button = %HubTacticsButton
 @onready var _squad_btn: Button = %HubSquadTile
 @onready var _packs_btn: Button = %HubPacksTile
 @onready var _album_btn: Button = %HubAlbumTile
+@onready var _league_btn: Button = %LeagueTile
 @onready var _squad_meta: Label = %HubSquadMeta
 @onready var _squad_ovr_badge: Label = %HubSquadOvrBadge
 @onready var _album_meta: Label = %HubAlbumMeta
 @onready var _album_count_badge: Label = %HubAlbumCountBadge
 @onready var _album_progress_fill: ColorRect = %HubAlbumProgressFill
 @onready var _packs_meta: Label = %HubPacksMeta
+@onready var _league_rank_badge: Label = %HubLeagueRankBadge
+@onready var _league_meta: Label = %HubLeagueMeta
 
 
 func _ready() -> void:
@@ -31,9 +37,11 @@ func _ready() -> void:
 	_squad_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(2))
 	_packs_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(0))
 	_album_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(1))
+	_league_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(7))
 	ClubIdentity.changed.connect(refresh)
 	CollectionManager.changed.connect(refresh)
 	SquadManager.changed.connect(refresh)
+	LeagueManager.changed.connect(refresh)
 	resized.connect(_apply_responsive_layout)
 	refresh()
 	_apply_responsive_layout()
@@ -55,6 +63,8 @@ func _exit_tree() -> void:
 		CollectionManager.changed.disconnect(refresh)
 	if SquadManager.changed.is_connected(refresh):
 		SquadManager.changed.disconnect(refresh)
+	if LeagueManager.changed.is_connected(refresh):
+		LeagueManager.changed.disconnect(refresh)
 
 
 func refresh() -> void:
@@ -87,3 +97,14 @@ func refresh() -> void:
 
 	var coins: int = CollectionManager.coins
 	_packs_meta.text = "Bronze (100) · Silver (250) · Gold (500)" if coins >= 100 else "Win matches to earn coins"
+
+	# Live 8-club league fixture & standings
+	var fx: Dictionary = LeagueManager.get_next_user_fixture()
+	var user_rank: int = int(fx["user_rank"])
+	var opp_rank: int = int(fx["rank"])
+	_away_badge.apply(int(fx["badge_shape"]), int(fx["badge_emblem"]), str(fx["kit_hex"]), "#F8FAFC")
+	_away_name.text = str(fx["name"])
+	_away_meta.text = "%s · MD %d/%d · 7v7" % [LeagueManager.format_ordinal(opp_rank), int(fx["matchday"]), int(fx["total_matchdays"])]
+	_home_ovr.text = "%s · OVR %d · %s" % [LeagueManager.format_ordinal(user_rank), team_ovr, form_name]
+	_league_rank_badge.text = LeagueManager.format_ordinal(user_rank)
+	_league_meta.text = "S%d · MD %d/%d · %d pts" % [int(fx["season"]), int(fx["matchday"]), int(fx["total_matchdays"]), int(fx["user_pts"])]

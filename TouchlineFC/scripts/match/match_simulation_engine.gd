@@ -196,6 +196,7 @@ signal added_time_announced(extra_minutes: int)
 signal sound_triggered(kind: int)
 signal var_check_started(reason: int, for_home: bool, subject_name: String)
 signal var_check_resolved(reason: int, for_home: bool, outcome_label: String, overturned: bool)
+signal set_piece_spotlight(sp_type: int, for_home: bool, taker: MatchAgent, role_tag: String, detail_text: String)
 signal match_finished
 
 # Public state
@@ -221,6 +222,8 @@ var home_club_name: String = "Touchline FC"
 var away_club_name: String = "Metro Rovers"
 var home_tactics: TacticsConfig = TacticsConfig.new()
 var away_tactics: TacticsConfig = TacticsConfig.new()
+var home_specialist_roles: Dictionary = {}
+var away_specialist_roles: Dictionary = {}
 var referee_strictness: int = 3
 
 var ball_pos: Vector2 = Vector2(PITCH_WIDTH * 0.5, PITCH_HEIGHT * 0.5)
@@ -290,6 +293,11 @@ var _var_spot: Vector2 = Vector2.ZERO
 var _var_pending_confirmed: bool = false
 
 var _set_piece_taker: MatchAgent = null
+var _throw_in_taker: MatchAgent = null
+var _throw_in_immune_timer: float = 0.0
+var _last_set_piece_role_tag: String = ""
+var _last_set_piece_gk_override: bool = false
+var _last_throw_self_passes: int = 0
 var _penalty_aim_choice: int = -1
 var _penalty_dive_choice: int = -1
 var _penalty_shooter: MatchAgent = null
@@ -391,6 +399,13 @@ func start_match(
 	_trail_accum = 0.0
 	last_passer = null
 	last_touch_agent = null
+	_throw_in_taker = null
+	_throw_in_immune_timer = 0.0
+	_last_throw_self_passes = 0
+	_last_set_piece_role_tag = ""
+	_last_set_piece_gk_override = false
+	home_specialist_roles.clear()
+	away_specialist_roles.clear()
 	_penalty_aim_choice = -1
 	_penalty_dive_choice = -1
 	phase = MatchCommand.MatchPhase.FIRST_HALF
@@ -439,7 +454,109 @@ func start_match(
 		agents.append(ag)
 
 	_reset_kickoff(true)
+	_auto_fill_away_specialist_roles()
 	commentary_logged.emit("0' Kick-off! %s vs %s (Ref strictness %d/5)" % [home_club_name, away_club_name, referee_strictness])
+
+
+func set_home_specialist_roles(roles: Dictionary) -> void:
+	home_specialist_roles = roles.duplicate()
+
+
+func is_agent_captain(a: MatchAgent) -> bool:
+	if a == null or a.sent_off:
+		return false
+	var cap: MatchAgent = _resolve_role_agent(a.is_home, "captain", Vector2.ZERO)
+	return cap == a
+
+
+func _auto_fill_away_specialist_roles() -> void:
+	var outfield: Array[MatchAgent] = []
+	var def_mid: Array[MatchAgent] = []
+	var P := CharacterEnums.PlayerPosition
+	for a in agents:
+		if a.is_home or a.sent_off: continue
+		if a.slot_role != P.GK: outfield.append(a)
+		if a.slot_role == P.DEF or a.slot_role == P.MID: def_mid.append(a)
+	if outfield.is_empty(): return
+	if def_mid.is_empty(): def_mid = outfield.duplicate()
+	var by_ovr: Array[MatchAgent] = outfield.duplicate()
+	by_ovr.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.overall > y.player.overall)
+	var by_sho: Array[MatchAgent] = outfield.duplicate()
+	by_sho.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.shooting > y.player.shooting)
+	var by_pas: Array[MatchAgent] = outfield.duplicate()
+	by_pas.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.passing > y.player.passing)
+	def_mid.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.passing > y.player.passing)
+	away_specialist_roles = {
+		"captain": by_ovr[0].player.player_id,
+		"penalty": by_sho[0].player.player_id,
+		"corner_left": by_pas[0].player.player_id,
+		"corner_right": by_pas[0].player.player_id,
+		"fk_short": by_sho[0].player.player_id,
+		"fk_long": by_pas[0].player.player_id,
+		"own_fk_primary": def_mid[0].player.player_id,
+		"own_fk_secondary": def_mid[1].player.player_id if def_mid.size() >= 2 else def_mid[0].player.player_id,
+	}
+
+
+func _find_active_agent_by_id(is_home: bool, pid: String) -> MatchAgent:
+	if pid.is_empty(): return null
+	for a in agents:
+		if not a.sent_off and a.is_home == is_home and a.player.player_id == pid:
+			return a
+	return null
+
+
+func _resolve_role_agent(is_home: bool, role_key: String, _spot: Vector2) -> MatchAgent:
+	var roles: Dictionary = home_specialist_roles if is_home else away_specialist_roles
+	var assigned: MatchAgent = _find_active_agent_by_id(is_home, str(roles.get(role_key, "")))
+	if assigned != null:
+		return assigned
+	var P := CharacterEnums.PlayerPosition
+	var outfield: Array[MatchAgent] = []
+	var def_mid: Array[MatchAgent] = []
+	for a in agents:
+		if a.sent_off or a.is_home != is_home: continue
+		if a.slot_role != P.GK: outfield.append(a)
+		if a.slot_role == P.DEF or a.slot_role == P.MID: def_mid.append(a)
+	if outfield.is_empty():
+		for a in agents:
+			if not a.sent_off and a.is_home == is_home: return a
+		return null
+	if def_mid.is_empty(): def_mid = outfield.duplicate()
+	match role_key:
+		"captain":
+			outfield.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.overall > y.player.overall)
+			return outfield[0]
+		"penalty":
+			outfield.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.shooting > y.player.shooting)
+			return outfield[0]
+		"fk_short":
+			outfield.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return (x.player.shooting * 0.65 + x.player.passing * 0.35) > (y.player.shooting * 0.65 + y.player.passing * 0.35))
+			return outfield[0]
+		"fk_long", "corner_left", "corner_right":
+			outfield.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.passing > y.player.passing)
+			return outfield[0]
+		"own_fk_primary":
+			def_mid.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.passing > y.player.passing)
+			return def_mid[0]
+		"own_fk_secondary":
+			def_mid.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.player.passing > y.player.passing)
+			return def_mid[1] if def_mid.size() >= 2 else def_mid[0]
+	return outfield[0]
+
+
+func _should_gk_take_own_half_fk(for_home: bool, spot_own_x: float) -> bool:
+	var tac: TacticsConfig = home_tactics if for_home else away_tactics
+	var score_diff: int = (stats.home_goals - stats.away_goals) if for_home else (stats.away_goals - stats.home_goals)
+	if spot_own_x < 190.0:
+		return true
+	if match_minute >= 75 and score_diff < 0:
+		return true
+	if tac.mentality >= 75:
+		return true
+	if tac.tempo <= 40 and tac.style == TacticsConfig.PlayStyle.PASSING_GAME:
+		return true
+	return false
 
 
 func set_home_bench(bench_players: Array) -> void:
@@ -473,6 +590,46 @@ func debug_set_agent_role(player_id: String, style: int) -> void:
 func debug_force_free_kick(for_home: bool, spot: Vector2) -> void:
 	ball_pos = spot
 	_begin_set_piece(MatchCommand.SetPieceType.FREE_KICK, for_home, spot)
+
+
+func debug_force_throw_in(for_home: bool, spot: Vector2) -> void:
+	ball_pos = spot
+	_begin_set_piece(MatchCommand.SetPieceType.THROW_IN, for_home, spot)
+
+
+func debug_force_corner(for_home: bool, spot: Vector2) -> void:
+	ball_pos = spot
+	_begin_set_piece(MatchCommand.SetPieceType.CORNER, for_home, spot)
+
+
+func debug_get_set_piece_debug_snapshot() -> Dictionary:
+	var P := CharacterEnums.PlayerPosition
+	var att_in_box: int = 0
+	var def_in_box: int = 0
+	var gk_in_opp_box: bool = false
+	var box_x_min: float = (PITCH_WIDTH - 140.0) if set_piece_for_home else 0.0
+	var box_x_max: float = PITCH_WIDTH if set_piece_for_home else 140.0
+	for a in agents:
+		if a.sent_off: continue
+		var tgt: Vector2 = (_set_piece_targets[a] as Vector2) if _set_piece_targets.has(a) else a.position
+		var in_box: bool = tgt.x >= box_x_min and tgt.x <= box_x_max and absf(tgt.y - GOAL_CENTER_Y) <= 136.0
+		if in_box:
+			if a.is_home == set_piece_for_home:
+				if a.slot_role == P.GK: gk_in_opp_box = true
+				elif a != _set_piece_taker: att_in_box += 1
+			elif a.slot_role != P.GK:
+				def_in_box += 1
+	return {
+		"taker_name": _set_piece_taker.player.display_name if _set_piece_taker != null else "",
+		"taker_id": _set_piece_taker.player.player_id if _set_piece_taker != null else "",
+		"taker_is_gk": _set_piece_taker != null and _set_piece_taker.slot_role == P.GK,
+		"role_tag": _last_set_piece_role_tag,
+		"gk_override": _last_set_piece_gk_override,
+		"att_in_box": att_in_box,
+		"def_in_box": def_in_box,
+		"gk_in_opp_box": gk_in_opp_box,
+		"self_passes": _last_throw_self_passes,
+	}
 
 
 func debug_get_set_piece_taker_dist() -> float:
@@ -672,6 +829,8 @@ func step(dt: float) -> void:
 		return
 
 	elapsed_play_seconds += dt
+	if _throw_in_immune_timer > 0.0:
+		_throw_in_immune_timer = maxf(0.0, _throw_in_immune_timer - dt)
 
 	_replay_sample_accum += dt
 	if _replay_sample_accum >= REPLAY_SAMPLE_INTERVAL:
@@ -917,10 +1076,13 @@ func _update_agents(dt: float) -> void:
 				RS.POACHER: s_mult = 0.86
 				RS.COVER_DEFENDER: s_mult = 0.88
 			var drain: float = (0.28 + float(tactics.pressing + tactics.tempo) * 0.0022) * role_mult * s_mult * dt
+			if is_agent_captain(a) and match_minute >= 75:
+				drain *= 0.80
 			a.stamina = maxf(24.0, a.stamina - drain)
 		else:
 			a.velocity *= 0.80
-			a.stamina = minf(100.0, a.stamina + 0.06 * dt)
+			var rec_rate: float = 0.09 if (is_agent_captain(a) and match_minute >= 75) else 0.06
+			a.stamina = minf(100.0, a.stamina + rec_rate * dt)
 
 		a.position = _clamp_to_pitch(a.position)
 
@@ -929,6 +1091,9 @@ func _update_agents(dt: float) -> void:
 			if a.position.distance_to(ball_owner.position) < reach:
 				_try_tackle(a, ball_owner, tactics, 1.0)
 		elif ball_owner == null and a.action_cooldown <= 0.0:
+			# Hard anti-self-pass rule for throw-ins
+			if a == _throw_in_taker:
+				continue
 			var max_h: float = 28.0 if a.slot_role == P.GK else 14.0
 			if ball_height <= max_h:
 				var pickup_r: float = (42.0 if shot_in_flight else 32.0) if a.slot_role == P.GK else 22.0
@@ -1596,66 +1761,143 @@ func _begin_set_piece(sp_type: int, for_home: bool, spot: Vector2) -> void:
 
 	var spot_own_x: float = spot.x if for_home else (PITCH_WIDTH - spot.x)
 	var deep_def_fk: bool = sp_type == SP.FREE_KICK and spot_own_x < 280.0
-	var gk_takes_fk: bool = deep_def_fk and _rng.chance(0.45)
+	var opp_goal_pos := Vector2(PITCH_WIDTH - 18.0 if for_home else 18.0, GOAL_CENTER_Y)
+	var dist_to_opp_goal: float = spot.distance_to(opp_goal_pos)
+	var tac: TacticsConfig = home_tactics if for_home else away_tactics
+	var opp_tac: TacticsConfig = away_tactics if for_home else home_tactics
+	var score_diff: int = (stats.home_goals - stats.away_goals) if for_home else (stats.away_goals - stats.home_goals)
+	var gk_takes_fk: bool = deep_def_fk and _should_gk_take_own_half_fk(for_home, spot_own_x)
+	_last_set_piece_gk_override = gk_takes_fk
+	_last_set_piece_role_tag = ""
 	_set_piece_taker = null
+
 	if sp_type == SP.GOAL_KICK or gk_takes_fk:
 		for a in agents:
 			if not a.sent_off and a.is_home == for_home and a.slot_role == P.GK:
 				_set_piece_taker = a; break
+		_last_set_piece_role_tag = "GK" if sp_type == SP.GOAL_KICK else "GK FK"
+	elif sp_type == SP.CORNER:
+		var is_left_corner: bool = (spot.y < PITCH_HEIGHT * 0.5) if for_home else (spot.y >= PITCH_HEIGHT * 0.5)
+		_set_piece_taker = _resolve_role_agent(for_home, "corner_left" if is_left_corner else "corner_right", spot)
+		_last_set_piece_role_tag = "CK-L" if is_left_corner else "CK-R"
+	elif sp_type == SP.FREE_KICK:
+		if deep_def_fk:
+			var prim: MatchAgent = _resolve_role_agent(for_home, "own_fk_primary", spot)
+			var sec: MatchAgent = _resolve_role_agent(for_home, "own_fk_secondary", spot)
+			if prim != null and not prim.sent_off and prim.stamina >= 42.0 and prim.position.distance_to(spot) <= 320.0:
+				_set_piece_taker = prim
+				_last_set_piece_role_tag = "FK-OWN"
+			elif sec != null and not sec.sent_off:
+				_set_piece_taker = sec
+				_last_set_piece_role_tag = "FK-OWN2"
+			else:
+				_set_piece_taker = prim
+				_last_set_piece_role_tag = "FK-OWN"
+		elif dist_to_opp_goal < 320.0:
+			_set_piece_taker = _resolve_role_agent(for_home, "fk_short", spot)
+			_last_set_piece_role_tag = "FK-S"
+		else:
+			_set_piece_taker = _resolve_role_agent(for_home, "fk_long", spot)
+			_last_set_piece_role_tag = "FK-L"
 	else:
+		# Throw-in: nearest outfielder to touchline spot
 		var best_d: float = 99999.0
 		for a in agents:
 			if not a.sent_off and a.is_home == for_home and a.slot_role != P.GK:
 				var d: float = a.position.distance_to(spot)
 				if d < best_d:
 					best_d = d; _set_piece_taker = a
+		_last_set_piece_role_tag = "THW"
 
 	if _set_piece_taker != null:
-		_set_piece_targets[_set_piece_taker] = spot + Vector2(-10.0 if for_home else 10.0, 0.0)
+		var stand_off := Vector2(-10.0 if for_home else 10.0, 0.0)
+		if sp_type == SP.THROW_IN:
+			stand_off = Vector2(0.0, -4.0 if spot.y < PITCH_HEIGHT * 0.5 else 4.0)
+		_set_piece_targets[_set_piece_taker] = spot + stand_off
 
-	if sp_type == SP.FREE_KICK:
-		var dir_s: float = 1.0 if for_home else -1.0
-		var opp_goal := Vector2(PITCH_WIDTH - 18.0 if for_home else 18.0, GOAL_CENTER_Y)
-		var dist_opp: float = spot.distance_to(opp_goal)
-		var att_team: Array[MatchAgent] = []
-		var def_team: Array[MatchAgent] = []
-		for a in agents:
-			if a.sent_off or a.slot_role == P.GK: continue
-			if a.is_home == for_home and a != _set_piece_taker: att_team.append(a)
-			elif a.is_home != for_home: def_team.append(a)
+		# Emit TV broadcast dead-ball spotlight for corners & free kicks
+		if sp_type == SP.CORNER or sp_type == SP.FREE_KICK:
+			var t_num: int = SquadManager.get_jersey_number(_set_piece_taker.player) if for_home else ((_set_piece_taker.index % 7) + 1)
+			var stat_txt: String = ("%d KIC" % _set_piece_taker.player.kicking) if _set_piece_taker.slot_role == P.GK else (("%d SHO" % _set_piece_taker.player.shooting) if _last_set_piece_role_tag == "FK-S" else ("%d PAS" % _set_piece_taker.player.passing))
+			var ga_txt: String = ""
+			if _set_piece_taker.match_goals > 0 or _set_piece_taker.match_assists > 0:
+				ga_txt = " · %dG %dA" % [_set_piece_taker.match_goals, _set_piece_taker.match_assists]
+			set_piece_spotlight.emit(sp_type, for_home, _set_piece_taker, _last_set_piece_role_tag, "%s · #%d %s · %s%s" % [_last_set_piece_role_tag, t_num, _surname(_set_piece_taker.player.display_name), stat_txt, ga_txt])
+
+	var dir_s: float = 1.0 if for_home else -1.0
+	var att_team: Array[MatchAgent] = []
+	var def_team: Array[MatchAgent] = []
+	for a in agents:
+		if a.sent_off or a.slot_role == P.GK: continue
+		if a.is_home == for_home and a != _set_piece_taker: att_team.append(a)
+		elif a.is_home != for_home: def_team.append(a)
+
+	if sp_type == SP.THROW_IN:
+		# 3 distinct throw-in receiving lanes: short check-in, down-the-line run, recycle/switch
+		var in_dir: float = 1.0 if spot.y < PITCH_HEIGHT * 0.5 else -1.0
+		att_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.position.distance_squared_to(spot) < y.position.distance_squared_to(spot))
+		if att_team.size() >= 1:
+			# Lane 1: Short option checking to feet along touchline
+			_set_piece_targets[att_team[0]] = _clamp_to_pitch(spot + Vector2(54.0 * dir_s, in_dir * 42.0))
+		if att_team.size() >= 2:
+			# Lane 2: Down-the-line run ahead of the thrower
+			_set_piece_targets[att_team[1]] = _clamp_to_pitch(spot + Vector2(148.0 * dir_s, in_dir * 26.0))
+		if att_team.size() >= 3:
+			# Lane 3: Recycle / switch option inside or slightly behind
+			_set_piece_targets[att_team[2]] = _clamp_to_pitch(spot + Vector2(-42.0 * dir_s, in_dir * 124.0))
+		# Keep nearest defenders close to contest without overlapping thrower
+		def_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.position.distance_squared_to(spot) < y.position.distance_squared_to(spot))
+		for di in range(mini(def_team.size(), 3)):
+			if di < att_team.size():
+				var lane_pt: Vector2 = _set_piece_targets[att_team[di]] as Vector2
+				_set_piece_targets[def_team[di]] = _clamp_to_pitch(lane_pt + Vector2(22.0 * dir_s, in_dir * 12.0))
+
+	elif sp_type == SP.FREE_KICK:
+		var att_push_mod: float = (18.0 if tac.attack_line == TacticsConfig.LineInstruction.PUSH_FORWARD else (-18.0 if tac.attack_line == TacticsConfig.LineInstruction.DROP_DEEP else 0.0))
+		var mid_push_mod: float = (18.0 if tac.midfield_line == TacticsConfig.LineInstruction.PUSH_FORWARD else (-18.0 if tac.midfield_line == TacticsConfig.LineInstruction.DROP_DEEP else 0.0))
+		var def_push_mod: float = (20.0 if tac.defense_line == TacticsConfig.LineInstruction.PUSH_FORWARD else (-20.0 if tac.defense_line == TacticsConfig.LineInstruction.DROP_DEEP else 0.0))
+		var ment_shift: float = lerpf(-26.0, 28.0, float(tac.mentality) / 100.0)
 
 		if deep_def_fk:
 			for a in att_team:
-				var push_up: float = 70.0 if a.slot_role == P.DEF else (115.0 if a.slot_role == P.MID else 145.0)
-				var tx: float = maxf(a.position.x + push_up, spot.x + (45.0 if a.slot_role == P.DEF else 140.0)) if for_home else minf(a.position.x - push_up, spot.x - (45.0 if a.slot_role == P.DEF else 140.0))
+				var push_up: float = (70.0 + def_push_mod) if a.slot_role == P.DEF else ((115.0 + mid_push_mod) if a.slot_role == P.MID else (150.0 + att_push_mod))
+				var tx: float = maxf(a.position.x + push_up + ment_shift * 0.5, spot.x + (48.0 if a.slot_role == P.DEF else 142.0)) if for_home else minf(a.position.x - push_up - ment_shift * 0.5, spot.x - (48.0 if a.slot_role == P.DEF else 142.0))
 				_set_piece_targets[a] = _clamp_to_pitch(Vector2(tx, lerpf(58.0, PITCH_HEIGHT - 58.0, a.anchor_y_ratio)))
 		elif spot_own_x <= 620.0:
 			for a in att_team:
-				var off_x: float = -75.0 if a.slot_role == P.DEF else (95.0 if a.slot_role == P.MID else 185.0)
-				_set_piece_targets[a] = _clamp_to_pitch(Vector2(spot.x + off_x * dir_s, lerpf(64.0, PITCH_HEIGHT - 64.0, a.anchor_y_ratio)))
+				var base_off: float = (-68.0 + def_push_mod) if a.slot_role == P.DEF else ((96.0 + mid_push_mod) if a.slot_role == P.MID else (190.0 + att_push_mod))
+				_set_piece_targets[a] = _clamp_to_pitch(Vector2(spot.x + (base_off + ment_shift * 0.6) * dir_s, lerpf(62.0, PITCH_HEIGHT - 62.0, a.anchor_y_ratio)))
 			for a in def_team:
-				var def_off: float = 195.0 if a.slot_role == P.DEF else (115.0 if a.slot_role == P.MID else 75.0)
+				var def_off: float = 195.0 if a.slot_role == P.DEF else (112.0 if a.slot_role == P.MID else 72.0)
 				_set_piece_targets[a] = _clamp_to_pitch(Vector2(spot.x + def_off * dir_s, lerpf(68.0, PITCH_HEIGHT - 68.0, a.anchor_y_ratio)))
 		else:
-			var box_line_x: float = PITCH_WIDTH - 142.0 if for_home else 142.0
-			var runner_ys: Array[float] = [GOAL_CENTER_Y - 58.0, GOAL_CENTER_Y - 14.0, GOAL_CENTER_Y + 34.0, GOAL_CENTER_Y + 62.0]
-			att_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.slot_role > y.slot_role)
-			var r_idx: int = 0
-			for a in att_team:
-				if a.slot_role == P.DEF and r_idx >= 3:
-					_set_piece_targets[a] = _clamp_to_pitch(Vector2(PITCH_WIDTH * 0.5 - 55.0 * dir_s, lerpf(150.0, PITCH_HEIGHT - 150.0, a.anchor_y_ratio)))
-				elif r_idx < 4:
-					_set_piece_targets[a] = _clamp_to_pitch(Vector2(box_line_x + (18.0 if r_idx % 2 == 0 else -14.0) * dir_s, runner_ys[r_idx]))
-					r_idx += 1
+			# Attacking FK: runners attack INSIDE the penalty box (PITCH_WIDTH - 98 to -60)
+			var box_slots: Array[Vector2] = [
+				Vector2(PITCH_WIDTH - 66.0 if for_home else 66.0, GOAL_CENTER_Y - 58.0), # near post
+				Vector2(PITCH_WIDTH - 84.0 if for_home else 84.0, GOAL_CENTER_Y - 4.0),  # central penalty spot
+				Vector2(PITCH_WIDTH - 64.0 if for_home else 64.0, GOAL_CENTER_Y + 56.0), # far post
+				Vector2(PITCH_WIDTH - 148.0 if for_home else 148.0, GOAL_CENTER_Y + (22.0 if spot.y < GOAL_CENTER_Y else -22.0)), # edge rebound lane
+			]
+			var box_count: int = 2 if (tac.mentality < 38 or score_diff > 0) else (4 if (tac.mentality > 70 or score_diff < 0) else 3)
+			att_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool:
+				if x.slot_role != y.slot_role: return x.slot_role > y.slot_role
+				return x.player.physical > y.player.physical
+			)
+			for i in range(att_team.size()):
+				var a: MatchAgent = att_team[i]
+				if i < mini(box_count, 3):
+					_set_piece_targets[a] = _clamp_to_pitch(box_slots[i])
+				elif i == mini(box_count, 3):
+					_set_piece_targets[a] = _clamp_to_pitch(box_slots[3])
 				else:
-					_set_piece_targets[a] = _clamp_to_pitch(Vector2(PITCH_WIDTH * 0.5 + 20.0 * dir_s, lerpf(140.0, PITCH_HEIGHT - 140.0, a.anchor_y_ratio)))
+					_set_piece_targets[a] = _clamp_to_pitch(Vector2(PITCH_WIDTH * 0.5 + (40.0 if tac.mentality > 65 else -50.0) * dir_s, lerpf(145.0, PITCH_HEIGHT - 145.0, a.anchor_y_ratio)))
 			for a in def_team:
-				var tx: float = (PITCH_WIDTH - 102.0 if for_home else 102.0) if a.slot_role == P.DEF else ((PITCH_WIDTH - 180.0 if for_home else 180.0) if a.slot_role == P.MID else PITCH_WIDTH * 0.5 + 40.0 * dir_s)
+				var tx: float = (PITCH_WIDTH - 86.0 if for_home else 86.0) if a.slot_role == P.DEF else ((PITCH_WIDTH - 160.0 if for_home else 160.0) if a.slot_role == P.MID else PITCH_WIDTH * 0.5 + 32.0 * dir_s)
 				_set_piece_targets[a] = _clamp_to_pitch(Vector2(tx, lerpf(78.0, PITCH_HEIGHT - 78.0, a.anchor_y_ratio)))
 
 		var wall_set: Dictionary = {}
-		if dist_opp < 340.0:
-			var to_goal: Vector2 = (opp_goal - spot).normalized()
+		if dist_to_opp_goal < 340.0:
+			var to_goal: Vector2 = (opp_goal_pos - spot).normalized()
 			var perp := Vector2(-to_goal.y, to_goal.x)
 			def_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.position.distance_squared_to(spot) < y.position.distance_squared_to(spot))
 			for i in range(mini(2, def_team.size())):
@@ -1667,16 +1909,73 @@ func _begin_set_piece(sp_type: int, for_home: bool, spot: Vector2) -> void:
 			var away: Vector2 = tgt - spot
 			if away.length() < 74.0:
 				_set_piece_targets[d] = _clamp_to_pitch(spot + (away.normalized() if away.length() > 1.0 else Vector2(dir_s, 0.0)) * 78.0)
+
 	elif sp_type == SP.CORNER:
-		var box_x: float = PITCH_WIDTH - 108.0 if for_home else 108.0
-		var box_pt := Vector2(box_x, GOAL_CENTER_Y)
-		var runners: Array[MatchAgent] = []
-		for a in agents:
-			if not a.sent_off and a != _set_piece_taker and a.slot_role != P.GK and (a.slot_role == P.ATT or a.is_home != for_home):
-				runners.append(a)
-		runners.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.position.distance_squared_to(box_pt) < y.position.distance_squared_to(box_pt))
-		for i in range(mini(4, runners.size())):
-			_set_piece_targets[runners[i]] = Vector2(box_x + _rng.next_range(-26.0, 26.0), GOAL_CENTER_Y + _rng.next_range(-58.0, 58.0))
+		var near_sign: float = -1.0 if spot.y < PITCH_HEIGHT * 0.5 else 1.0
+		var box_near := Vector2(PITCH_WIDTH - 58.0 if for_home else 58.0, GOAL_CENTER_Y + near_sign * 52.0)
+		var box_spot := Vector2(PITCH_WIDTH - 92.0 if for_home else 92.0, GOAL_CENTER_Y)
+		var box_far := Vector2(PITCH_WIDTH - 62.0 if for_home else 62.0, GOAL_CENTER_Y - near_sign * 54.0)
+		var box_back := Vector2(PITCH_WIDTH - 108.0 if for_home else 108.0, GOAL_CENTER_Y - near_sign * 18.0)
+		var box_edge := Vector2(PITCH_WIDTH - 166.0 if for_home else 166.0, GOAL_CENTER_Y + near_sign * 20.0)
+		var rest_def_x: float = PITCH_WIDTH * 0.5 - 48.0 * dir_s
+
+		# Dynamic box count driven by mentality + scoreline
+		var box_count: int = 3
+		if tac.mentality < 38 or (score_diff > 0 and match_minute >= 70):
+			box_count = 2
+		elif tac.mentality > 70 or (score_diff < 0 and match_minute >= 65):
+			box_count = 4
+		if tac.attack_line == TacticsConfig.LineInstruction.PUSH_FORWARD and box_count < 4:
+			box_count += 1
+		box_count = clampi(box_count, 2, mini(4, att_team.size()))
+
+		att_team.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool:
+			if x.slot_role != y.slot_role: return x.slot_role > y.slot_role
+			return x.player.physical > y.player.physical
+		)
+		var attack_zones: Array[Vector2] = [box_near, box_spot, box_far, box_back]
+		var box_attackers: Array[MatchAgent] = []
+		for i in range(att_team.size()):
+			var a: MatchAgent = att_team[i]
+			if i < box_count:
+				_set_piece_targets[a] = _clamp_to_pitch(attack_zones[i])
+				box_attackers.append(a)
+			elif i == box_count:
+				_set_piece_targets[a] = _clamp_to_pitch(box_edge)
+			else:
+				_set_piece_targets[a] = _clamp_to_pitch(Vector2(rest_def_x, lerpf(155.0, PITCH_HEIGHT - 155.0, float(i - box_count) / maxf(1.0, float(att_team.size() - box_count)))))
+
+		# Late trailing GK push-up (85'+ and chasing a goal)
+		if match_minute >= 85 and score_diff < 0:
+			for a in agents:
+				if not a.sent_off and a.is_home == for_home and a.slot_role == P.GK:
+					_set_piece_targets[a] = _clamp_to_pitch(box_spot + Vector2(8.0 * dir_s, -near_sign * 14.0))
+					commentary_logged.emit("%s Keeper %s comes up into the box!" % [formatted_clock, _surname(a.player.display_name)])
+					break
+
+		# Defending team: MAN_MARKING sticks to highest-rated/physical attackers; ZONAL holds box grid
+		if opp_tac.marking == TacticsConfig.MarkingStyle.MAN_MARKING and not box_attackers.is_empty():
+			var prio_att: Array[MatchAgent] = box_attackers.duplicate()
+			prio_att.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool:
+				return (x.player.overall + x.player.physical) > (y.player.overall + y.player.physical)
+			)
+			for di in range(def_team.size()):
+				var d: MatchAgent = def_team[di]
+				if di < prio_att.size():
+					var at_pos: Vector2 = _set_piece_targets[prio_att[di]] as Vector2
+					_set_piece_targets[d] = _clamp_to_pitch(at_pos + Vector2(12.0 * dir_s, 0.0))
+				else:
+					_set_piece_targets[d] = _clamp_to_pitch(Vector2(PITCH_WIDTH - 148.0 if for_home else 148.0, GOAL_CENTER_Y + (-42.0 if di % 2 == 0 else 42.0)))
+		else:
+			var zonal_pts: Array[Vector2] = [
+				Vector2(PITCH_WIDTH - 48.0 if for_home else 48.0, GOAL_CENTER_Y + near_sign * 42.0),
+				Vector2(PITCH_WIDTH - 56.0 if for_home else 56.0, GOAL_CENTER_Y),
+				Vector2(PITCH_WIDTH - 48.0 if for_home else 48.0, GOAL_CENTER_Y - near_sign * 42.0),
+				Vector2(PITCH_WIDTH - 104.0 if for_home else 104.0, GOAL_CENTER_Y + near_sign * 20.0),
+				Vector2(PITCH_WIDTH - 118.0 if for_home else 118.0, GOAL_CENTER_Y - near_sign * 34.0),
+			]
+			for di in range(def_team.size()):
+				_set_piece_targets[def_team[di]] = _clamp_to_pitch(zonal_pts[di % zonal_pts.size()])
 
 
 func _execute_set_piece() -> void:
@@ -1699,11 +1998,49 @@ func _execute_set_piece() -> void:
 	current_set_piece = SP.NONE
 
 	if sp_type == SP.THROW_IN:
-		var near_tm: MatchAgent = _find_nearest_outfield(for_home, set_piece_spot, taker)
-		_launch_lofted_ball(taker, _clamp_ball(near_tm.position) if near_tm != null else Vector2(PITCH_WIDTH * 0.5, GOAL_CENTER_Y), 0.08, 92.0, "")
+		# Hard anti-self-pass protection until another player touches the ball
+		_throw_in_taker = taker
+		_throw_in_immune_timer = 0.55
+		var dir_s: float = 1.0 if for_home else -1.0
+		var in_dir: float = 1.0 if set_piece_spot.y < PITCH_HEIGHT * 0.5 else -1.0
+		var lane_short := _clamp_ball(set_piece_spot + Vector2(54.0 * dir_s, in_dir * 42.0))
+		var lane_line := _clamp_ball(set_piece_spot + Vector2(148.0 * dir_s, in_dir * 26.0))
+		var lane_recycle := _clamp_ball(set_piece_spot + Vector2(-42.0 * dir_s, in_dir * 124.0))
+		var throw_mates: Array[MatchAgent] = []
+		for a in agents:
+			if not a.sent_off and a.is_home == for_home and a != taker and a.slot_role != P.GK:
+				throw_mates.append(a)
+		var target_pt: Vector2 = lane_short
+		var roll_th: float = _rng.next_range(0.0, 1.0)
+		if tactics.style == TacticsConfig.PlayStyle.PASSING_GAME or tactics.tempo < 45:
+			target_pt = lane_short if roll_th < 0.65 else lane_recycle
+		elif tactics.style in [TacticsConfig.PlayStyle.LONG_BALL, TacticsConfig.PlayStyle.WING_PLAY] or tactics.mentality >= 70:
+			target_pt = lane_line if roll_th < 0.68 else lane_short
+		else:
+			target_pt = lane_short if roll_th < 0.45 else (lane_line if roll_th < 0.80 else lane_recycle)
+		# Snap toward best teammate actually closest to chosen lane
+		if not throw_mates.is_empty():
+			throw_mates.sort_custom(func(x: MatchAgent, y: MatchAgent) -> bool: return x.position.distance_squared_to(target_pt) < y.position.distance_squared_to(target_pt))
+			target_pt = _clamp_ball(throw_mates[0].position.lerp(target_pt, 0.35))
+		_launch_lofted_ball(taker, target_pt, 0.06, 86.0, "")
+		taker.action_cooldown = 0.85
 	elif sp_type == SP.CORNER:
-		_launch_lofted_ball(taker, Vector2(PITCH_WIDTH - 96.0 if for_home else 96.0, GOAL_CENTER_Y + _rng.next_range(-46.0, 46.0)), 0.09, 138.0, "CROSS!")
-		commentary_logged.emit("%d' %s whips the corner into the box!" % [match_minute, taker.player.display_name])
+		var pas_q: float = clampf(float(taker.effective_stat(taker.player.passing)) / 100.0, 0.4, 1.0)
+		var scatter_c: float = lerpf(0.14, 0.05, pas_q)
+		var near_s: float = -1.0 if set_piece_spot.y < PITCH_HEIGHT * 0.5 else 1.0
+		var c_roll: float = _rng.next_range(0.0, 1.0)
+		if tactics.style == TacticsConfig.PlayStyle.PASSING_GAME and c_roll < 0.34:
+			var edge_tm: MatchAgent = _find_nearest_outfield(for_home, Vector2(PITCH_WIDTH - 160.0 if for_home else 160.0, GOAL_CENTER_Y), taker)
+			if edge_tm != null:
+				_play_ground_pass(taker, edge_tm, scatter_c * 0.7, "SHORT CK")
+				commentary_logged.emit("%s %s plays the corner short to %s." % [formatted_clock, taker.player.display_name, _surname(edge_tm.player.display_name)])
+				return
+		var aim_y: float = GOAL_CENTER_Y + near_s * 44.0 if c_roll < 0.35 else (GOAL_CENTER_Y if c_roll < 0.72 else GOAL_CENTER_Y - near_s * 46.0)
+		var aim_x: float = (PITCH_WIDTH - 68.0 if for_home else 68.0) if tactics.tempo >= 65 else (PITCH_WIDTH - 88.0 if for_home else 88.0)
+		var kind_lbl: String = "NEAR CK" if c_roll < 0.35 else ("DRIVEN CK" if tactics.tempo >= 65 else "OUTSWING")
+		var apex: float = 112.0 if tactics.tempo >= 65 else 142.0
+		_launch_lofted_ball(taker, Vector2(aim_x, aim_y + _rng.next_range(-16.0, 16.0)), scatter_c, apex, kind_lbl)
+		commentary_logged.emit("%s %s delivers the corner (%s)!" % [formatted_clock, taker.player.display_name, kind_lbl.to_lower()])
 	elif sp_type == SP.FREE_KICK:
 		var opp_goal := Vector2(PITCH_WIDTH - 18.0 if for_home else 18.0, GOAL_CENTER_Y)
 		var dist: float = set_piece_spot.distance_to(opp_goal)
@@ -1712,9 +2049,17 @@ func _execute_set_piece() -> void:
 		for a in agents:
 			if not a.sent_off and a.is_home == for_home and a != taker: mates.append(a)
 		if dist < 320.0:
-			if _rng.chance(0.75):
-				_take_shot(taker, Vector2(opp_goal.x, GOAL_CENTER_Y + _rng.next_range(-GOAL_HALF_WIDTH * 0.95, GOAL_HALF_WIDTH * 0.95)), 1.08, false)
+			var sho_pref: float = 0.78 if taker.player.shooting >= taker.player.passing else 0.56
+			if tactics.style == TacticsConfig.PlayStyle.SHOOT_ON_SIGHT: sho_pref += 0.14
+			elif tactics.style == TacticsConfig.PlayStyle.PASSING_GAME: sho_pref -= 0.16
+			if _rng.chance(clampf(sho_pref, 0.30, 0.90)):
+				_take_shot(taker, Vector2(opp_goal.x, GOAL_CENTER_Y + _rng.next_range(-GOAL_HALF_WIDTH * 0.92, GOAL_HALF_WIDTH * 0.92)), 1.08, false)
 				ball_vz = 98.0
+				commentary_logged.emit("%s %s strikes directly from the free kick!" % [formatted_clock, taker.player.display_name])
+			elif _rng.chance(0.55):
+				var box_aim := Vector2(PITCH_WIDTH - 78.0 if for_home else 78.0, GOAL_CENTER_Y + _rng.next_range(-46.0, 46.0))
+				_launch_lofted_ball(taker, box_aim, 0.07, 128.0, "CLIPPED FK")
+				commentary_logged.emit("%s %s clips the free kick into the box!" % [formatted_clock, taker.player.display_name])
 			else:
 				var lay: MatchAgent = _find_nearest_outfield(for_home, set_piece_spot, taker)
 				if lay != null: _play_ground_pass(taker, lay, 0.04, "SHORT FK")
@@ -1788,7 +2133,9 @@ func _begin_penalty_duel(attacker_is_home: bool, shooter_hint: MatchAgent) -> vo
 	_penalty_aim_choice = -1
 	_penalty_dive_choice = -1
 
-	_penalty_shooter = shooter_hint if (shooter_hint != null and not shooter_hint.sent_off and shooter_hint.slot_role != CharacterEnums.PlayerPosition.GK) else null
+	_penalty_shooter = _resolve_role_agent(attacker_is_home, "penalty", Vector2(PITCH_WIDTH - 102.0 if attacker_is_home else 102.0, GOAL_CENTER_Y))
+	if _penalty_shooter == null or _penalty_shooter.slot_role == CharacterEnums.PlayerPosition.GK:
+		_penalty_shooter = shooter_hint if (shooter_hint != null and not shooter_hint.sent_off and shooter_hint.slot_role != CharacterEnums.PlayerPosition.GK) else null
 	if _penalty_shooter == null:
 		var best_sho: int = -1
 		for a in agents:
@@ -1832,6 +2179,8 @@ func _resolve_penalty_duel() -> void:
 		_penalty_gk.position = Vector2(PITCH_WIDTH - 28.0 if penalty_attacker_home else 28.0, dive_y)
 
 	var sho: float = _penalty_shooter.effective_stat(_penalty_shooter.player.shooting) if _penalty_shooter != null else 70.0
+	if is_agent_captain(_penalty_shooter):
+		sho += 3.5
 	var gk_r: float = _penalty_gk.effective_stat(_penalty_gk.player.reflexes) if _penalty_gk != null else 68.0
 	if penalty_attacker_home: stats.home_shots += 1
 	else: stats.away_shots += 1
@@ -1950,6 +2299,14 @@ func _try_claim_loose_ball(a: MatchAgent, bonus: float) -> void:
 		return
 	if last_touch_home != a.is_home or a != _offside_flagged_receiver:
 		_offside_flag_active = false; _offside_flagged_receiver = null
+
+	if _throw_in_taker != null:
+		if a == _throw_in_taker:
+			_last_throw_self_passes += 1
+			return
+		# Any other player touching the ball clears throw-in immunity
+		_throw_in_taker = null
+		_throw_in_immune_timer = 0.0
 
 	ball_owner = a; shot_in_flight = false; ball_height = 0.0; ball_vz = 0.0
 	last_touch_home = a.is_home; last_touch_agent = a
@@ -2103,6 +2460,7 @@ func _reset_kickoff(home_starts: bool, freeze_duration: float = 0.65) -> void:
 	current_set_piece = MatchCommand.SetPieceType.NONE
 	_loose_ball_stuck_timer = 0.0
 	_offside_flag_active = false; _offside_flagged_receiver = null
+	_throw_in_taker = null; _throw_in_immune_timer = 0.0
 	_replay_ring.clear()
 	_kickoff_freeze_timer = freeze_duration
 

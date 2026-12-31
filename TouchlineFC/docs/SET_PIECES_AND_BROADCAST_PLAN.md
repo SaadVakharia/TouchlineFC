@@ -1,6 +1,6 @@
 # Set Pieces, Specialist Roles & Broadcast Stats Plan
 
-Status: **Planned (Queued behind Mobile UI/UX Pass)**  
+Status: **Implemented & Verified (`--test-setpieces` PASS, `--test-match-sim` PASS, `0` layout issues)**  
 Target: Touchline FC (`7v7`, Godot 4.8 GDScript 2.0, Android + Web HTML5)
 
 ---

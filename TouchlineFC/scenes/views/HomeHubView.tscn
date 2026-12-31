@@ -204,6 +204,7 @@ alignment = 1
 theme_override_constants/separation = 6
 
 [node name="AwayBadge" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -213,12 +214,14 @@ _primary = Color(0.145, 0.388, 0.922, 1)
 _secondary = Color(0.973, 0.98, 0.988, 1)
 
 [node name="AwayName" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 27
 text = "Harbor Athletic"
 horizontal_alignment = 1
 
 [node name="AwayMeta" type="Label" parent="HomeHubScroll/MainHBox/HeroMatchCard/VBox/MatchupRow/AwaySide"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.576, 0.773, 0.992, 1)
 theme_override_font_sizes/font_size = 18
@@ -497,22 +500,38 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.404, 0.91, 0.976, 1)
 
-[node name="LeagueTile" type="PanelContainer" parent="HomeHubScroll/MainHBox/TilesGrid"]
+[node name="LeagueTile" type="Button" parent="HomeHubScroll/MainHBox/TilesGrid"]
+unique_name_in_owner = true
 clip_contents = true
 custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_tile")
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_hover")
 
 [node name="VBox" type="VBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile"]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Top" type="HBoxContainer" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="Icon" type="TextureRect" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
-modulate = Color(0.796, 0.835, 0.882, 1)
+modulate = Color(0.290196, 0.870588, 0.501961, 1)
 texture_filter = 2
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
@@ -524,24 +543,31 @@ stretch_mode = 5
 [node name="Sp" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="Tag" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
+[node name="HubLeagueRankBadge" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox/Top"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
-theme_override_font_sizes/font_size = 16
-text = "NEXT"
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.290196, 0.870588, 0.501961, 1)
+theme_override_font_sizes/font_size = 24
+text = "1st"
 
 [node name="Mid" type="Control" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="Title" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_font_sizes/font_size = 25
 text = "8-Club League"
 
-[node name="Meta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+[node name="HubLeagueMeta" type="Label" parent="HomeHubScroll/MainHBox/TilesGrid/LeagueTile/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.608, 0.659, 0.631, 1)
 theme_override_font_sizes/font_size = 17
-text = "Table & fixtures coming next"
+text = "S1 · MD 1/14 · 0 pts"

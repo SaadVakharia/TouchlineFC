@@ -484,9 +484,17 @@ class FullTimeSummaryOverlay extends Control:
 			_motm_rating.text = "%.1f" % motm.compute_rating(m_win, is_draw)
 
 		var hp: int = s.get_home_possession_pct()
-		_stats_grid.text = "Poss: [color=#86EFAC]%d%%[/color]–%d%%  ·  Shots: [color=#86EFAC]%d[/color]–%d (OnTgt %d–%d)  ·  Saves: [color=#86EFAC]%d[/color]–%d  ·  Corners: [color=#86EFAC]%d[/color]–%d  ·  Throws: [color=#86EFAC]%d[/color]–%d  ·  FK: [color=#86EFAC]%d[/color]–%d" % [
+		var lr: Dictionary = LeagueManager.last_match_result
+		var nx: Dictionary = LeagueManager.get_next_user_fixture()
+		var league_line: String = ""
+		if not lr.is_empty():
+			var pr: int = int(lr.get("prev_rank", 1))
+			var nr: int = int(lr.get("new_rank", 1))
+			var arrow_col: String = "#4ADE80" if nr < pr else ("#FB7185" if nr > pr else "#A3ACA7")
+			league_line = "\n[color=%s]League: %s -> %s[/color]  ·  Next: [color=#EEF1EF]%s[/color] (MD %d/%d)" % [arrow_col, LeagueManager.format_ordinal(pr), LeagueManager.format_ordinal(nr), str(nx["name"]), int(nx["matchday"]), int(nx["total_matchdays"])]
+		_stats_grid.text = "Poss: [color=#86EFAC]%d%%[/color]–%d%%  ·  Shots: [color=#86EFAC]%d[/color]–%d (OnTgt %d–%d)  ·  Saves: [color=#86EFAC]%d[/color]–%d  ·  Corners: [color=#86EFAC]%d[/color]–%d  ·  Throws: [color=#86EFAC]%d[/color]–%d  ·  FK: [color=#86EFAC]%d[/color]–%d%s" % [
 			hp, 100 - hp, s.home_shots, s.away_shots, s.home_shots_on_target, s.away_shots_on_target,
-			s.home_saves, s.away_saves, s.home_corners, s.away_corners, s.home_throw_ins, s.away_throw_ins, s.home_free_kicks, s.away_free_kicks
+			s.home_saves, s.away_saves, s.home_corners, s.away_corners, s.home_throw_ins, s.away_throw_ins, s.home_free_kicks, s.away_free_kicks, league_line
 		]
 		_last_engine = engine
 		_showing_home = true

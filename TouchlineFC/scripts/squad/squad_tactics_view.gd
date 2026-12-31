@@ -201,6 +201,13 @@ var _suppress_callbacks: bool = false
 var _dirty: bool = true
 var _is_docked: bool = false
 var _dock_mode_init: bool = false
+var _showing_roles_tab: bool = false
+var _tac_tab_btn: Button
+var _roles_tab_btn: Button
+var _tactics_content_rows: Array[Control] = []
+var _roles_section: VBoxContainer
+var _role_selects: Dictionary = {} # role_key -> OptionButton
+var _role_option_ids: Dictionary = {} # role_key -> Array[String]
 
 
 func _ready() -> void:
@@ -270,6 +277,8 @@ func _wire_controls() -> void:
 	_ment_plus.pressed.connect(func() -> void: _mentality_slider.value = minf(100.0, _mentality_slider.value + 10.0))
 	_tempo_minus.pressed.connect(func() -> void: _tempo_slider.value = maxf(0.0, _tempo_slider.value - 10.0))
 	_tempo_plus.pressed.connect(func() -> void: _tempo_slider.value = minf(100.0, _tempo_slider.value + 10.0))
+
+	_build_roles_tab_ui()
 
 
 func _on_squad_changed() -> void:
@@ -364,6 +373,156 @@ func refresh_all() -> void:
 	)
 	_refresh_pitch_nodes()
 	_refresh_bench()
+	_refresh_roles_ui()
+
+
+func _build_roles_tab_ui() -> void:
+	var tac_vbox: VBoxContainer = _style_select.get_parent().get_parent() as VBoxContainer
+	if tac_vbox == null or _roles_section != null:
+		return
+	# Collect existing tactics rows (everything after HeadRow)
+	for i in range(1, tac_vbox.get_child_count()):
+		var ch: Control = tac_vbox.get_child(i) as Control
+		if ch != null:
+			_tactics_content_rows.append(ch)
+
+	# Insert sleek Tactics | Set pieces & roles tab switcher right below HeadRow
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 6)
+	_tac_tab_btn = Button.new()
+	_tac_tab_btn.text = "Tactics"
+	_tac_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tac_tab_btn.custom_minimum_size = Vector2(0, 38)
+	_tac_tab_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_tac_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); _set_right_panel_tab(false))
+	tab_row.add_child(_tac_tab_btn)
+
+	_roles_tab_btn = Button.new()
+	_roles_tab_btn.text = "Roles & SP"
+	_roles_tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_roles_tab_btn.custom_minimum_size = Vector2(0, 38)
+	_roles_tab_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_roles_tab_btn.pressed.connect(func() -> void: AudioManager.play_click(); _set_right_panel_tab(true))
+	tab_row.add_child(_roles_tab_btn)
+	tac_vbox.add_child(tab_row)
+	tac_vbox.move_child(tab_row, 1)
+
+	# Build 8 specialist role rows + Auto-assign button
+	_roles_section = VBoxContainer.new()
+	_roles_section.visible = false
+	_roles_section.add_theme_constant_override("separation", 6)
+	tac_vbox.add_child(_roles_section)
+
+	var top_note := HBoxContainer.new()
+	top_note.add_theme_constant_override("separation", 6)
+	var note_lbl := Label.new()
+	note_lbl.text = "8 specialist takers"
+	note_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note_lbl.add_theme_font_size_override("font_size", 16)
+	note_lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+	top_note.add_child(note_lbl)
+	var auto_btn := Button.new()
+	auto_btn.text = "Auto-assign"
+	auto_btn.custom_minimum_size = Vector2(96, 34)
+	auto_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	UiTheme.style_secondary_button(auto_btn, 34)
+	auto_btn.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		SquadManager.auto_assign_specialist_roles(true)
+	)
+	top_note.add_child(auto_btn)
+	_roles_section.add_child(top_note)
+
+	for rkey in SquadManager.SPECIALIST_ROLE_KEYS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var lbl := Label.new()
+		lbl.text = str(SquadManager.SPECIALIST_ROLE_LABELS[rkey])
+		lbl.custom_minimum_size = Vector2(124, 0)
+		lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lbl.add_theme_font_size_override("font_size", 15)
+		lbl.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		row.add_child(lbl)
+
+		var opt := OptionButton.new()
+		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opt.custom_minimum_size = Vector2(0, 38)
+		opt.clip_text = true
+		opt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var cap_key: String = rkey
+		opt.item_selected.connect(func(idx: int) -> void:
+			if _suppress_callbacks: return
+			var ids: Array = _role_option_ids.get(cap_key, [])
+			if idx >= 0 and idx < ids.size():
+				SquadManager.set_specialist_role(cap_key, str(ids[idx]))
+		)
+		row.add_child(opt)
+		_role_selects[rkey] = opt
+		_roles_section.add_child(row)
+
+	var gk_rule := Label.new()
+	gk_rule.text = "Smart GK override: GK auto-takes own-half FKs when spot is close to goal, late while trailing (75'+), high mentality (75+), or slow passing buildup."
+	gk_rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gk_rule.add_theme_font_size_override("font_size", 14)
+	gk_rule.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+	_roles_section.add_child(gk_rule)
+
+	_set_right_panel_tab(false)
+
+
+func _set_right_panel_tab(show_roles: bool) -> void:
+	_showing_roles_tab = show_roles
+	for c in _tactics_content_rows:
+		c.visible = not show_roles
+	if _roles_section != null:
+		_roles_section.visible = show_roles
+	if _tac_tab_btn != null:
+		_tac_tab_btn.theme_type_variation = &"NavTabActiveButton" if not show_roles else &"NavTabButton"
+	if _roles_tab_btn != null:
+		_roles_tab_btn.theme_type_variation = &"NavTabActiveButton" if show_roles else &"NavTabButton"
+	if show_roles:
+		_refresh_roles_ui()
+
+
+func _refresh_roles_ui() -> void:
+	if _role_selects.is_empty():
+		return
+	var owned_map: Dictionary = {}
+	for c in CollectionManager.get_owned_characters():
+		owned_map[c.player_id] = c
+	var slots: Array[Dictionary] = SquadManager.get_active_slots()
+	var starters: Array[Dictionary] = []
+	for i in range(mini(slots.size(), SquadManager.starting_slot_player_ids.size())):
+		var pid: String = SquadManager.starting_slot_player_ids[i]
+		if owned_map.has(pid):
+			starters.append({"id": pid, "player": owned_map[pid] as CharacterData, "slot": slots[i]})
+
+	_suppress_callbacks = true
+	for rkey in SquadManager.SPECIALIST_ROLE_KEYS:
+		var opt: OptionButton = _role_selects[rkey] as OptionButton
+		if opt == null: continue
+		opt.clear()
+		var ids: Array[String] = []
+		var cur_id: String = SquadManager.get_specialist_role(rkey)
+		var sel_idx: int = 0
+		for e in starters:
+			var p: CharacterData = e["player"] as CharacterData
+			var sp: int = int((e["slot"] as Dictionary)["position"])
+			# Restrict outfield roles away from GK except captain
+			if rkey != "captain" and sp == CharacterEnums.PlayerPosition.GK and starters.size() > 1:
+				continue
+			var num: int = SquadManager.get_jersey_number(p)
+			var parts: PackedStringArray = p.display_name.split(" ")
+			var sur: String = parts[parts.size() - 1]
+			var stat_tag: String = ("SHO %d" % p.shooting) if rkey in ["penalty", "fk_short"] else (("OVR %d" % p.overall) if rkey == "captain" else ("PAS %d" % p.passing))
+			opt.add_item("#%d %s (%s)" % [num, sur, stat_tag])
+			ids.append(str(e["id"]))
+			if str(e["id"]) == cur_id:
+				sel_idx = ids.size() - 1
+		_role_option_ids[rkey] = ids
+		if not ids.is_empty():
+			opt.selected = sel_idx
+	_suppress_callbacks = false
 
 
 func _apply_dock_layout() -> void:
@@ -619,6 +778,26 @@ func _populate_efootball_card(
 		r_lbl.add_theme_color_override("font_color", r_col)
 		role_pill.add_child(r_lbl)
 		root.add_child(role_pill)
+
+	if player != null and SquadManager.get_specialist_role("captain") == player.player_id:
+		var cap_pill := PanelContainer.new()
+		cap_pill.anchor_left = 1.0
+		cap_pill.anchor_right = 1.0
+		cap_pill.offset_left = -22
+		cap_pill.offset_top = 20
+		cap_pill.offset_right = -3
+		cap_pill.offset_bottom = 35
+		cap_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap_pill.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#FACC15"), 4, 2, 0, Color.html("#713F12"), 1))
+		var cap_lbl := Label.new()
+		cap_lbl.text = "C"
+		cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap_lbl.add_theme_font_size_override("font_size", 12)
+		cap_lbl.add_theme_color_override("font_color", Color.html("#111827"))
+		cap_pill.add_child(cap_lbl)
+		root.add_child(cap_pill)
 
 
 func _refresh_pitch_nodes() -> void:

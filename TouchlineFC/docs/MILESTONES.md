@@ -57,8 +57,9 @@
 - [x] **Procedural `Pitch24` Match Animations & Tunnel/Dugout Walks:** Stride hop/lean, kick lunge, GK dive stretch, celebration jumps, kickoff/HT/FT tunnel jogs & dugout sub swaps
 - [x] **Performance Profiling (`--profile-perf`):** Shared `ShaderMaterial` pool, batched saves, `CollectionChangeKind`, `WhenParentVisible` Viewports, paginated Collection (`OpenGoldPack: 1,903ms → 20ms`, `AddCoins: 438ms → 5.6ms`)
 
-## Milestone 5: Daily League Schedule, Weekend Cup, Bot AI & Trophy/XP Progression — `idea`
-- [ ] **Daily League Matchdays** (scheduled at creator's daily time + dev fast-forward button for testing): round-robin fixtures, league table, form, goal difference & top scorers
+## Milestone 5: Daily League Schedule, Weekend Cup, Bot AI & Trophy/XP Progression — `in progress`
+- [x] **Local 8-Club 7v7 League & 14-Matchday Season (`LeagueManager`, `LeagueView.tscn`):** Double round-robin schedule, background bot sims, standings (`P/W/D/L/GF/GA/GD/Pts/Form`), 5-tab full-screen Hub (`Table`, `Fixtures`, `Players` with pixel portraits & Golden Boot spotlight, `Club stats`, `History`), crests everywhere, trophies & season rollover bonuses
+- [x] **Dynamic Set Pieces & 8 Specialist Roles (`SET_PIECES_AND_BROADCAST_PLAN.md`):** Anti-self-pass throw-ins, dynamic corners (`2/3/4` + `85'+` trailing GK push-up, L/R takers), attacking FKs inside box, Captain (`C`), Pen, FK Short/Long, Own-Half FK #1/#2 + smart GK override
 - [ ] **Weekend Cup Competition** (knockout bracket on Saturday/Sunday at creator's weekend cup time, extra time / penalties on draw)
 - [ ] **Open League Elements:** Public league directory, division tiers / promotion, manager leaderboard
 - [ ] Persistent player stamina recovery/rotation across daily league matchdays

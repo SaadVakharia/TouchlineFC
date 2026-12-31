@@ -1,0 +1,178 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/league_view.gd" id="1_lg"]
+[ext_resource type="PackedScene" path="res://scenes/components/ClubBadge.tscn" id="2_badge"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_play.png" id="3_play"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_matchday.png" id="4_ball"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hero"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.075, 0.13, 0.10, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.203922, 0.701961, 0.431373, 0.45)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="LeagueView" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lg")
+
+[node name="RootVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderCard" type="PanelContainer" parent="RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hero")
+
+[node name="Row" type="HBoxContainer" parent="RootVBox/HeaderCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Ico" type="TextureRect" parent="RootVBox/HeaderCard/Row"]
+modulate = Color(0.290196, 0.870588, 0.501961, 1)
+texture_filter = 2
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_ball")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Titles" type="VBoxContainer" parent="RootVBox/HeaderCard/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="LeagueSeasonTitle" type="Label" parent="RootVBox/HeaderCard/Row/Titles"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "Season 1 · 8-Club League"
+
+[node name="LeagueSeasonSub" type="Label" parent="RootVBox/HeaderCard/Row/Titles"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.639216, 0.67451, 0.654902, 1)
+theme_override_font_sizes/font_size = 16
+text = "Matchday 1 / 14  ·  1st  ·  Trophies: 0"
+
+[node name="NextBox" type="HBoxContainer" parent="RootVBox/HeaderCard/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="LeagueNextBadge" parent="RootVBox/HeaderCard/Row/NextBox" instance=ExtResource("2_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="LeagueNextLabel" type="Label" parent="RootVBox/HeaderCard/Row/NextBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.933, 0.945, 0.937, 1)
+theme_override_font_sizes/font_size = 17
+text = "Next: Metro Rovers (1st)"
+
+[node name="LeagueKickoffButton" type="Button" parent="RootVBox/HeaderCard/Row"]
+unique_name_in_owner = true
+texture_filter = 2
+custom_minimum_size = Vector2(126, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_colors/icon_normal_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_hover_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_pressed_color = Color(0.055, 0.063, 0.059, 1)
+theme_override_colors/icon_focus_color = Color(0.055, 0.063, 0.059, 1)
+text = "Kick off"
+icon = ExtResource("3_play")
+
+[node name="TabsScroll" type="ScrollContainer" parent="RootVBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="LeagueTabsRow" type="HBoxContainer" parent="RootVBox/TabsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TabTableBtn" type="Button" parent="RootVBox/TabsScroll/LeagueTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"NavTabActiveButton"
+text = "Table"
+
+[node name="TabFixturesBtn" type="Button" parent="RootVBox/TabsScroll/LeagueTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"NavTabButton"
+text = "Fixtures"
+
+[node name="TabPlayersBtn" type="Button" parent="RootVBox/TabsScroll/LeagueTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(114, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"NavTabButton"
+text = "Players"
+
+[node name="TabClubsBtn" type="Button" parent="RootVBox/TabsScroll/LeagueTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(124, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"NavTabButton"
+text = "Club stats"
+
+[node name="TabHistoryBtn" type="Button" parent="RootVBox/TabsScroll/LeagueTabsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"NavTabButton"
+text = "History"
+
+[node name="LeagueContentScroll" type="ScrollContainer" parent="RootVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LeagueContentBox" type="VBoxContainer" parent="RootVBox/LeagueContentScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

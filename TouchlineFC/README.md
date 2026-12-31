@@ -18,6 +18,10 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
 | --- | --- |
 | ![Matchday lineups](docs/media/matchday_lineups.png) | ![Open packs](docs/media/open_packs.png) |
 
+| 8-Club League · Table & form | 8-Club League · Players & Golden Boot |
+| --- | --- |
+| ![League Table](docs/media/league_table.png) | ![League Players](docs/media/league_players.png) |
+
 | Settings & GUI Scale (`Auto · 1×–2×`) |
 | --- |
 | ![Settings and GUI Scale](docs/media/settings.png) |

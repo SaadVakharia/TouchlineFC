@@ -20,6 +20,14 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
 | --- | --- |
 | ![Matchday lineups](TouchlineFC/docs/media/matchday_lineups.png) | ![Open packs](TouchlineFC/docs/media/open_packs.png) |
 
+| 8-Club League · Table & form | 8-Club League · Players & Golden Boot |
+| --- | --- |
+| ![League Table](TouchlineFC/docs/media/league_table.png) | ![League Players](TouchlineFC/docs/media/league_players.png) |
+
+| 8-Club League · Fixtures | 8-Club League · Club stats |
+| --- | --- |
+| ![League Fixtures](TouchlineFC/docs/media/league_fixtures.png) | ![League Club stats](TouchlineFC/docs/media/league_clubs.png) |
+
 | Settings & GUI Scale (`Auto · 1×–2×`) |
 | --- |
 | ![Settings and GUI Scale](TouchlineFC/docs/media/settings.png) |
@@ -35,6 +43,8 @@ A **7v7 football card-collection and tactical matchday manager** built with **Go
   - **TV Broadcast HUD:** Minimal top-left Score Bug + top-right Utility bar (`1x`, `Kick off/Pause`, `Stats`), edge-docked lower-left **`TAC >` drawer** (`Def/Bal/Atk`, `Low/Med/High` press, `Lines: On/Off`, `Restart`), color-coded **lower-third commentary ticker** (tap to open the **`Feed`** tab), crisp **`Subs (5)`** pill, and flush-right **`Feed | Stats | Rate | XI`** drawer.
   - **Smart Ball-Proximity Fade:** During active play, corner HUD elements, ticker, subs pill, and closed `TAC` tab smoothly fade to `26%` opacity when the ball approaches them (open drawers remain solid).
   - **Upgraded Pitch & GK Box Markings:** Left/right penalty-area **"D" arcs**, **6-yard GK boxes** with subtle worn keeper crease scuffs & ticks, **crosshatch goal netting** with depth shadow & round goalposts, outer turf apron, and corner arcs + flags (mirrored on the `Lineups` mini-pitch).
+- **Dynamic Set Pieces & 8 Specialist Roles:** Hard anti-self-pass throw-ins with 3 dynamic lanes, dynamic corner box counts (`2 / 3 / 4` + `85'+` trailing GK push-up) with separate **Left & Right corner takers**, attacking free kicks attacking **inside** the box, **Captain** (`C` armband + `75'+` rally + penalty composure), **Penalty**, **FK Short / Long**, and **Own-Half FK #1 / #2** with **smart GK override** (`Tactics | Roles & SP` tab inside Squad & Tactics + live TV dead-ball spotlight ticker).
+- **Full-Screen 8-Club 7v7 League (`LeagueView.tscn`, `LeagueManager`):** Persistent double round-robin **14-matchday season** (`user://fiveaside_league.json`) with 5 tabs: **Table** (zone rails, club crests, `Pts` pill, `W/D/L` form pills), **Fixtures** (all 14 rounds + `My club only` filter, crests & color-coded score pills), **Players** (`Top scorers`, `Assists`, `GK saves`, `Discipline` with `#1` spotlight hero card & live **16-bit pixel face portraits**), **Club stats** (4 KPI cards + ranked `GF`/`GA`/`CS`/`GD` bars with crests), and **History** (latest results + past season rollover & trophies).
 - **Mobile-First UX & Dedicated Settings:**
   - **Home Hub** with Next Match hero card and quick navigation tiles.
   - **Settings page** with Minecraft-style global **GUI Scale** (`Auto · 1× · 1.25× · 1.5× · 1.75× · 2×`), `Reduce motion`, `Show tactical lines by default`, master/SFX/crowd audio controls, and Club Designer shortcut.
@@ -71,6 +81,9 @@ godot --headless --path TouchlineFC -- --test-match-sim
 # Zone-aware free kick movement verification
 godot --headless --path TouchlineFC -- --test-freekicks
 
+# Dynamic set pieces, 8 specialist roles, GK override & league check
+godot --headless --path TouchlineFC -- --test-setpieces
+
 # UI layout & offscreen audit
 godot --headless --path TouchlineFC -s res://tests/test_ui_layout.gd
 
@@ -89,7 +102,7 @@ godot --headless --path TouchlineFC -- --profile-perf
 
 ## Roadmap
 
-- **Next — Dynamic Set Pieces, Specialist Roles & 8-Club League:** See [`SET_PIECES_AND_BROADCAST_PLAN.md`](TouchlineFC/docs/SET_PIECES_AND_BROADCAST_PLAN.md) (dynamic throw-ins/corners/FKs, Left & Right corner takers, Captain, Pen, FK Short/Long, Own-Half FK #1/#2 + smart GK override, 8-club league table & broadcast stats)
-- **Milestone 3B:** Transfer Market (`10 min / 20 max` squad rules, rotating League Transfer List, bot/player deals) + 2 OSM Timed Training Slots
+- **Completed — Dynamic Set Pieces, Specialist Roles & 8-Club League:** Shipped in `v0.5.0-prototype` (see [`SET_PIECES_AND_BROADCAST_PLAN.md`](TouchlineFC/docs/SET_PIECES_AND_BROADCAST_PLAN.md))
+- **Next — Milestone 3B:** Transfer Market (`10 min / 20 max` squad rules, rotating League Transfer List, bot/player deals) + 2 OSM Timed Training Slots + Persistent Stamina
 - **Milestone 5:** Open & Private Leagues (`4–16` teams, daily kick-off + Weekend Cup, bot backfill, trophies & Manager XP)
 - **Milestone 6:** Cloud Async Multiplayer sync, cosmetic-only shop & live leagues

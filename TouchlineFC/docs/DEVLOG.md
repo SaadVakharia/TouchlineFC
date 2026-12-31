@@ -17,12 +17,23 @@
 | M2: Card Collection, Packs & Training | **Implemented** | Bronze/Silver/Gold packs, skippable flip reveals, 400-card deterministic album, duplicate-to-token conversion, **virtualized horizontal Club Album** (auto `2 rows`/`1 row`), OSM-style Lv.1–10 training modal, `HomeHubView`, local save (`user://fiveaside_save.json`), `MainShell.tscn` |
 | M3: 7v7 Squad & OSM Tactics Manager | **Implemented** | 7v7 only (`10 min / 20 max`), docked 3-column layout (slim 1-col `Subs` rail, big pitch, `Tactical clipboard`), drag-and-drop custom formations + hold-to-drag (`180 ms`), `Reserves` pagination, 18 permanent per-player roles, kit & badge customizer, jersey `#1–#99` |
 | M4: Deterministic 7v7 Match & 2D Viewer | **Implemented** | **TV-1 Pure Broadcast HUD** (edge-docked `TAC >` drawer, lower-third ticker, `Subs (5)` pill, `Feed/Stats/Rate/XI` drawer, ball-proximity fade), **D-arcs + 6-yard GK box + worn crease + crosshatch netting**, 45s halves + 15s HT, offside + VAR, `DEF→GK` back-passes, zone-aware FKs, 2.5D balls, 5s penalties, replays, procedural audio |
-| M5: OSM League & Season Mode | **Pending (`idea`)** | 8-team league table, fixtures, matchday rewards (see [`SET_PIECES_AND_BROADCAST_PLAN.md`](SET_PIECES_AND_BROADCAST_PLAN.md)) |
+| M5: OSM League & Season Mode | **Implemented (v1)** | Persistent 8-club double round-robin **14-matchday season** (`LeagueManager`), full-screen **`LeagueView`** (`Table`, `Fixtures`, `Players` w/ pixel portraits & Golden Boot spotlight, `Club stats`, `History`), club crests everywhere, FT rank delta & trophies |
 | M6: Online Multiplayer & Export | **In Progress** | GDScript 2.0 + Web/Android exports verified on device, `GameSettings` (`Auto · 1×–2×` GUI Scale), Godot boot splash disabled, safe-area padding & touch-scroll fixes; next: itch.io HTML5 publish & release keystore |
 
 ---
 
 ## Devlog Entries
+
+### DL-076 — Dynamic Set Pieces, 8 Specialist Roles, Smart GK Override & Full-Screen 8-Club League (`v0.5.0-prototype`)
+- **Date:** 2026-12-31
+- **Milestone:** Set Pieces & Broadcast Stats Plan (`SET_PIECES_AND_BROADCAST_PLAN.md`)
+- **What changed:**
+  - **Dynamic Set Pieces (`match_simulation_engine.gd`):** Hard throw-in anti-self-pass rule + 3 tactic-driven lanes, dynamic corner box counts (`2/3/4` + `85'+` trailing GK push-up), attacking FK runners **inside** the box (`PITCH_WIDTH - 98` to `-60`), `MAN_MARKING` vs `ZONAL` defenders, delivery variety, and `set_piece_spotlight` ticker signal.
+  - **8 Specialist Roles (`squad_manager.gd`, `squad_tactics_view.gd`, `match_view.gd`):** Added `Captain`, `Penalty`, `Corner (Left)`, `Corner (Right)`, `FK Short / Direct`, `FK Long / Cross`, `Own-half FK #1`, `Own-half FK #2` + smart GK override + **`Tactics | Roles & SP`** tab + gold **`C`** armband pill on pitch chips & Matchday `Ratings`.
+  - **Full-Screen 8-Club League (`league_manager.gd`, `league_view.gd`, `LeagueView.tscn`):** Persistent 14-matchday double round-robin season (`user://fiveaside_league.json`) mounted as tab `7` in `MainShell.tscn`. 5 polished tabs (`Table`, `Fixtures`, `Players`, `Club stats`, `History`) with `ClubBadgeControl` crests everywhere, styled score/pts pills, `#1` Leader Spotlight hero card, live `16-bit` pixel player portraits, KPI icon cards, and ranked bar cards (`GF/GA/CS/GD`). Fixed JSON float `0.0` formatting and Matchday 1 score fallback.
+- **Verification:** `check_godot_project.py` (`0` errors, `0` warnings in 338 files), `test_ui_layout.gd` (`0` issues), `--test-setpieces` (**PASS**), `--test-match-sim` (**PASS**), visual inspection of all 5 LeagueView tabs + Home Hub + Squad & Tactics + Matchday.
+
+---
 
 ### DL-075 — Mobile UX Redesign, TV-1 Pure Broadcast Matchday, D-Arcs & Boot Splash Removal
 - **Date:** 2026-12-29

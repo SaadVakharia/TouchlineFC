@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/views/HomeHubView.tscn" id="18_hub_view"]
 [ext_resource type="Texture2D" path="res://assets/icons/icon_settings.png" id="19_settings"]
 [ext_resource type="PackedScene" path="res://scenes/views/SettingsView.tscn" id="20_settings_view"]
+[ext_resource type="PackedScene" path="res://scenes/views/LeagueView.tscn" id="21_league_view"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 content_margin_left = 14.0
@@ -339,6 +340,11 @@ visible = false
 layout_mode = 1
 
 [node name="SettingsView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("20_settings_view")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="LeagueView" parent="SafeAreaMargin/RootVBox/ContentMargin/ContentHost" instance=ExtResource("21_league_view")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
