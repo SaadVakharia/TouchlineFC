@@ -1,6 +1,14 @@
 ![Touchline FC](docs/media/logo_banner.png)
 
-A **7v7 football card-collection and tactical matchday manager** built with **Godot 4.8 (GDScript 2.0)** and dual-scale 16-bit pixel art (`48×48` card portraits + `24×24` live pitch sprites), targeting **Android (Sensor Landscape)** and **Browser (HTML5 / WebGL 2 on itch.io)**.
+<p align="center">
+  <a href="https://saadnotsad.itch.io/touchline-fc"><img src="https://img.shields.io/badge/Play%20in%20Browser-itch.io-34B36E?style=for-the-badge&logo=itch.io&logoColor=white" alt="Play on itch.io" /></a>
+  <a href="https://github.com/SaadVakharia/TouchlineFC/releases/tag/v0.5.0-prototype"><img src="https://img.shields.io/badge/Download%20APK-v0.5.0%20Prototype-3B82F6?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" /></a>
+  <a href="https://github.com/SaadVakharia/TouchlineFC/releases"><img src="https://img.shields.io/badge/Godot-4.8%20%7C%20GDScript%202.0-161A18?style=for-the-badge&logo=godotengine&logoColor=478CBF" alt="Godot 4.8" /></a>
+</p>
+
+A **7v7 football card-collection and tactical matchday manager** built with **Godot 4.8 (GDScript 2.0)** and dual-scale 16-bit pixel art (`48×48` card portraits + `24×24` live pitch sprites), targeting **Android (Sensor Landscape)** and **Browser (HTML5 / WebGL 2 on [itch.io](https://saadnotsad.itch.io/touchline-fc))**.
+
+> **Play now:** Browser & Android builds (`v0.5.0-prototype`) are live on **[itch.io](https://saadnotsad.itch.io/touchline-fc)** and **[GitHub Releases](https://github.com/SaadVakharia/TouchlineFC/releases/tag/v0.5.0-prototype)**.
 
 ![Touchline FC Home Hub](docs/media/home_hub.png)
 
