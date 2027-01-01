@@ -309,6 +309,7 @@ static func build_local_club_payload() -> Dictionary:
 		"defense_line": t.defense_line,
 		"marking": t.marking,
 		"tackling": t.tackling,
+		"keeper_style": t.keeper_style,
 		"pressing": t.pressing,
 		"mentality": t.mentality,
 		"tempo": t.tempo,

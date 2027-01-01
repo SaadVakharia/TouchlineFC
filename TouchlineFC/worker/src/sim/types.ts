@@ -12,29 +12,29 @@ export enum PlayerRarity {
   LEGENDARY = 3,
 }
 
+/** Exact enum values matching PlayerRoleCatalog.Style in player_role_style.gd */
 export enum RoleStyle {
-  // GK
   SHOT_STOPPER = 0,
   SWEEPER_KEEPER = 1,
   BALL_PLAYING_GK = 2,
-  // DEF
-  STOPPER = 3,
-  COVER_DEFENDER = 4,
-  WING_BACK = 5,
-  BALL_PLAYING_DEF = 6,
-  LIBERO = 7,
-  // MID
-  ANCHOR_MAN = 8,
-  BOX_TO_BOX = 9,
-  DEEP_PLAYMAKER = 10,
-  DESTROYER = 11,
-  ATTACKING_MID = 12,
-  // ATT
-  POACHER = 13,
-  TARGET_MAN = 14,
-  FALSE_NINE = 15,
-  INSIDE_FORWARD = 16,
-  PRESSING_FORWARD = 17,
+
+  STOPPER = 10,
+  COVER_DEFENDER = 11,
+  BALL_PLAYING_DEF = 12,
+  WING_BACK = 13,
+  LIBERO = 14,
+
+  ANCHOR_MID = 20,
+  BOX_TO_BOX = 21,
+  DEEP_PLAYMAKER = 22,
+  BALL_WINNER = 23,
+  ATTACKING_MID = 24,
+
+  POACHER = 30,
+  TARGET_MAN = 31,
+  FALSE_NINE = 32,
+  INSIDE_FORWARD = 33,
+  PRESSING_FORWARD = 34,
 }
 
 export enum PlayStyle {
@@ -61,6 +61,13 @@ export enum TacklingIntensity {
   NORMAL = 1,
   AGGRESSIVE = 2,
   RECKLESS = 3,
+}
+
+export enum KeeperStyle {
+  BALANCED = 0,
+  SHOT_STOPPER = 1,
+  SWEEPER_KEEPER = 2,
+  BALL_PLAYING = 3,
 }
 
 export enum MatchPhase {
@@ -170,6 +177,7 @@ export interface TacticsConfig {
   defenseLine: LineInstruction;
   marking: MarkingStyle;
   tackling: TacklingIntensity;
+  keeperStyle: KeeperStyle;
   pressing: number;
   mentality: number;
   tempo: number;
@@ -211,8 +219,9 @@ export interface MatchAgent {
   vx: number;
   vy: number;
   stamina: number;
+  actionCooldown: number;
+  dribbleTime: number;
   kickAnimTimer: number;
-  tackleCooldown: number;
   yellowCards: number;
   sentOff: boolean;
   matchGoals: number;
@@ -220,7 +229,11 @@ export interface MatchAgent {
   matchSaves: number;
   matchPasses: number;
   matchTackles: number;
+  matchInterceptions: number;
   matchShots: number;
+  matchShotsOnTarget: number;
+  matchFouls: number;
+  matchGoalsConceded: number;
 }
 
 export interface MatchStatsSnapshot {
@@ -228,6 +241,12 @@ export interface MatchStatsSnapshot {
   awayGoals: number;
   homePasses: number;
   awayPasses: number;
+  homeLongBalls: number;
+  awayLongBalls: number;
+  defToGkPasses: number;
+  gkLongBalls: number;
+  homeInterceptions: number;
+  awayInterceptions: number;
   homeShots: number;
   awayShots: number;
   homeShotsOnTarget: number;
@@ -246,6 +265,12 @@ export interface MatchStatsSnapshot {
   awayFreeKicks: number;
   homePenalties: number;
   awayPenalties: number;
+  homeRedCards: number;
+  awayRedCards: number;
+  homeOffsides: number;
+  awayOffsides: number;
+  varChecks: number;
+  varOverturns: number;
   homePossessionTime: number;
   awayPossessionTime: number;
 }
@@ -279,6 +304,23 @@ export function dist(ax: number, ay: number, bx: number, by: number): number {
   return Math.hypot(ax - bx, ay - by);
 }
 
+export function getStyleMatchupModifier(mine: PlayStyle, theirs: PlayStyle): number {
+  if (mine === PlayStyle.PASSING_GAME && theirs === PlayStyle.LONG_BALL) return 1.08;
+  if (mine === PlayStyle.COUNTER_ATTACK && theirs === PlayStyle.WING_PLAY) return 1.08;
+  if (mine === PlayStyle.WING_PLAY && theirs === PlayStyle.SHOOT_ON_SIGHT) return 1.06;
+  if (mine === PlayStyle.LONG_BALL && theirs === PlayStyle.PASSING_GAME) return 0.94;
+  if (mine === PlayStyle.PASSING_GAME && theirs === PlayStyle.COUNTER_ATTACK) return 0.95;
+  if (mine === PlayStyle.COUNTER_ATTACK && theirs === PlayStyle.PASSING_GAME) return 1.05;
+  return 1.0;
+}
+
+export function getRoleFitMultiplier(naturalPos: PlayerPosition, slotRole: PlayerPosition): number {
+  if (naturalPos === slotRole) return 1.0;
+  if (naturalPos === PlayerPosition.GK || slotRole === PlayerPosition.GK) return 0.55;
+  if (Math.abs(naturalPos - slotRole) === 1) return 0.88;
+  return 0.72;
+}
+
 export function defaultTactics(formationId = '7_231'): TacticsConfig {
   return {
     formationId,
@@ -288,6 +330,7 @@ export function defaultTactics(formationId = '7_231'): TacticsConfig {
     defenseLine: LineInstruction.HOLD_POSITION,
     marking: MarkingStyle.ZONAL,
     tackling: TacklingIntensity.NORMAL,
+    keeperStyle: KeeperStyle.BALANCED,
     pressing: 55,
     mentality: 55,
     tempo: 55,

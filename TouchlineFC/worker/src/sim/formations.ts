@@ -164,6 +164,7 @@ export function parseTacticsFromPayload(payload: ClubPayload): TacticsConfig {
     defenseLine: Number(td.defense_line ?? base.defenseLine),
     marking: Number(td.marking ?? base.marking),
     tackling: Number(td.tackling ?? base.tackling),
+    keeperStyle: Number(td.keeper_style ?? base.keeperStyle),
     pressing: clamp(Number(td.pressing ?? base.pressing), 0, 100),
     mentality: clamp(Number(td.mentality ?? base.mentality), 0, 100),
     tempo: clamp(Number(td.tempo ?? base.tempo), 0, 100),
