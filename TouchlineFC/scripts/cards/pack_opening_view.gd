@@ -66,6 +66,7 @@ func _ready() -> void:
 	resized.connect(_fit_reveal_row)
 	_stage_panel.resized.connect(_fit_reveal_row)
 	_sync_reduce_motion_from_settings()
+	set_process(false)
 
 
 func _fit_reveal_row() -> void:
@@ -102,6 +103,7 @@ func _sync_reduce_motion_from_settings() -> void:
 
 func _process(_delta: float) -> void:
 	if _trauma <= 0.0:
+		set_process(false)
 		return
 	var now: int = Time.get_ticks_usec()
 	var dt: float = clampf(float(now - _last_shake_usec) / 1000000.0, 0.0, 0.05)
@@ -110,6 +112,7 @@ func _process(_delta: float) -> void:
 	_trauma = maxf(_trauma - TRAUMA_DECAY * dt, 0.0)
 	if _trauma <= 0.0:
 		_stage_shake_pivot.position = Vector2.ZERO
+		set_process(false)
 		return
 	var shake: float = _trauma * _trauma
 	_shake_time += dt * 42.0
@@ -208,6 +211,7 @@ func _add_trauma(amount: float) -> void:
 		return
 	if _trauma <= 0.0:
 		_last_shake_usec = Time.get_ticks_usec()
+		set_process(true)
 	_trauma = minf(_trauma + amount, 1.0)
 
 

@@ -45,10 +45,39 @@ enum SetPieceType {
 }
 
 enum PenaltyZone {
-	LEFT = 0,
-	CENTER = 1,
-	RIGHT = 2,
+	TOP_LEFT = 0,
+	TOP_CENTER = 1,
+	TOP_RIGHT = 2,
+	LOW_LEFT = 3,
+	LOW_CENTER = 4,
+	LOW_RIGHT = 5,
 }
+
+enum PenaltyStyle {
+	PLACED = 0,
+	POWER = 1,
+	PANENKA = 2,
+}
+
+
+static func pack_penalty_aim(zone: int, style: int) -> int:
+	return clampi(style, 0, 2) * 6 + clampi(zone, 0, 5)
+
+
+static func unpack_penalty_zone(packed: int) -> int:
+	return clampi(packed % 6, 0, 5)
+
+
+static func unpack_penalty_style(packed: int) -> int:
+	return clampi(int(packed / 6), 0, 2)
+
+
+static func penalty_zone_col(zone: int) -> int:
+	return clampi(zone, 0, 5) % 3
+
+
+static func penalty_zone_is_top(zone: int) -> bool:
+	return clampi(zone, 0, 5) < 3
 
 var tick: int = 0
 var is_home: bool = true

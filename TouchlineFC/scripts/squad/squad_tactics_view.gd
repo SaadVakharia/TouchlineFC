@@ -107,15 +107,22 @@ class PitchSlotChip extends PanelContainer:
 	var drop_hover_style: StyleBoxFlat
 	var _drop_hovering: bool = false
 
+	func _ready() -> void:
+		set_process(false)
+
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		var valid: bool = typeof(data) == TYPE_STRING and not str(data).is_empty()
 		if valid and not _drop_hovering and drop_hover_style != null:
 			_drop_hovering = true
 			add_theme_stylebox_override("panel", drop_hover_style)
+			set_process(true)
 		return valid
 
 	func _process(_delta: float) -> void:
-		if _drop_hovering and (not get_viewport().gui_is_dragging() or not get_global_rect().has_point(get_global_mouse_position())):
+		if not _drop_hovering:
+			set_process(false)
+			return
+		if not get_viewport().gui_is_dragging() or not get_global_rect().has_point(get_global_mouse_position()):
 			_clear_hover()
 
 	func _notification(what: int) -> void:
@@ -126,6 +133,7 @@ class PitchSlotChip extends PanelContainer:
 		if not _drop_hovering:
 			return
 		_drop_hovering = false
+		set_process(false)
 		if normal_style != null:
 			add_theme_stylebox_override("panel", normal_style)
 
@@ -227,7 +235,7 @@ func _exit_tree() -> void:
 
 func _wire_controls() -> void:
 	_formation_select.item_selected.connect(_on_formation_selected)
-	_auto_pick_btn.pressed.connect(func() -> void: SquadManager.auto_pick_best_lineup())
+	_auto_pick_btn.pressed.connect(func() -> void: AudioManager.play_click(); SquadManager.auto_pick_best_lineup())
 	_toggle_bench_btn.pressed.connect(func() -> void:
 		AudioManager.play_click()
 		_subs_drawer.visible = not _subs_drawer.visible

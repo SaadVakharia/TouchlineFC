@@ -11,6 +11,8 @@ const FOIL_RARE: ShaderMaterial = preload("res://assets/materials/foil_rare.tres
 const FOIL_EPIC: ShaderMaterial = preload("res://assets/materials/foil_epic.tres")
 const FOIL_LEGENDARY: ShaderMaterial = preload("res://assets/materials/foil_legendary.tres")
 
+static var _rarity_style_cache: Dictionary = {} # rarity (int) -> {front, selected, back}
+
 var character: CharacterData = null
 var is_revealed: bool = true
 
@@ -62,18 +64,19 @@ func setup(
 	_renderer_scene: PackedScene,
 	start_face_down: bool = false,
 	status_badge_text: String = "",
-	status_badge_color: Color = Color(-1, -1, -1, -1)
+	status_badge_color: Color = Color(-1, -1, -1, -1),
+	animate_idle: bool = true,
+	enable_foil: bool = true
 ) -> void:
 	character = p_character
 	is_revealed = not start_face_down
 	pivot_offset = custom_minimum_size * 0.5
 
 	var rarity_accent: Color = UiTheme.get_rarity_accent(character.rarity)
-	var rarity_bg: Color = UiTheme.get_rarity_card_surface(character.rarity)
-
-	_front_style = UiTheme.make_top_accent_card(rarity_bg, rarity_accent, 12, 0, 0, false)
-	_selected_style = UiTheme.make_top_accent_card(rarity_bg, rarity_accent, 12, 0, 0, true)
-	_back_style = UiTheme.make_panel(UiTheme.BG_DEEP, 12, 16, 16, rarity_accent, 1)
+	var styles: Dictionary = _get_rarity_styles(character.rarity, rarity_accent)
+	_front_style = styles["front"] as StyleBoxFlat
+	_selected_style = styles["selected"] as StyleBoxFlat
+	_back_style = styles["back"] as StyleBoxFlat
 
 	_rarity_strip.color = rarity_accent
 	if not status_badge_text.is_empty():
@@ -91,7 +94,7 @@ func setup(
 	_age_level_label.text = "%dy · Lv.%d" % [character.age, character.level]
 
 	_renderer.scale_mode = CharacterEnums.CharacterScaleMode.CARD48
-	_renderer.enable_idle_animation = true
+	_renderer.enable_idle_animation = animate_idle
 	_renderer.apply_character(character)
 
 	var role_info: PlayerRoleCatalog.RoleStyleInfo = PlayerRoleCatalog.get_info(character.role_style)
@@ -109,23 +112,36 @@ func setup(
 	_back_bar.color = rarity_accent
 	_back_rarity_label.text = CharacterEnums.rarity_to_str(character.rarity)
 
-	_apply_foil_preset(character)
+	_apply_foil_preset(character, enable_foil)
 	_apply_face_state()
 
 
-func _apply_foil_preset(c: CharacterData) -> void:
+static func _get_rarity_styles(rarity: int, rarity_accent: Color) -> Dictionary:
+	if _rarity_style_cache.has(rarity):
+		return _rarity_style_cache[rarity] as Dictionary
+	var rarity_bg: Color = UiTheme.get_rarity_card_surface(rarity)
+	var entry: Dictionary = {
+		"front": UiTheme.make_top_accent_card(rarity_bg, rarity_accent, 12, 0, 0, false),
+		"selected": UiTheme.make_top_accent_card(rarity_bg, rarity_accent, 12, 0, 0, true),
+		"back": UiTheme.make_panel(UiTheme.BG_DEEP, 12, 16, 16, rarity_accent, 1),
+	}
+	_rarity_style_cache[rarity] = entry
+	return entry
+
+
+func _apply_foil_preset(c: CharacterData, enable_foil: bool = true) -> void:
+	if not enable_foil:
+		_has_foil = false
+		_shine_overlay.material = null
+		return
 	var base_mat: ShaderMaterial = null
 	match c.rarity:
 		CharacterEnums.PlayerRarity.RARE: base_mat = FOIL_RARE
 		CharacterEnums.PlayerRarity.EPIC: base_mat = FOIL_EPIC
 		CharacterEnums.PlayerRarity.LEGENDARY: base_mat = FOIL_LEGENDARY
 	_has_foil = base_mat != null
-	if _has_foil:
-		var mat := base_mat.duplicate() as ShaderMaterial
-		mat.set_shader_parameter("phase_offset", float(absi(c.seed_val % 100)) * 0.01)
-		_shine_overlay.material = mat
-	else:
-		_shine_overlay.material = null
+	# Share the preloaded ShaderMaterial per rarity (zero per-card material duplication / batch breaks)
+	_shine_overlay.material = base_mat if _has_foil else null
 
 
 func set_selected(is_sel: bool) -> void:

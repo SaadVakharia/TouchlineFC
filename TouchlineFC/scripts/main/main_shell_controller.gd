@@ -61,6 +61,178 @@ func _ready() -> void:
 	_check_cli_modes()
 
 
+class SplashPitchBackdrop extends Control:
+	func _draw() -> void:
+		var sz: Vector2 = size
+		draw_rect(Rect2(Vector2.ZERO, sz), UiTheme.BG_DEEP)
+		var stripe_w: float = maxf(64.0, sz.x / 14.0)
+		var idx: int = 0
+		var x: float = 0.0
+		while x < sz.x:
+			var col: Color = Color(0.075, 0.115, 0.090, 0.72) if idx % 2 == 0 else Color(0.058, 0.090, 0.072, 0.72)
+			draw_rect(Rect2(x, 0.0, stripe_w + 1.0, sz.y), col)
+			x += stripe_w
+			idx += 1
+		# Subtle dark stadium vignette + chalk pitch markings watermark
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.055, 0.063, 0.059, 0.42))
+		var chalk := Color(0.93, 0.95, 0.94, 0.09)
+		var pad: float = 28.0
+		draw_rect(Rect2(pad, pad, sz.x - pad * 2.0, sz.y - pad * 2.0), chalk, false, 2.0)
+		draw_line(Vector2(sz.x * 0.5, pad), Vector2(sz.x * 0.5, sz.y - pad), chalk, 2.0)
+		draw_arc(sz * 0.5, minf(sz.x, sz.y) * 0.24, 0.0, TAU, 48, chalk, 2.0)
+		# Soft emerald radial glow behind crest
+		var glow_c := Vector2(sz.x * 0.5, sz.y * 0.40)
+		for g in range(4):
+			var gr: float = lerpf(160.0, 56.0, float(g) / 3.0)
+			draw_circle(glow_c, gr, Color(0.20, 0.70, 0.43, 0.045))
+
+
+func _build_boot_splash(auto_dismiss: bool = true) -> Control:
+	var overlay := Control.new()
+	overlay.name = "BootSplashOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.z_index = 200
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+
+	var bg := SplashPitchBackdrop.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+
+	var vbox := VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(380, 0)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 10)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(vbox)
+
+	var crest := TextureRect.new()
+	crest.texture = ResourceLoader.load("res://assets/branding/touchline_crest.png") as Texture2D
+	crest.custom_minimum_size = Vector2(116, 116)
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(crest)
+
+	var title := Label.new()
+	title.text = "TOUCHLINE FC"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.apply_display_font(title, 48)
+	title.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	title.add_theme_constant_override("shadow_offset_y", 3)
+	vbox.add_child(title)
+
+	var sub := Label.new()
+	sub.text = "7v7 Football Manager · Card Collector"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_color_override("font_color", Color.html("#8CE0B0"))
+	vbox.add_child(sub)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 8)
+	vbox.add_child(spacer)
+
+	var bar_bg := PanelContainer.new()
+	bar_bg.custom_minimum_size = Vector2(340, 12)
+	bar_bg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar_bg.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 6, 2, 2, Color(1, 1, 1, 0.14), 1))
+	vbox.add_child(bar_bg)
+
+	var bar_track := Control.new()
+	bar_track.custom_minimum_size = Vector2(334, 6)
+	bar_bg.add_child(bar_track)
+	var bar_fill := ColorRect.new()
+	bar_fill.color = UiTheme.ACCENT
+	bar_fill.anchor_bottom = 1.0
+	bar_fill.anchor_right = 0.18 if auto_dismiss else 0.72
+	bar_track.add_child(bar_fill)
+
+	var status_lbl := Label.new()
+	status_lbl.text = "Preparing 7v7 match engine..." if not auto_dismiss else "Loading club roster..."
+	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_lbl.add_theme_font_size_override("font_size", 15)
+	status_lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+	vbox.add_child(status_lbl)
+
+	# Bottom version & platform footer
+	var footer_margin := MarginContainer.new()
+	footer_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	footer_margin.offset_top = -54
+	footer_margin.add_theme_constant_override("margin_left", 24)
+	footer_margin.add_theme_constant_override("margin_right", 24)
+	footer_margin.add_theme_constant_override("margin_bottom", 14)
+	footer_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(footer_margin)
+
+	var frow := HBoxContainer.new()
+	frow.alignment = BoxContainer.ALIGNMENT_CENTER
+	frow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer_margin.add_child(frow)
+
+	var ver_str: String = str(ProjectSettings.get_setting("application/config/version", "0.5.1-prototype"))
+	var ver_pill := PanelContainer.new()
+	ver_pill.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.08, 0.16, 0.11, 0.90), 6, 10, 3, Color(0.20, 0.70, 0.43, 0.48), 1))
+	var ver_lbl := Label.new()
+	ver_lbl.text = "v%s" % ver_str
+	ver_lbl.add_theme_font_size_override("font_size", 15)
+	ver_lbl.add_theme_color_override("font_color", Color.html("#86EFAC"))
+	ver_pill.add_child(ver_lbl)
+	frow.add_child(ver_pill)
+
+	var mid_hint := Label.new()
+	mid_hint.text = "Tap anywhere to continue"
+	mid_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid_hint.add_theme_font_size_override("font_size", 14)
+	mid_hint.add_theme_color_override("font_color", Color(0.64, 0.68, 0.66, 0.55))
+	frow.add_child(mid_hint)
+
+	var right_meta := Label.new()
+	right_meta.text = "Godot 4.8 · 7v7 · Free to Play"
+	right_meta.add_theme_font_size_override("font_size", 14)
+	right_meta.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+	frow.add_child(right_meta)
+
+	var dismissed := [false]
+	var dismiss_fn := func() -> void:
+		if dismissed[0] or not is_instance_valid(overlay):
+			return
+		dismissed[0] = true
+		var ft := overlay.create_tween()
+		ft.tween_property(overlay, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		ft.tween_callback(overlay.queue_free)
+
+	overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
+			dismiss_fn.call()
+	)
+
+	if auto_dismiss:
+		var tw := overlay.create_tween()
+		tw.tween_property(bar_fill, "anchor_right", 0.56, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(status_lbl): status_lbl.text = "Preparing 7v7 match engine..."
+		)
+		tw.tween_property(bar_fill, "anchor_right", 0.90, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(status_lbl): status_lbl.text = "Ready for kickoff!"
+		)
+		tw.tween_property(bar_fill, "anchor_right", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.18)
+		tw.tween_callback(dismiss_fn)
+
+	return overlay
+
+
 func _enable_mobile_touch_scrolling() -> void:
 	for n in find_children("*", "ScrollContainer", true, false):
 		var sc: ScrollContainer = n as ScrollContainer
@@ -264,6 +436,12 @@ func _check_cli_modes() -> void:
 	var audit_scales_dir: String = ""
 	var audit_modals_dir: String = ""
 	var match_frames_dir: String = ""
+	var record_corners_dir: String = ""
+	var record_gk_dir: String = ""
+	var record_shots_dir: String = ""
+	var record_pen_dir: String = ""
+	var record_throw_dir: String = ""
+	var capture_splash_path: String = ""
 	var run_match_test: bool = false
 	var run_touch_test: bool = false
 	var run_fk_test: bool = false
@@ -282,6 +460,18 @@ func _check_cli_modes() -> void:
 			mobile_capture = true
 		elif arg.begins_with("--capture-match-frames="):
 			match_frames_dir = arg.substr("--capture-match-frames=".length())
+		elif arg.begins_with("--record-corners="):
+			record_corners_dir = arg.substr("--record-corners=".length())
+		elif arg.begins_with("--record-gk-hands="):
+			record_gk_dir = arg.substr("--record-gk-hands=".length())
+		elif arg.begins_with("--record-shots="):
+			record_shots_dir = arg.substr("--record-shots=".length())
+		elif arg.begins_with("--record-penalties="):
+			record_pen_dir = arg.substr("--record-penalties=".length())
+		elif arg.begins_with("--record-throwins="):
+			record_throw_dir = arg.substr("--record-throwins=".length())
+		elif arg.begins_with("--capture-splash="):
+			capture_splash_path = arg.substr("--capture-splash=".length())
 		elif arg == "--test-match-sim":
 			run_match_test = true
 		elif arg == "--test-touch":
@@ -325,7 +515,43 @@ func _check_cli_modes() -> void:
 		await _capture_match_frames(match_frames_dir)
 		get_tree().quit(0)
 		return
+	if not record_corners_dir.is_empty():
+		await _record_corner_scenarios(record_corners_dir)
+		get_tree().quit(0)
+		return
+	if not record_gk_dir.is_empty():
+		await _record_gk_hand_scenarios(record_gk_dir)
+		get_tree().quit(0)
+		return
+	if not record_shots_dir.is_empty():
+		await _record_shot_scenarios(record_shots_dir)
+		get_tree().quit(0)
+		return
+	if not record_pen_dir.is_empty():
+		await _record_penalty_scenarios(record_pen_dir)
+		get_tree().quit(0)
+		return
+	if not record_throw_dir.is_empty():
+		await _record_throwin_scenarios(record_throw_dir)
+		get_tree().quit(0)
+		return
+	if not capture_splash_path.is_empty():
+		_build_boot_splash(false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(capture_splash_path)
+		get_tree().quit(0)
+		return
 	if out_dir.is_empty():
+		if OS.has_feature("web"):
+			# Web already displays the unified HTML splash shell; wait 2 frames so HomeHubView
+			# is fully painted on the WebGL canvas, then fade the HTML overlay out once (zero FOUC).
+			await get_tree().process_frame
+			await get_tree().process_frame
+			JavaScriptBridge.eval("window.__tfcReady && window.__tfcReady()")
+		else:
+			_build_boot_splash(true)
 		return
 
 	if mobile_capture:
@@ -522,6 +748,276 @@ func _capture_match_frames(out_dir: String) -> void:
 		get_viewport().get_texture().get_image().save_png(out_dir.path_join("match_%02d.png" % i))
 
 
+func _record_corner_scenarios(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_match_view.debug_prepare_live_pitch()
+	# Pause live _process stepping so we control deterministic frame steps cleanly
+	_match_view.set_process(false)
+
+	var eng: MatchSimulationEngine = _match_view.debug_get_engine()
+	var scenarios: Array = [
+		{"id": "01_home_left_balanced", "for_home": true, "spot": Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, 22.0), "ment": 55, "style": TacticsConfig.PlayStyle.PASSING_GAME, "tempo": 55, "opp_mark": TacticsConfig.MarkingStyle.ZONAL, "late_trail": false},
+		{"id": "02_home_right_attacking", "for_home": true, "spot": Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, MatchSimulationEngine.PITCH_HEIGHT - 22.0), "ment": 84, "style": TacticsConfig.PlayStyle.WING_PLAY, "tempo": 78, "opp_mark": TacticsConfig.MarkingStyle.MAN_MARKING, "late_trail": false},
+		{"id": "03_home_left_defensive", "for_home": true, "spot": Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, 22.0), "ment": 25, "style": TacticsConfig.PlayStyle.COUNTER_ATTACK, "tempo": 50, "opp_mark": TacticsConfig.MarkingStyle.ZONAL, "late_trail": false},
+		{"id": "04_home_right_late_gk", "for_home": true, "spot": Vector2(MatchSimulationEngine.PITCH_WIDTH - 22.0, MatchSimulationEngine.PITCH_HEIGHT - 22.0), "ment": 85, "style": TacticsConfig.PlayStyle.LONG_BALL, "tempo": 70, "opp_mark": TacticsConfig.MarkingStyle.MAN_MARKING, "late_trail": true},
+		{"id": "05_away_left_attacking", "for_home": false, "spot": Vector2(22.0, MatchSimulationEngine.PITCH_HEIGHT - 22.0), "ment": 78, "style": TacticsConfig.PlayStyle.WING_PLAY, "tempo": 68, "opp_mark": TacticsConfig.MarkingStyle.ZONAL, "late_trail": false},
+	]
+
+	for sc in scenarios:
+		_match_view.debug_prepare_live_pitch()
+		var sid: String = str(sc["id"])
+		var sdir: String = out_dir.path_join(sid)
+		DirAccess.make_dir_recursive_absolute(sdir)
+		var for_home: bool = bool(sc["for_home"])
+		# Reset player positions to realistic mid-pitch open-play positions before corner whistle
+		for a in eng.agents:
+			if a.slot_role == CharacterEnums.PlayerPosition.GK:
+				a.position = Vector2(44.0 if a.is_home else MatchSimulationEngine.PITCH_WIDTH - 44.0, MatchSimulationEngine.GOAL_CENTER_Y)
+			else:
+				var bx: float = lerpf(320.0, 740.0, 0.55 if a.is_home else 0.45) + float((a.index % 5) - 2) * 55.0
+				var by: float = lerpf(70.0, MatchSimulationEngine.PITCH_HEIGHT - 70.0, a.anchor_y_ratio)
+				a.position = Vector2(clampf(bx, 110.0, MatchSimulationEngine.PITCH_WIDTH - 110.0), by)
+			a.velocity = Vector2.ZERO
+			a.action_cooldown = 0.0
+		if for_home:
+			eng.home_tactics.mentality = int(sc["ment"])
+			eng.home_tactics.style = int(sc["style"])
+			eng.home_tactics.tempo = int(sc["tempo"])
+			eng.away_tactics.marking = int(sc["opp_mark"])
+		else:
+			eng.away_tactics.mentality = int(sc["ment"])
+			eng.away_tactics.style = int(sc["style"])
+			eng.away_tactics.tempo = int(sc["tempo"])
+			eng.home_tactics.marking = int(sc["opp_mark"])
+		if bool(sc["late_trail"]):
+			eng._half_time_triggered = true
+			eng.elapsed_play_seconds = MatchSimulationEngine.HALF_DURATION_SECONDS * 1.92
+			eng.stats.home_goals = 0
+			eng.stats.away_goals = 1
+		else:
+			eng._half_time_triggered = false
+			eng.elapsed_play_seconds = 18.0
+			eng.stats.home_goals = 1
+			eng.stats.away_goals = 1
+
+		eng.debug_force_corner(for_home, sc["spot"] as Vector2)
+		var snap: Dictionary = eng.debug_get_set_piece_debug_snapshot()
+		print("[CORNER %s] taker=%s role=%s att_in_box=%d gk_in_box=%s" % [sid, str(snap.get("taker_name", "")), str(snap.get("role_tag", "")), int(snap.get("att_in_box", 0)), str(snap.get("gk_in_opp_box", false))])
+
+		# Capture 20 frames at 0.22s intervals (~4.4s total: setup -> delivery -> box contest -> outcome)
+		for fi in range(20):
+			if fi > 0:
+				_match_view.debug_step_and_sync(0.22)
+			else:
+				_match_view.debug_step_and_sync(0.02)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(sdir.path_join("f_%02d.png" % fi))
+			var ph_name: String = "SP" if eng.phase == MatchCommand.MatchPhase.SET_PIECE else ("GOAL" if eng.phase == MatchCommand.MatchPhase.GOAL_CELEBRATION else "PLAY")
+			var own_n: String = eng.ball_owner.player.display_name if eng.ball_owner != null else "none"
+			if fi % 2 == 0 or ph_name == "GOAL":
+				print("  t=%.2fs [%s] ball=(%.0f,%.0f h=%.1f) shot=%s owner=%s" % [fi * 0.22, ph_name, eng.ball_pos.x, eng.ball_pos.y, eng.ball_height, str(eng.shot_in_flight), own_n])
+
+
+func _record_gk_hand_scenarios(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_match_view.set_process(false)
+	var eng: MatchSimulationEngine = _match_view.debug_get_engine()
+	var P := CharacterEnums.PlayerPosition
+
+	var cases: Array = [
+		{"id": "01_home_gk_catch_and_throw", "home": true, "mode": "catch", "style": TacticsConfig.PlayStyle.PASSING_GAME},
+		{"id": "02_away_gk_catch_and_punt", "home": false, "mode": "catch", "style": TacticsConfig.PlayStyle.LONG_BALL},
+		{"id": "03_home_gk_backpass_feet", "home": true, "mode": "backpass", "style": TacticsConfig.PlayStyle.PASSING_GAME},
+	]
+	for c in cases:
+		_match_view.debug_prepare_live_pitch()
+		var cid: String = str(c["id"])
+		var cdir: String = out_dir.path_join(cid)
+		DirAccess.make_dir_recursive_absolute(cdir)
+		var is_home: bool = bool(c["home"])
+		var gk: MatchSimulationEngine.MatchAgent = null
+		for a in eng.agents:
+			if a.slot_role == P.GK:
+				a.position = Vector2(46.0 if a.is_home else MatchSimulationEngine.PITCH_WIDTH - 46.0, MatchSimulationEngine.GOAL_CENTER_Y)
+				if a.is_home == is_home:
+					gk = a
+			else:
+				var bx: float = (260.0 if a.is_home else 390.0) if is_home else (570.0 if a.is_home else 700.0)
+				bx += float((a.index % 3) - 1) * 85.0
+				a.position = Vector2(clampf(bx, 150.0, MatchSimulationEngine.PITCH_WIDTH - 150.0), lerpf(90.0, MatchSimulationEngine.PITCH_HEIGHT - 90.0, a.anchor_y_ratio))
+			a.velocity = Vector2.ZERO
+			a.action_cooldown = 0.0
+		if is_home:
+			eng.home_tactics.style = int(c["style"])
+		else:
+			eng.away_tactics.style = int(c["style"])
+
+		if str(c["mode"]) == "catch" and gk != null:
+			eng._set_gk_hold_in_hands(gk)
+			eng._gk_hold_timer = 1.15
+		elif gk != null:
+			# Teammate back-pass: GK receives at feet (gk_holding_ball must remain false)
+			eng.last_touch_home = is_home
+			eng.ball_owner = gk
+			eng.gk_holding_ball = false
+			eng.ball_height = 0.0
+			eng.ball_pos = gk.position + Vector2(14.0 if is_home else -14.0, 0.0)
+			gk.dribble_time = 0.0
+
+		print("[GK %s] start hold=%s h=%.1f" % [cid, str(eng.gk_holding_ball), eng.ball_height])
+		for fi in range(14):
+			if fi > 0:
+				_match_view.debug_step_and_sync(0.18)
+			else:
+				_match_view.debug_step_and_sync(0.02)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(cdir.path_join("f_%02d.png" % fi))
+			if fi % 2 == 0:
+				print("  t=%.2fs hold=%s ball=(%.0f,%.0f h=%.1f) owner=%s" % [fi * 0.18, str(eng.gk_holding_ball), eng.ball_pos.x, eng.ball_pos.y, eng.ball_height, eng.ball_owner.player.display_name if eng.ball_owner != null else "none"])
+
+
+func _record_shot_scenarios(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_match_view.set_process(false)
+	var eng: MatchSimulationEngine = _match_view.debug_get_engine()
+	var P := CharacterEnums.PlayerPosition
+	var ST := MatchSimulationEngine.ShotType
+
+	var cases: Array = [
+		{"id": "01_low_drive", "type": ST.LOW_DRIVE, "pos": Vector2(825.0, 260.0), "gk_x": 924.0},
+		{"id": "02_finesse_curl", "type": ST.FINESSE, "pos": Vector2(760.0, 200.0), "gk_x": 920.0},
+		{"id": "03_power_thunderbolt", "type": ST.POWER, "pos": Vector2(720.0, 290.0), "gk_x": 924.0},
+		{"id": "04_chip_over_rushing_gk", "type": ST.CHIP, "pos": Vector2(785.0, 275.0), "gk_x": 862.0},
+		{"id": "05_trivela_swerve", "type": ST.TRIVELA, "pos": Vector2(765.0, 355.0), "gk_x": 920.0},
+		{"id": "06_volley_strike", "type": ST.VOLLEY, "pos": Vector2(842.0, 295.0), "gk_x": 924.0},
+	]
+	for c in cases:
+		_match_view.debug_prepare_live_pitch()
+		var cid: String = str(c["id"])
+		var cdir: String = out_dir.path_join(cid)
+		DirAccess.make_dir_recursive_absolute(cdir)
+		eng.ball_trail.clear()
+		var shooter: MatchSimulationEngine.MatchAgent = null
+		for a in eng.agents:
+			if a.slot_role == P.GK:
+				a.position = Vector2(46.0 if a.is_home else float(c["gk_x"]), MatchSimulationEngine.GOAL_CENTER_Y)
+			elif a.is_home and a.slot_role == P.ATT and shooter == null:
+				shooter = a
+				a.position = c["pos"] as Vector2
+			else:
+				a.position = Vector2(520.0 if a.is_home else 640.0, lerpf(85.0, MatchSimulationEngine.PITCH_HEIGHT - 85.0, a.anchor_y_ratio))
+			a.velocity = Vector2.ZERO
+			a.action_cooldown = 0.0
+		eng.debug_force_shot(true, int(c["type"]))
+		print("[SHOT %s] type=%d v=(%.0f,%.0f) vz=%.0f curve=(%.0f,%.0f)" % [cid, int(c["type"]), eng.ball_vel.x, eng.ball_vel.y, eng.ball_vz, eng._ball_curve.x, eng._ball_curve.y])
+		for fi in range(12):
+			if fi > 0:
+				_match_view.debug_step_and_sync(0.08)
+			else:
+				_match_view.debug_step_and_sync(0.02)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(cdir.path_join("f_%02d.png" % fi))
+			if fi % 2 == 0 or eng.phase == MatchCommand.MatchPhase.GOAL_CELEBRATION:
+				print("  t=%.2fs ball=(%.0f,%.0f h=%.1f) shot=%s phase=%d" % [fi * 0.08, eng.ball_pos.x, eng.ball_pos.y, eng.ball_height, str(eng.shot_in_flight), eng.phase])
+
+
+func _record_penalty_scenarios(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_match_view.set_process(false)
+	var eng: MatchSimulationEngine = _match_view.debug_get_engine()
+
+	# 1. Attacker UI (6-zone + Placed/Power/Panenka + Portrait H2H)
+	_match_view.spectator_live_feed_mode = false
+	_match_view.debug_prepare_live_pitch()
+	eng.debug_force_penalty(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("01_pen_attacker_ui.png"))
+
+	# 2. Attacker locks Panenka & Keeper dives -> PANENKA GOAL!
+	eng.queue_command(MatchCommand.make(MatchCommand.CommandType.PENALTY_AIM, true, MatchCommand.pack_penalty_aim(MatchCommand.PenaltyZone.TOP_CENTER, MatchCommand.PenaltyStyle.PANENKA)))
+	eng.queue_command(MatchCommand.make(MatchCommand.CommandType.GK_DIVE, false, MatchCommand.PenaltyZone.LOW_LEFT))
+	eng.flush_pending_commands()
+	await get_tree().create_timer(0.55).timeout
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("02_pen_panenka_result.png"))
+
+	# 3. Defender (GK) UI with scouting intel & HOLD CENTER
+	_match_view.debug_prepare_live_pitch()
+	eng.debug_force_penalty(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("03_pen_defender_ui.png"))
+
+	# 4. Spectator Live-Feed UI (both managers locking in!)
+	_match_view.spectator_live_feed_mode = true
+	_match_view.debug_prepare_live_pitch()
+	eng.debug_force_penalty(true)
+	eng.penalty_side_locked.emit(false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out_dir.path_join("04_pen_spectator_live_feed.png"))
+	_match_view.spectator_live_feed_mode = false
+	print("Saved 4 penalty showcase screenshots to %s" % out_dir)
+
+
+func _record_throwin_scenarios(out_dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	show_tab(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_match_view.set_process(false)
+	var eng: MatchSimulationEngine = _match_view.debug_get_engine()
+	var P := CharacterEnums.PlayerPosition
+
+	var cases: Array = [
+		{"id": "01_midfield_short_throw", "spot": Vector2(490.0, 20.0), "style": TacticsConfig.PlayStyle.PASSING_GAME, "ment": 50},
+		{"id": "02_attacking_long_throw", "spot": Vector2(780.0, MatchSimulationEngine.PITCH_HEIGHT - 20.0), "style": TacticsConfig.PlayStyle.LONG_BALL, "ment": 84},
+	]
+	for c in cases:
+		_match_view.debug_prepare_live_pitch()
+		var cid: String = str(c["id"])
+		var cdir: String = out_dir.path_join(cid)
+		DirAccess.make_dir_recursive_absolute(cdir)
+		var spot: Vector2 = c["spot"] as Vector2
+		for a in eng.agents:
+			if a.slot_role == P.GK:
+				a.position = Vector2(44.0 if a.is_home else MatchSimulationEngine.PITCH_WIDTH - 44.0, MatchSimulationEngine.GOAL_CENTER_Y)
+			else:
+				a.position = Vector2(clampf(spot.x + float((a.index % 5) - 2) * 60.0, 120.0, MatchSimulationEngine.PITCH_WIDTH - 120.0), lerpf(70.0, MatchSimulationEngine.PITCH_HEIGHT - 70.0, a.anchor_y_ratio))
+			a.velocity = Vector2.ZERO
+			a.action_cooldown = 0.0
+		eng.home_tactics.style = int(c["style"])
+		eng.home_tactics.mentality = int(c["ment"])
+		eng.debug_force_throw_in(true, spot)
+		print("[THROW %s] spot=%s" % [cid, str(spot)])
+		for fi in range(16):
+			if fi > 0:
+				_match_view.debug_step_and_sync(0.18)
+			else:
+				_match_view.debug_step_and_sync(0.02)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(cdir.path_join("f_%02d.png" % fi))
+			if fi % 2 == 0:
+				print("  t=%.2fs hold=%s ball=(%.0f,%.0f h=%.1f) owner=%s" % [fi * 0.18, str(eng.throw_in_holding_ball), eng.ball_pos.x, eng.ball_pos.y, eng.ball_height, eng.ball_owner.player.display_name if eng.ball_owner != null else "none"])
+
+
 func _run_perf_profile() -> void:
 	var save_p: String = ProjectSettings.globalize_path(CollectionManager.SAVE_PATH)
 	var squad_p: String = ProjectSettings.globalize_path(SquadManager.SAVE_PATH)
@@ -556,20 +1052,72 @@ func _run_perf_profile() -> void:
 	show_tab(3)
 	await get_tree().process_frame
 	var fts: Array[float] = []
+	var dc_match: float = 0.0
 	var last: int = Time.get_ticks_usec()
 	for _f in range(90):
 		await get_tree().process_frame
 		var now: int = Time.get_ticks_usec()
 		fts.append((now - last) / 1000.0)
 		last = now
+		dc_match += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	fts.sort()
+
+	# Populate 60 cards in-memory to benchmark Club Album + Squad Tactics
+	var cg := CharacterGenerator.new()
+	var need_cards: int = maxi(0, 60 - CollectionManager.get_owned_characters().size())
+	for ci in range(need_cards):
+		var c: CharacterData = cg.generate_player(ci % 4, [0, 1, 2, 3][ci % 4], 91000 + ci)
+		CollectionManager.add_character(c)
+	show_tab(1)
+	for _w in range(20):
+		await get_tree().process_frame
+	var fts_col: Array[float] = []
+	var dc_col: float = 0.0
+	last = Time.get_ticks_usec()
+	for _f in range(90):
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		fts_col.append((now - last) / 1000.0)
+		last = now
+		dc_col += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	fts_col.sort()
+
+	# Measure Club Album active scroll (panning 120px/frame)
+	var fts_scr: Array[float] = []
+	var scroll_node: ScrollContainer = _collection_view.get_node_or_null("%GridScroll") as ScrollContainer
+	last = Time.get_ticks_usec()
+	for sf in range(45):
+		if scroll_node != null:
+			scroll_node.scroll_horizontal = sf * 90
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		fts_scr.append((now - last) / 1000.0)
+		last = now
+	fts_scr.sort()
+
+	show_tab(2)
+	for _w in range(20):
+		await get_tree().process_frame
+	var fts_sq: Array[float] = []
+	var dc_sq: float = 0.0
+	last = Time.get_ticks_usec()
+	for _f in range(90):
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		fts_sq.append((now - last) / 1000.0)
+		last = now
+		dc_sq += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	fts_sq.sort()
 
 	print("=== PERF PROFILE (GDScript 2.0) ===")
 	print("OwnedPlayers=%d" % CollectionManager.owned_count)
 	print("AddCoins=%.2fms  AddTokens=%.2fms  RecordGoal=%.2fms" % [add_c, add_t, rec_g])
 	print("TabCold: Col=%.2fms  Squad=%.2fms  Match=%.2fms  Packs=%.2fms" % [tc1, tc2, tc3, tc0])
 	print("OpenGoldPack=%.2fms" % pack_ms)
-	print("MatchFrames(90): p50=%.2fms  p95=%.2fms  max=%.2fms" % [fts[45], fts[85], fts[89]])
+	print("MatchFrames(90):  p50=%.2fms p95=%.2fms max=%.2fms | draw_calls=%.0f" % [fts[45], fts[85], fts[89], dc_match / 90.0])
+	print("AlbumStatic(90):  p50=%.2fms p95=%.2fms max=%.2fms | draw_calls=%.0f" % [fts_col[45], fts_col[85], fts_col[89], dc_col / 90.0])
+	print("AlbumScroll(45):  p50=%.2fms p95=%.2fms max=%.2fms" % [fts_scr[22], fts_scr[42], fts_scr[44]])
+	print("SquadStatic(90):  p50=%.2fms p95=%.2fms max=%.2fms | draw_calls=%.0f" % [fts_sq[45], fts_sq[85], fts_sq[89], dc_sq / 90.0])
 	print("===================================")
 
 	if not b_save.is_empty():

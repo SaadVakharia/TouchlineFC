@@ -117,7 +117,7 @@ _data = {
 }
 
 [node name="CardView" type="PanelContainer"]
-clip_contents = true
+clip_contents = false
 custom_minimum_size = Vector2(236, 324)
 offset_right = 236.0
 offset_bottom = 324.0

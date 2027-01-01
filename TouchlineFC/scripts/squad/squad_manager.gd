@@ -346,9 +346,55 @@ func auto_pick_best_lineup() -> void:
 		else:
 			picked.append("")
 	starting_slot_player_ids = picked
-	ensure_valid_subs()
+	sub_player_ids = _auto_pick_best_subs(used, owned)
+	_ensure_specialist_roles_valid()
 	save_now()
 	changed.emit()
+
+
+func _auto_pick_best_subs(starters: Dictionary, owned: Array[CharacterData]) -> Array[String]:
+	var remaining: Array[CharacterData] = []
+	for p in owned:
+		if not starters.has(p.player_id):
+			remaining.append(p)
+	remaining.sort_custom(func(a: CharacterData, b: CharacterData) -> bool:
+		if a.overall != b.overall:
+			return a.overall > b.overall
+		return a.rarity > b.rarity
+	)
+
+	var chosen: Array[CharacterData] = []
+	var used_sub: Dictionary = {}
+	var P := CharacterEnums.PlayerPosition
+	# Pick balanced positional cover first (1 GK, 1 DEF, 1 MID, 1 ATT)
+	for pos in [P.GK, P.DEF, P.MID, P.ATT]:
+		if chosen.size() >= MAX_MATCHDAY_SUBS:
+			break
+		for p in remaining:
+			if used_sub.has(p.player_id):
+				continue
+			if p.position == pos:
+				chosen.append(p)
+				used_sub[p.player_id] = true
+				break
+
+	# Fill remaining bench slot(s) with highest-OVR available players
+	for p in remaining:
+		if chosen.size() >= MAX_MATCHDAY_SUBS:
+			break
+		if not used_sub.has(p.player_id):
+			chosen.append(p)
+			used_sub[p.player_id] = true
+
+	chosen.sort_custom(func(a: CharacterData, b: CharacterData) -> bool:
+		if a.overall != b.overall:
+			return a.overall > b.overall
+		return a.rarity > b.rarity
+	)
+	var ids: Array[String] = []
+	for p in chosen:
+		ids.append(p.player_id)
+	return ids
 
 
 func ensure_valid_lineup() -> void:

@@ -155,6 +155,33 @@ class PixelPitchDrawer extends Node2D:
 	var replay_ball_pos: Vector2 = Vector2.ZERO
 	var replay_ball_height: float = 0.0
 	var show_tactical_lines: bool = false
+	var ball_spin: float = 0.0
+
+	static func draw_classic_football(ci: CanvasItem, center: Vector2, r: float, spin: float, glow_col: Color = Color(0, 0, 0, 0)) -> void:
+		if glow_col.a > 0.01:
+			ci.draw_circle(center, r + 2.4, Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.35))
+		# Crisp off-white leather sphere
+		ci.draw_circle(center, r, Color.html("#F8FAFC"))
+		# Lower-right subtle 3D shading arc
+		ci.draw_arc(center + Vector2(r * 0.08, r * 0.12), r * 0.78, 0.15, PI * 0.88, 12, Color(0.68, 0.74, 0.79, 0.55), maxf(1.2, r * 0.28))
+		# Rotating center pentagon patch + 5 radiating panel seams & outer patches
+		var patch_col := Color.html("#181A2E")
+		var seam_col := Color(0.18, 0.22, 0.28, 0.52)
+		var pent := PackedVector2Array()
+		var pr: float = r * 0.38
+		for k in range(5):
+			var ang: float = spin + float(k) * (TAU / 5.0)
+			var pv: Vector2 = center + Vector2(cos(ang), sin(ang)) * pr
+			pent.append(pv)
+			var outer_v: Vector2 = center + Vector2(cos(ang), sin(ang)) * (r * 0.88)
+			ci.draw_line(pv, outer_v, seam_col, maxf(0.85, r * 0.12))
+			# Small edge pentagon tip on the ball perimeter
+			ci.draw_circle(center + Vector2(cos(ang), sin(ang)) * (r * 0.82), maxf(1.1, r * 0.22), patch_col)
+		ci.draw_colored_polygon(pent, patch_col)
+		# Top-left crisp specular highlight
+		ci.draw_circle(center + Vector2(-r * 0.32, -r * 0.34), maxf(0.9, r * 0.17), Color(1.0, 1.0, 1.0, 0.88))
+		# Bold pixel-clean outer outline
+		ci.draw_arc(center, r, 0.0, TAU, 18, patch_col, maxf(1.4, r * 0.24))
 
 	func _draw() -> void:
 		if engine == null:
@@ -204,17 +231,52 @@ class PixelPitchDrawer extends Node2D:
 				var tr: Dictionary = engine.ball_trail[i]
 				var tp: Vector2 = tr["pos"] as Vector2
 				var th: float = float(tr["height"])
+				var st: int = int(tr.get("shot_type", -1))
 				var f: float = float(i + 1) / float(t_count + 1)
-				var tc: Color = Color(1.0, 0.85, 0.35, f * 0.48) if engine.shot_in_flight else (Color(0.58, 0.77, 0.99, f * 0.42) if th > 6.0 else Color(0.98, 0.99, 1.0, f * 0.34))
-				draw_circle(tp + Vector2(0.0, -th), lerpf(2.0, 5.0, f), tc)
+				var tc: Color
+				var rad_max: float = 5.0
+				match st:
+					MatchSimulationEngine.ShotType.POWER:
+						tc = Color(0.98, 0.57, 0.24, f * 0.62)
+						rad_max = 6.2
+					MatchSimulationEngine.ShotType.FINESSE:
+						tc = Color(0.20, 0.85, 0.62, f * 0.56)
+						rad_max = 5.2
+					MatchSimulationEngine.ShotType.CHIP:
+						tc = Color(0.49, 0.83, 0.99, f * 0.54)
+						rad_max = 4.6
+					MatchSimulationEngine.ShotType.TRIVELA:
+						tc = Color(0.75, 0.52, 0.99, f * 0.58)
+						rad_max = 5.4
+					MatchSimulationEngine.ShotType.VOLLEY, MatchSimulationEngine.ShotType.HEADER, MatchSimulationEngine.ShotType.LOW_DRIVE:
+						tc = Color(1.0, 0.88, 0.36, f * 0.54)
+						rad_max = 5.2
+					_:
+						tc = Color(0.58, 0.77, 0.99, f * 0.42) if th > 6.0 else Color(0.98, 0.99, 1.0, f * 0.34)
+				draw_circle(tp + Vector2(0.0, -th), lerpf(2.0, rad_max, f), tc)
+
+		if not has_replay_ball and ((engine.gk_holding_ball and engine.ball_owner != null) or engine.throw_in_holding_ball):
+			return
 
 		var b_pos: Vector2 = replay_ball_pos if has_replay_ball else engine.ball_pos
 		var b_h: float = replay_ball_height if has_replay_ball else engine.ball_height
 		var hn: float = clampf(b_h / 34.0, 0.0, 1.0)
-		var br: float = lerpf(5.8, 8.2, hn)
-		draw_circle(b_pos + Vector2(0.0, 4.0), lerpf(5.5, 3.8, hn), Color(0, 0, 0, lerpf(0.42, 0.20, hn)))
-		draw_circle(b_pos + Vector2(0.0, -b_h), br, Color.html("#F8FAFC"))
-		draw_arc(b_pos + Vector2(0.0, -b_h), br, 0.0, TAU, 16, Color.html("#181A2E"), 1.8)
+		var br: float = lerpf(6.0, 8.6, hn)
+		# Soft elliptical turf shadow (shrinks & fades as ball rises into the air)
+		var sh_r: float = lerpf(5.8, 3.6, hn)
+		draw_set_transform(b_pos + Vector2(0.0, 4.5), 0.0, Vector2(1.15, 0.58))
+		draw_circle(Vector2.ZERO, sh_r, Color(0, 0, 0, lerpf(0.46, 0.18, hn)))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		var glow := Color(0, 0, 0, 0)
+		if not has_replay_ball and engine.shot_in_flight:
+			match engine.active_shot_type:
+				MatchSimulationEngine.ShotType.POWER: glow = Color.html("#FB923C")
+				MatchSimulationEngine.ShotType.FINESSE: glow = Color.html("#34D399")
+				MatchSimulationEngine.ShotType.CHIP: glow = Color.html("#7DD3FC")
+				MatchSimulationEngine.ShotType.TRIVELA: glow = Color.html("#C084FC")
+				_: glow = Color.html("#FDE047")
+		draw_classic_football(self, b_pos + Vector2(0.0, -b_h), br, ball_spin, glow)
 
 	func _draw_dashed_vline(x: float, y0: float, y1: float, col: Color) -> void:
 		var y: float = y0
@@ -230,6 +292,44 @@ class PixelPitchDrawer extends Node2D:
 		defs.sort_custom(func(x: MatchSimulationEngine.MatchAgent, y: MatchSimulationEngine.MatchAgent) -> bool: return x.position.y < y.position.y)
 		for i in range(defs.size() - 1):
 			draw_line(defs[i].position, defs[i + 1].position, col, 1.4)
+
+
+class HeldBallDrawer extends Node2D:
+	var engine: MatchSimulationEngine
+	var agent_node_map: Dictionary = {}
+	var hide_in_replay: bool = false
+
+	func _draw() -> void:
+		if engine == null or hide_in_replay:
+			return
+		# 1. Overhead two-handed throw-in hold
+		if engine.throw_in_holding_ball and engine._set_piece_taker != null:
+			var tk: MatchSimulationEngine.MatchAgent = engine._set_piece_taker
+			if not tk.sent_off:
+				var tpos: Vector2 = (agent_node_map[tk] as CharacterRenderer).position if agent_node_map.has(tk) else tk.position
+				var over: Vector2 = tpos + Vector2(0.0, -16.5)
+				PixelPitchDrawer.draw_classic_football(self, over, 5.2, 0.35)
+				var hand_col: Color = Color.html("#E5B887")
+				draw_circle(over + Vector2(-4.5, 1.0), 1.9, hand_col)
+				draw_arc(over + Vector2(-4.5, 1.0), 1.9, 0.0, TAU, 10, Color.html("#181A2E"), 1.0)
+				draw_circle(over + Vector2(4.5, 1.0), 1.9, hand_col)
+				draw_arc(over + Vector2(4.5, 1.0), 1.9, 0.0, TAU, 10, Color.html("#181A2E"), 1.0)
+			return
+		# 2. GK chest-cradle hold
+		if not engine.gk_holding_ball or engine.ball_owner == null:
+			return
+		var gk: MatchSimulationEngine.MatchAgent = engine.ball_owner
+		if gk.sent_off or gk.slot_role != CharacterEnums.PlayerPosition.GK:
+			return
+		var base_pos: Vector2 = (agent_node_map[gk] as CharacterRenderer).position if agent_node_map.has(gk) else gk.position
+		var dir_s: float = 1.0 if gk.is_home else -1.0
+		var center: Vector2 = base_pos + Vector2(dir_s * 5.0, -10.5)
+		PixelPitchDrawer.draw_classic_football(self, center, 5.4, 0.25 if gk.is_home else -0.25)
+		var glove_col: Color = Color.html("#F8FAFC") if gk.is_home else Color.html("#FDE68A")
+		draw_circle(center + Vector2(-4.5, 0.8), 2.1, glove_col)
+		draw_arc(center + Vector2(-4.5, 0.8), 2.1, 0.0, TAU, 10, Color.html("#181A2E"), 1.1)
+		draw_circle(center + Vector2(4.5, 0.8), 2.1, glove_col)
+		draw_arc(center + Vector2(4.5, 0.8), 2.1, 0.0, TAU, 10, Color.html("#181A2E"), 1.1)
 
 
 class MiniFormationPitch extends Control:
@@ -269,8 +369,16 @@ var _kickoff_walk_timer: float = 0.0
 var _kickoff_walk_dur: float = 1.15
 var _waiting_for_kickoff: bool = false
 var _was_goal_celeb: bool = false
+var spectator_live_feed_mode: bool = false
+var _paused_by_subs: bool = false
+var _sub_board_panel: PanelContainer
+var _sub_board_badge: Label
+var _sub_board_in: Label
+var _sub_board_out: Label
+var _sub_board_timer: float = 0.0
 
 var _pitch_drawer: PixelPitchDrawer
+var _held_ball_drawer: HeldBallDrawer
 var _world_root: Node2D
 var _players_layer: Node2D
 var _pitch_overlay_layer: Control
@@ -419,6 +527,7 @@ func _ready() -> void:
 	_engine.half_time_started.connect(_on_half_time_started)
 	_engine.second_half_started.connect(_on_second_half_started)
 	_engine.penalty_duel_started.connect(_on_penalty_duel_started)
+	_engine.penalty_side_locked.connect(_on_penalty_side_locked)
 	_engine.penalty_resolved.connect(_on_penalty_resolved)
 	_engine.added_time_announced.connect(_on_added_time_announced)
 	_engine.substituted.connect(_on_player_substituted)
@@ -504,6 +613,9 @@ func _process(delta: float) -> void:
 			_pitch_drawer.replay_ball_pos = rf.ball_pos
 			_pitch_drawer.replay_ball_height = rf.ball_height
 			_pitch_drawer.queue_redraw()
+			if _held_ball_drawer != null:
+				_held_ball_drawer.hide_in_replay = true
+				_held_ball_drawer.queue_redraw()
 		return
 
 	if _kickoff_walk_timer > 0.0:
@@ -521,6 +633,12 @@ func _process(delta: float) -> void:
 			rem -= s
 			substeps += 1
 
+	if _sub_board_timer > 0.0 and not _paused:
+		_sub_board_timer = maxf(0.0, _sub_board_timer - dt)
+		if _sub_board_panel != null:
+			_sub_board_panel.visible = _sub_board_timer > 0.0
+			_sub_board_panel.modulate.a = clampf(_sub_board_timer / 0.35, 0.0, 1.0)
+
 	var goal_now: bool = _engine.phase == MatchCommand.MatchPhase.GOAL_CELEBRATION
 	if _was_goal_celeb and not goal_now:
 		_goal_overlay.visible = false
@@ -537,20 +655,21 @@ func _process(delta: float) -> void:
 	_home_corner_hud.visible = false
 	_away_corner_hud.visible = false
 
-	for i in range(_walking_off.size() - 1, -1, -1):
-		var w: Dictionary = _walking_off[i]
-		var nt: float = float(w["timer"]) + dt
-		var f: float = clampf(nt / float(w["dur"]), 0.0, 1.0)
-		var wn: CharacterRenderer = w["node"] as CharacterRenderer
-		var wf: Vector2 = w["from"] as Vector2
-		var wt: Vector2 = w["to"] as Vector2
-		wn.position = wf.lerp(wt, f)
-		wn.modulate = Color(1, 1, 1, 1.0 - f * 0.85)
-		wn.set_match_motion((wt - wf).normalized() * 140.0, false, false, false)
-		if f >= 1.0:
-			wn.queue_free(); _walking_off.remove_at(i)
-		else:
-			w["timer"] = nt
+	if not _paused:
+		for i in range(_walking_off.size() - 1, -1, -1):
+			var w: Dictionary = _walking_off[i]
+			var nt: float = float(w["timer"]) + dt
+			var f: float = clampf(nt / float(w["dur"]), 0.0, 1.0)
+			var wn: CharacterRenderer = w["node"] as CharacterRenderer
+			var wf: Vector2 = w["from"] as Vector2
+			var wt: Vector2 = w["to"] as Vector2
+			wn.position = wf.lerp(wt, f)
+			wn.modulate = Color(1, 1, 1, 1.0 - f * 0.85)
+			wn.set_match_motion((wt - wf).normalized() * 140.0, false, false, false)
+			if f >= 1.0:
+				wn.queue_free(); _walking_off.remove_at(i)
+			else:
+				w["timer"] = nt
 
 	for entry in _agent_visuals:
 		var a: MatchSimulationEngine.MatchAgent = entry["agent"] as MatchSimulationEngine.MatchAgent
@@ -562,7 +681,7 @@ func _process(delta: float) -> void:
 			r_pos = tunnel_pos; alpha = 0.0
 		elif _walking_in.has(a):
 			var wi: Dictionary = _walking_in[a] as Dictionary
-			var wnt: float = float(wi["timer"]) + dt
+			var wnt: float = float(wi["timer"]) + (0.0 if _paused else dt)
 			var wf2: float = clampf(wnt / float(wi["dur"]), 0.0, 1.0)
 			r_pos = (wi["from"] as Vector2).lerp(a.position, wf2)
 			alpha = lerpf(0.3, 1.0, wf2)
@@ -581,7 +700,8 @@ func _process(delta: float) -> void:
 		nd.z_index = 10 + int(r_pos.y * 0.1)
 		var celeb: bool = goal_now and a.is_home == _engine.last_goal_home
 		var gk_dive: bool = a.slot_role == CharacterEnums.PlayerPosition.GK and _engine.shot_in_flight and a.is_home != _engine.last_touch_home and _engine.ball_pos.distance_to(a.position) < 120.0
-		nd.set_match_motion((tunnel_pos - a.position).normalized() * 140.0 if want_exit else a.velocity, a.kick_anim_timer > 0.0, celeb, gk_dive)
+		var gk_hold: bool = a.slot_role == CharacterEnums.PlayerPosition.GK and _engine.gk_holding_ball and _engine.ball_owner == a
+		nd.set_match_motion((tunnel_pos - a.position).normalized() * 140.0 if want_exit else a.velocity, a.kick_anim_timer > 0.0, celeb, gk_dive, gk_hold)
 
 		if _agent_name_labels.has(a):
 			var n_lbl: Label = _agent_name_labels[a] as Label
@@ -630,7 +750,14 @@ func _process(delta: float) -> void:
 	_home_corner_hud.visible = false
 	_away_corner_hud.visible = false
 
+	if not _paused:
+		var spd_b: float = _engine.ball_vel.length()
+		var spin_dir: float = 1.0 if _engine.ball_vel.x >= 0.0 else -1.0
+		_pitch_drawer.ball_spin = fmod(_pitch_drawer.ball_spin + spin_dir * spd_b * dt * 0.032, TAU)
 	_pitch_drawer.queue_redraw()
+	if _held_ball_drawer != null:
+		_held_ball_drawer.hide_in_replay = false
+		_held_ball_drawer.queue_redraw()
 	var tl_sig: int = _engine.match_minute * 1000 + _engine.timeline_events.size()
 	if tl_sig != _last_tl_sig:
 		_last_tl_sig = tl_sig
@@ -798,6 +925,11 @@ func _build_layout() -> void:
 	_players_layer = Node2D.new()
 	_players_layer.y_sort_enabled = true
 	_world_root.add_child(_players_layer)
+	_held_ball_drawer = HeldBallDrawer.new()
+	_held_ball_drawer.engine = _engine
+	_held_ball_drawer.agent_node_map = _agent_node_map
+	_held_ball_drawer.z_index = 120
+	_world_root.add_child(_held_ball_drawer)
 
 	_pitch_overlay_layer = %PitchOverlayLayer
 	_carrier_pill = %CarrierPill
@@ -834,9 +966,11 @@ func _build_layout() -> void:
 
 	var pc := CenterContainer.new(); pc.anchor_right = 1.0; pc.anchor_bottom = 1.0; pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(pc)
 	_penalty_overlay = MatchOverlays.PenaltyGoalOverlay.new(); _penalty_overlay.setup(_renderer_scene); _penalty_overlay.z_index = 60
-	_penalty_overlay.zone_selected.connect(func(zone: int) -> void:
-		var ct: int = MatchCommand.CommandType.PENALTY_AIM if _engine.penalty_attacker_home else MatchCommand.CommandType.GK_DIVE
-		_engine.queue_command(MatchCommand.make(ct, true, zone))
+	_penalty_overlay.aim_submitted.connect(func(zone: int, style: int) -> void:
+		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.PENALTY_AIM, true, MatchCommand.pack_penalty_aim(zone, style)))
+	)
+	_penalty_overlay.dive_submitted.connect(func(zone: int) -> void:
+		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.GK_DIVE, true, zone))
 	)
 	pc.add_child(_penalty_overlay)
 
@@ -850,8 +984,18 @@ func _build_layout() -> void:
 	_subs_overlay = MatchOverlays.LiveSubsOverlay.new(); _subs_overlay.setup(_renderer_scene, func(p: CharacterData, is_gk: bool) -> AppearanceConfig: return _build_kit(p.appearance, true, is_gk))
 	_subs_overlay.substitution_requested.connect(func(out_id: String, in_id: String) -> void:
 		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SUBSTITUTE, true, 0, out_id, in_id))
+		_engine.flush_pending_commands()
+		_subs_overlay.refresh()
+	)
+	_subs_overlay.closed.connect(func() -> void:
+		if _paused_by_subs:
+			_paused_by_subs = false
+			if not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
+				_paused = false
+				_style_secondary_action(_pause_btn, "Pause", "pause")
 	)
 	add_child(_subs_overlay)
+	_build_sub_board_overlay()
 	_detail_modal = preload("res://scenes/modals/PlayerDetailModal.tscn").instantiate() as PlayerDetailModal
 	_detail_modal.z_index = 75
 	add_child(_detail_modal)
@@ -863,7 +1007,13 @@ func _build_layout() -> void:
 	_press_med_btn = %PressMedButton; _press_med_btn.pressed.connect(func() -> void: _set_live_pressing(55))
 	_press_high_btn = %PressHighButton; _press_high_btn.pressed.connect(func() -> void: _set_live_pressing(85))
 	_subs_btn = %SubsButton
-	_subs_btn.pressed.connect(func() -> void: _subs_overlay.open(_engine))
+	_subs_btn.pressed.connect(func() -> void:
+		if not _paused and not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
+			_paused = true
+			_paused_by_subs = true
+			_style_primary_action(_pause_btn, "Resume", "play")
+		_subs_overlay.open(_engine)
+	)
 	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 		_subs_btn.add_theme_color_override(k, UiTheme.DARK_INK)
 	_subs_btn.add_theme_constant_override("icon_max_width", 18)
@@ -1215,6 +1365,8 @@ func start_new_live_match() -> void:
 	_update_lines_button_visual()
 	for w in _walking_off: (w["node"] as CharacterRenderer).queue_free()
 	_walking_off.clear(); _walking_in.clear()
+	_paused_by_subs = false; _sub_board_timer = 0.0
+	if _sub_board_panel != null: _sub_board_panel.visible = false
 	_rebuild_player_sprites()
 	_refresh_live_control_states()
 	_kickoff_btn.text = "Restart match"
@@ -1337,8 +1489,60 @@ func _on_player_substituted_visual(agent: MatchSimulationEngine.MatchAgent, prev
 	out_r.scale_mode = CharacterEnums.CharacterScaleMode.PITCH24; out_r.scale = Vector2(1.45, 1.45); out_r.position = agent.position; out_r.enable_idle_animation = false
 	_players_layer.add_child(out_r); out_r.apply_appearance(_build_kit(prev_player.appearance, agent.is_home, agent.slot_role == CharacterEnums.PlayerPosition.GK))
 	_walking_off.append({"node": out_r, "from": agent.position, "to": dugout, "timer": 0.0, "dur": 1.25})
-	_walking_in[agent] = {"from": dugout, "timer": 0.0, "dur": 1.10}
+	_walking_in[agent] = {"from": dugout, "timer": 0.0, "dur": 1.15}
+	_show_sub_board(agent, prev_player)
 	AudioManager.play_whistle()
+
+
+func _build_sub_board_overlay() -> void:
+	_sub_board_panel = PanelContainer.new()
+	_sub_board_panel.visible = false
+	_sub_board_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sub_board_panel.z_index = 45
+	_sub_board_panel.anchor_left = 0.5; _sub_board_panel.anchor_right = 0.5
+	_sub_board_panel.anchor_top = 1.0; _sub_board_panel.anchor_bottom = 1.0
+	_sub_board_panel.offset_left = -215; _sub_board_panel.offset_right = 215
+	_sub_board_panel.offset_top = -98; _sub_board_panel.offset_bottom = -60
+	_sub_board_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.055, 0.068, 0.062, 0.94), 9, 12, 6, Color.html("#34B36E"), 1))
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	_sub_board_panel.add_child(row)
+
+	_sub_board_badge = Label.new()
+	_sub_board_badge.text = "SUB"
+	_sub_board_badge.add_theme_font_size_override("font_size", 15)
+	_sub_board_badge.add_theme_color_override("font_color", Color.html("#34D399"))
+	row.add_child(_sub_board_badge)
+
+	_sub_board_in = Label.new()
+	_sub_board_in.add_theme_font_size_override("font_size", 16)
+	_sub_board_in.add_theme_color_override("font_color", Color.html("#86EFAC"))
+	row.add_child(_sub_board_in)
+
+	_sub_board_out = Label.new()
+	_sub_board_out.add_theme_font_size_override("font_size", 16)
+	_sub_board_out.add_theme_color_override("font_color", Color.html("#FDA4AF"))
+	row.add_child(_sub_board_out)
+
+	_pitch_overlay_layer.add_child(_sub_board_panel)
+
+
+func _show_sub_board(agent: MatchSimulationEngine.MatchAgent, prev_player: CharacterData) -> void:
+	if _sub_board_panel == null:
+		return
+	var accent: Color = Color.html("#34B36E") if agent.is_home else Color.html("#FB7185")
+	_sub_board_panel.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.055, 0.068, 0.062, 0.94), 9, 12, 6, accent, 1))
+	_sub_board_badge.text = "HOME SUB" if agent.is_home else "AWAY SUB"
+	_sub_board_badge.add_theme_color_override("font_color", accent.lightened(0.2))
+	var in_num: int = SquadManager.get_jersey_number(agent.player) if agent.is_home else ((agent.index % 7) + 1)
+	var out_num: int = SquadManager.get_jersey_number(prev_player) if agent.is_home else ((agent.index % 7) + 1)
+	_sub_board_in.text = "IN #%d %s" % [in_num, _surname(agent.player.display_name)]
+	_sub_board_out.text = "OUT #%d %s" % [out_num, _surname(prev_player.display_name)]
+	_sub_board_timer = 2.2
+	_sub_board_panel.visible = true
+	_sub_board_panel.modulate.a = 1.0
 
 
 func _on_player_substituted(agent: MatchSimulationEngine.MatchAgent) -> void:
@@ -1364,12 +1568,20 @@ func _on_second_half_started() -> void:
 
 func _on_penalty_duel_started(att_home: bool, shooter: MatchSimulationEngine.MatchAgent, gk: MatchSimulationEngine.MatchAgent) -> void:
 	AudioManager.play_whistle()
+	var PR := MatchOverlays.PenaltyGoalOverlay.PenaltyRole
+	var rmode: int = PR.SPECTATOR if spectator_live_feed_mode else (PR.ATTACKER if att_home else PR.DEFENDER)
+	var shooter_kit: AppearanceConfig = _build_kit(shooter.player.appearance, shooter.is_home, false) if shooter != null else AppearanceConfig.new()
 	var gk_kit: AppearanceConfig = _build_kit(gk.player.appearance, gk.is_home, true) if gk != null else AppearanceConfig.new()
-	_penalty_overlay.open(att_home, shooter, gk, gk_kit)
+	_penalty_overlay.open(rmode, _engine.match_minute, shooter, gk, shooter_kit, gk_kit, _engine.is_agent_captain(shooter))
 
 
-func _on_penalty_resolved(_att_home: bool, aim: int, dive: int, outcome: String) -> void:
-	_penalty_overlay.play_result_and_hide(aim, dive, outcome)
+func _on_penalty_side_locked(is_attacker: bool) -> void:
+	if _penalty_overlay != null and _penalty_overlay.visible:
+		_penalty_overlay.mark_side_locked(is_attacker)
+
+
+func _on_penalty_resolved(_att_home: bool, aim_zone: int, shot_style: int, dive_zone: int, outcome: String) -> void:
+	_penalty_overlay.play_result_and_hide(aim_zone, shot_style, dive_zone, outcome)
 
 
 func _on_added_time_announced(extra: int) -> void:
@@ -1490,8 +1702,9 @@ func _update_hud() -> void:
 			if _right_tab == 1: _refresh_live_ratings_pane()
 			else: _refresh_live_lineups_pane()
 
-	var subs_left: int = MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used
-	var subs_txt: String = "Subs (%d)" % subs_left
+	var pend_subs: int = _engine.get_pending_home_sub_count()
+	var subs_left: int = maxi(0, MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used - pend_subs)
+	var subs_txt: String = ("Subs (%d) · %d queued" % [subs_left, pend_subs]) if pend_subs > 0 else ("Subs (%d)" % subs_left)
 	if _last_subs_txt != subs_txt:
 		_last_subs_txt = subs_txt
 		_subs_btn.text = subs_txt
@@ -1930,3 +2143,27 @@ static func _make_tac_chip(icon_name: String, lbl_txt: String, val_txt: String, 
 static func _surname(full_name: String) -> String:
 	var parts: PackedStringArray = full_name.strip_edges().split(" ")
 	return parts[parts.size() - 1] if not parts.is_empty() else full_name
+
+
+func debug_get_engine() -> MatchSimulationEngine:
+	return _engine
+
+
+func debug_prepare_live_pitch() -> void:
+	_waiting_for_kickoff = false
+	_kickoff_walk_timer = 0.0
+	_tunnel_walk_progress = 0.0
+	_paused = true
+	if _var_overlay != null: _var_overlay.visible = false
+	if _goal_overlay != null: _goal_overlay.visible = false
+	_engine._kickoff_freeze_timer = 0.0
+	_engine.is_running = true
+	_engine.phase = MatchCommand.MatchPhase.FIRST_HALF
+
+
+func debug_step_and_sync(seconds: float) -> void:
+	var steps: int = maxi(1, int(roundf(seconds * 60.0)))
+	for _i in range(steps):
+		_engine.step(1.0 / 60.0)
+	_paused = true
+	_process(1.0 / 60.0)

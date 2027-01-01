@@ -12,97 +12,224 @@ extends RefCounted
 
 
 class PenaltyGoalBackdrop extends Control:
+	var net_flash_alpha: float = 0.0
+	var net_flash_col: Color = Color.html("#34B36E")
+
 	func _draw() -> void:
 		var sz: Vector2 = size
-		draw_rect(Rect2(0.0, sz.y * 0.72, sz.x, sz.y * 0.28), Color.html("#1B4D30"))
-		draw_line(Vector2(0.0, sz.y * 0.72), Vector2(sz.x, sz.y * 0.72), Color(0.95, 0.97, 0.95, 0.45), 2.0)
-		var g := Rect2(28.0, 18.0, sz.x - 56.0, sz.y * 0.56)
-		draw_rect(g, Color(0.06, 0.11, 0.09, 0.85), true)
-		var net := Color(0.92, 0.95, 0.94, 0.18)
-		var x: float = g.position.x + 18.0
+		# Stadium night sky + subtle floodlight gradient above goal
+		draw_rect(Rect2(0.0, 0.0, sz.x, sz.y * 0.74), Color.html("#0C1310"))
+		draw_rect(Rect2(0.0, sz.y * 0.74, sz.x, sz.y * 0.26), Color.html("#1B4D30"))
+		# Mowed turf stripes
+		for si in range(7):
+			if si % 2 == 0:
+				var sx: float = float(si) * (sz.x / 7.0)
+				draw_rect(Rect2(sx, sz.y * 0.74, sz.x / 7.0, sz.y * 0.26), Color(1, 1, 1, 0.04))
+		# Goal line
+		draw_line(Vector2(0.0, sz.y * 0.74), Vector2(sz.x, sz.y * 0.74), Color(0.95, 0.97, 0.95, 0.55), 2.0)
+
+		var g := Rect2(26.0, 14.0, sz.x - 52.0, sz.y * 0.60)
+		var back := Rect2(g.position.x + 14.0, g.position.y + 10.0, g.size.x - 28.0, g.size.y - 10.0)
+		draw_rect(g, Color(0.04, 0.08, 0.06, 0.90), true)
+		if net_flash_alpha > 0.01:
+			draw_rect(g, Color(net_flash_col.r, net_flash_col.g, net_flash_col.b, net_flash_alpha * 0.28), true)
+
+		# Inner depth stanchions
+		var stanch := Color(0.85, 0.92, 0.88, 0.20)
+		draw_line(g.position, back.position, stanch, 1.5)
+		draw_line(Vector2(g.end.x, g.position.y), Vector2(back.end.x, back.position.y), stanch, 1.5)
+		draw_line(Vector2(g.position.x, g.end.y), Vector2(back.position.x, back.end.y), stanch, 1.5)
+		draw_line(g.end, back.end, stanch, 1.5)
+		draw_rect(back, stanch, false, 1.2)
+
+		# Crisp crosshatch net mesh
+		var net := Color(0.92, 0.95, 0.94, 0.16)
+		var x: float = g.position.x + 16.0
 		while x < g.end.x:
 			draw_line(Vector2(x, g.position.y), Vector2(x, g.end.y), net, 1.0)
-			x += 18.0
-		var y: float = g.position.y + 18.0
+			x += 16.0
+		var y: float = g.position.y + 16.0
 		while y < g.end.y:
 			draw_line(Vector2(g.position.x, y), Vector2(g.end.x, y), net, 1.0)
-			y += 18.0
+			y += 16.0
+
+		# Bright goalposts & crossbar
 		var post := Color.html("#F8FAFC")
-		draw_line(g.position, Vector2(g.end.x, g.position.y), post, 5.0)
-		draw_line(g.position, Vector2(g.position.x, g.end.y), post, 5.0)
-		draw_line(Vector2(g.end.x, g.position.y), g.end, post, 5.0)
-		draw_circle(Vector2(sz.x * 0.5, sz.y * 0.86), 4.0, Color(0.95, 0.97, 0.95, 0.75))
+		draw_line(g.position, Vector2(g.end.x, g.position.y), post, 5.5)
+		draw_line(g.position, Vector2(g.position.x, g.end.y), post, 5.5)
+		draw_line(Vector2(g.end.x, g.position.y), g.end, post, 5.5)
+		# Penalty spot
+		draw_circle(Vector2(sz.x * 0.5, sz.y * 0.88), 4.5, Color(0.95, 0.97, 0.95, 0.85))
+
+
+class PenaltyBallSprite extends Control:
+	var spin: float = 0.0:
+		set(v):
+			spin = v
+			queue_redraw()
+	var glow_col: Color = Color(0, 0, 0, 0):
+		set(v):
+			glow_col = v
+			queue_redraw()
+
+	func _draw() -> void:
+		var r: float = minf(size.x, size.y) * 0.44
+		var c: Vector2 = size * 0.5
+		if glow_col.a > 0.01:
+			draw_circle(c, r + 2.8, Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.40))
+		draw_circle(c, r, Color.html("#F8FAFC"))
+		draw_arc(c + Vector2(r * 0.08, r * 0.12), r * 0.78, 0.15, PI * 0.88, 12, Color(0.68, 0.74, 0.79, 0.55), maxf(1.4, r * 0.28))
+		var patch_col := Color.html("#181A2E")
+		var seam_col := Color(0.18, 0.22, 0.28, 0.52)
+		var pent := PackedVector2Array()
+		var pr: float = r * 0.38
+		for k in range(5):
+			var ang: float = spin + float(k) * (TAU / 5.0)
+			var pv: Vector2 = c + Vector2(cos(ang), sin(ang)) * pr
+			pent.append(pv)
+			draw_line(pv, c + Vector2(cos(ang), sin(ang)) * (r * 0.88), seam_col, maxf(1.0, r * 0.12))
+			draw_circle(c + Vector2(cos(ang), sin(ang)) * (r * 0.82), maxf(1.4, r * 0.22), patch_col)
+		draw_colored_polygon(pent, patch_col)
+		draw_circle(c + Vector2(-r * 0.32, -r * 0.34), maxf(1.1, r * 0.17), Color(1, 1, 1, 0.90))
+		draw_arc(c, r, 0.0, TAU, 20, patch_col, maxf(1.6, r * 0.22))
 
 
 class PenaltyGoalOverlay extends PanelContainer:
-	signal zone_selected(zone: int)
+	enum PenaltyRole {
+		ATTACKER = 0,
+		DEFENDER = 1,
+		SPECTATOR = 2,
+	}
+
+	signal aim_submitted(zone: int, style: int)
+	signal dive_submitted(zone: int)
 
 	var _renderer_scene: PackedScene
-	var _title_label: Label
-	var _matchup_label: Label
+	var _role_mode: int = PenaltyRole.ATTACKER
+	var _selected_style: int = MatchCommand.PenaltyStyle.PLACED
+	var _locked: bool = false
+	var _attacker_locked: bool = false
+	var _defender_locked: bool = false
+
+	var _badge_label: Label
+	var _minute_label: Label
 	var _timer_fill: ColorRect
 	var _timer_text: Label
+	var _shooter_portrait: CharacterRenderer
+	var _shooter_name: Label
+	var _shooter_meta: Label
+	var _shooter_status: Label
+	var _gk_card_portrait: CharacterRenderer
+	var _gk_name: Label
+	var _gk_meta: Label
+	var _gk_status: Label
+	var _intel_label: Label
+
+	var _goal_host: Control
+	var _backdrop: PenaltyGoalBackdrop
 	var _gk_container: Control
 	var _gk_renderer: CharacterRenderer
-	var _ball_marker: Panel
+	var _ball_marker: PenaltyBallSprite
+	var _result_banner: PanelContainer
 	var _result_label: Label
+	var _result_sub: Label
 	var _zone_btns: Array[Button] = []
-	var _locked: bool = false
+	var _style_row: HBoxContainer
+	var _style_btns: Array[Button] = []
 
 	func setup(renderer_scene: PackedScene) -> void:
 		_renderer_scene = renderer_scene
 		visible = false
-		custom_minimum_size = Vector2(460, 0)
-		add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.055, 0.068, 0.062, 0.97), 16, 18, 14, Color.html("#FACC15"), 2))
+		custom_minimum_size = Vector2(540, 0)
+		add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.055, 0.068, 0.062, 0.97), 14, 16, 12, Color.html("#FACC15"), 2))
 
 		var vbox := VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 8)
 		add_child(vbox)
 
-		_title_label = Label.new()
-		_title_label.text = "Penalty — aim your shot"
-		_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		UiTheme.apply_display_font(_title_label, 28)
-		_title_label.add_theme_color_override("font_color", Color.html("#FACC15"))
-		vbox.add_child(_title_label)
+		# 1. Broadcast header strip + countdown
+		var hdr := HBoxContainer.new()
+		hdr.add_theme_constant_override("separation", 8)
+		vbox.add_child(hdr)
 
-		_matchup_label = Label.new()
-		_matchup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_matchup_label.add_theme_font_size_override("font_size", 18)
-		_matchup_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
-		vbox.add_child(_matchup_label)
+		var pill := PanelContainer.new()
+		pill.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.28, 0.22, 0.06, 1.0), 6, 8, 2, Color.html("#FACC15"), 1))
+		_badge_label = Label.new()
+		_badge_label.text = "PENALTY DUEL"
+		_badge_label.add_theme_font_size_override("font_size", 14)
+		_badge_label.add_theme_color_override("font_color", Color.html("#FDE047"))
+		pill.add_child(_badge_label)
+		hdr.add_child(pill)
+
+		_minute_label = Label.new()
+		_minute_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_minute_label.add_theme_font_size_override("font_size", 16)
+		_minute_label.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		hdr.add_child(_minute_label)
+
+		_timer_text = Label.new()
+		_timer_text.text = "5.0s"
+		_timer_text.add_theme_font_size_override("font_size", 18)
+		_timer_text.add_theme_color_override("font_color", Color.html("#FDE047"))
+		hdr.add_child(_timer_text)
 
 		var track := ColorRect.new()
 		track.color = UiTheme.BG_RAISED
-		track.custom_minimum_size = Vector2(0, 6)
+		track.custom_minimum_size = Vector2(0, 5)
 		vbox.add_child(track)
 		_timer_fill = ColorRect.new()
 		_timer_fill.color = Color.html("#FACC15")
-		_timer_fill.anchor_right = 1.0
-		_timer_fill.anchor_bottom = 1.0
+		_timer_fill.anchor_right = 1.0; _timer_fill.anchor_bottom = 1.0
 		track.add_child(_timer_fill)
 
-		_timer_text = Label.new()
-		_timer_text.text = "5s remaining"
-		_timer_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_timer_text.add_theme_font_size_override("font_size", 16)
-		_timer_text.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
-		vbox.add_child(_timer_text)
+		# 2. Head-to-head pixel portrait matchup bar
+		var h2h := HBoxContainer.new()
+		h2h.add_theme_constant_override("separation", 8)
+		vbox.add_child(h2h)
+		var sc_refs: Dictionary = _make_duel_card(true)
+		_shooter_portrait = sc_refs["portrait"] as CharacterRenderer
+		_shooter_name = sc_refs["name"] as Label
+		_shooter_meta = sc_refs["meta"] as Label
+		_shooter_status = sc_refs["status"] as Label
+		h2h.add_child(sc_refs["panel"] as Control)
 
-		var goal_host := Control.new()
-		goal_host.custom_minimum_size = Vector2(424, 178)
-		goal_host.clip_contents = true
-		vbox.add_child(goal_host)
+		var vs_lbl := Label.new()
+		vs_lbl.text = "VS"
+		vs_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UiTheme.apply_display_font(vs_lbl, 20)
+		vs_lbl.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+		h2h.add_child(vs_lbl)
 
-		var bg := PenaltyGoalBackdrop.new()
-		bg.anchor_right = 1.0; bg.anchor_bottom = 1.0; bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		goal_host.add_child(bg)
+		var gc_refs: Dictionary = _make_duel_card(false)
+		_gk_card_portrait = gc_refs["portrait"] as CharacterRenderer
+		_gk_name = gc_refs["name"] as Label
+		_gk_meta = gc_refs["meta"] as Label
+		_gk_status = gc_refs["status"] as Label
+		h2h.add_child(gc_refs["panel"] as Control)
+
+		_intel_label = Label.new()
+		_intel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_intel_label.add_theme_font_size_override("font_size", 14)
+		_intel_label.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
+		vbox.add_child(_intel_label)
+
+		# 3. 6-zone goalmouth stage
+		_goal_host = Control.new()
+		_goal_host.custom_minimum_size = Vector2(508, 198)
+		_goal_host.clip_contents = true
+		vbox.add_child(_goal_host)
+
+		_backdrop = PenaltyGoalBackdrop.new()
+		_backdrop.anchor_right = 1.0; _backdrop.anchor_bottom = 1.0
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_goal_host.add_child(_backdrop)
 
 		_gk_container = Control.new()
-		_gk_container.position = Vector2(180, 48)
+		_gk_container.position = Vector2(222, 64)
 		_gk_container.size = Vector2(64, 64)
+		_gk_container.pivot_offset = Vector2(32, 46)
 		_gk_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		goal_host.add_child(_gk_container)
+		_goal_host.add_child(_gk_container)
 
 		var vpc := SubViewportContainer.new()
 		vpc.custom_minimum_size = Vector2(64, 64); vpc.stretch = false
@@ -120,88 +247,313 @@ class PenaltyGoalOverlay extends PanelContainer:
 		_gk_renderer.enable_idle_animation = true
 		vp.add_child(_gk_renderer)
 
-		var labels: Array[String] = ["LEFT", "CENTER", "RIGHT"]
-		for i in range(3):
+		# 6 tappable zones (2 rows x 3 cols) mapped inside the goalposts
+		var z_names: Array[String] = ["TOP LEFT", "TOP MID", "TOP RIGHT", "LOW LEFT", "LOW MID", "LOW RIGHT"]
+		for i in range(6):
 			var z: int = i
+			var r: int = int(i / 3)
+			var c: int = i % 3
 			var btn := Button.new()
-			btn.text = labels[i]
-			btn.position = Vector2(36.0 + float(i) * 120.0, 26.0)
-			btn.size = Vector2(112.0, 84.0)
+			btn.text = z_names[i]
+			btn.position = Vector2(34.0 + float(c) * 148.0, 20.0 + float(r) * 58.0)
+			btn.size = Vector2(142.0, 54.0)
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			btn.add_theme_font_size_override("font_size", 21)
-			btn.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-			btn.add_theme_stylebox_override("normal", UiTheme.make_panel(Color(0.10, 0.14, 0.12, 0.25), 8, 4, 4, Color(1, 1, 1, 0.24), 1))
-			btn.add_theme_stylebox_override("hover", UiTheme.make_panel(Color(0.98, 0.80, 0.08, 0.25), 8, 4, 4, Color.html("#FACC15"), 2))
-			btn.add_theme_stylebox_override("pressed", UiTheme.make_panel(Color(0.20, 0.70, 0.43, 0.35), 8, 4, 4, UiTheme.ACCENT, 2))
-			btn.pressed.connect(func() -> void:
-				if _locked: return
-				_locked = true
-				for b in _zone_btns: b.disabled = true
-				zone_selected.emit(z)
-			)
+			btn.add_theme_font_size_override("font_size", 16)
+			btn.add_theme_color_override("font_color", Color(0.95, 0.98, 0.96, 0.90))
+			btn.add_theme_stylebox_override("normal", UiTheme.make_panel(Color(0.08, 0.13, 0.10, 0.34), 7, 4, 4, Color(1, 1, 1, 0.24), 1))
+			btn.add_theme_stylebox_override("hover", UiTheme.make_panel(Color(0.98, 0.80, 0.08, 0.28), 7, 4, 4, Color.html("#FACC15"), 2))
+			btn.add_theme_stylebox_override("pressed", UiTheme.make_panel(Color(0.20, 0.70, 0.43, 0.40), 7, 4, 4, UiTheme.ACCENT, 2))
+			btn.pressed.connect(func() -> void: _on_zone_pressed(z))
 			_zone_btns.append(btn)
-			goal_host.add_child(btn)
+			_goal_host.add_child(btn)
 
-		_ball_marker = Panel.new()
-		_ball_marker.size = Vector2(18, 18)
-		_ball_marker.position = Vector2(203, 144)
+		_ball_marker = PenaltyBallSprite.new()
+		_ball_marker.size = Vector2(24, 24)
+		_ball_marker.pivot_offset = Vector2(12, 12)
+		_ball_marker.position = Vector2(242, 160)
 		_ball_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ball_marker.add_theme_stylebox_override("panel", UiTheme.make_panel(Color.html("#F8FAFC"), 9, 0, 0, Color.html("#181A2E"), 2))
-		goal_host.add_child(_ball_marker)
+		_goal_host.add_child(_ball_marker)
 
+		_result_banner = PanelContainer.new()
+		_result_banner.visible = false
+		_result_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_result_banner.anchor_left = 0.5; _result_banner.anchor_right = 0.5
+		_result_banner.offset_left = -160; _result_banner.offset_right = 160
+		_result_banner.offset_top = 48; _result_banner.offset_bottom = 114
+		_result_banner.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.05, 0.07, 0.06, 0.92), 10, 12, 6, Color.html("#FACC15"), 2))
+		var rbv := VBoxContainer.new(); rbv.alignment = BoxContainer.ALIGNMENT_CENTER; rbv.add_theme_constant_override("separation", 0)
+		_result_banner.add_child(rbv)
 		_result_label = Label.new()
-		_result_label.anchor_right = 1.0
-		_result_label.position = Vector2(0, 62)
 		_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_result_label.visible = false
-		UiTheme.apply_display_font(_result_label, 38)
-		_result_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		_result_label.add_theme_constant_override("outline_size", 5)
-		goal_host.add_child(_result_label)
+		UiTheme.apply_display_font(_result_label, 30)
+		rbv.add_child(_result_label)
+		_result_sub = Label.new()
+		_result_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_result_sub.add_theme_font_size_override("font_size", 14)
+		_result_sub.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		rbv.add_child(_result_sub)
+		_goal_host.add_child(_result_banner)
 
-	func open(attacker_home: bool, shooter: MatchSimulationEngine.MatchAgent, gk: MatchSimulationEngine.MatchAgent, gk_kit: AppearanceConfig) -> void:
+		# 4. Shot style selector (Attacker mode only)
+		_style_row = HBoxContainer.new()
+		_style_row.add_theme_constant_override("separation", 8)
+		vbox.add_child(_style_row)
+		var styles: Array = [
+			["Placed · Safe", MatchCommand.PenaltyStyle.PLACED],
+			["Power · Fast / Risky", MatchCommand.PenaltyStyle.POWER],
+			["Panenka · Center Chip", MatchCommand.PenaltyStyle.PANENKA],
+		]
+		for st in styles:
+			var sid: int = int(st[1])
+			var sb := Button.new()
+			sb.text = str(st[0])
+			sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sb.custom_minimum_size = Vector2(0, 36)
+			sb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			sb.pressed.connect(func() -> void: _select_style(sid))
+			_style_btns.append(sb)
+			_style_row.add_child(sb)
+		_refresh_style_buttons()
+
+	func _make_duel_card(is_attacker_card: bool) -> Dictionary:
+		var panel := PanelContainer.new()
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var accent: Color = UiTheme.ACCENT if is_attacker_card else Color.html("#38BDF8")
+		panel.add_theme_stylebox_override("panel", UiTheme.make_panel(UiTheme.BG_CARD, 8, 8, 6, Color(accent.r, accent.g, accent.b, 0.35), 1))
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 8); panel.add_child(row)
+
+		var vpc := SubViewportContainer.new()
+		vpc.custom_minimum_size = Vector2(44, 44); vpc.stretch = false
+		vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(vpc)
+		var vp := SubViewport.new()
+		vp.size = Vector2i(44, 44); vp.transparent_bg = true
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+		vpc.add_child(vp)
+		var cr := _renderer_scene.instantiate() as CharacterRenderer
+		cr.scale_mode = CharacterEnums.CharacterScaleMode.CARD48
+		cr.position = Vector2(22, 42); cr.scale = Vector2(0.88, 0.88); cr.enable_idle_animation = false
+		vp.add_child(cr)
+
+		var col := VBoxContainer.new(); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; col.add_theme_constant_override("separation", 1)
+		row.add_child(col)
+		var nm := Label.new(); nm.clip_text = true; nm.add_theme_font_size_override("font_size", 16); nm.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+		col.add_child(nm)
+		var mt := Label.new(); mt.clip_text = true; mt.add_theme_font_size_override("font_size", 13); mt.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+		col.add_child(mt)
+		var st := Label.new(); st.clip_text = true; st.add_theme_font_size_override("font_size", 12); st.add_theme_color_override("font_color", Color.html("#FDE047"))
+		col.add_child(st)
+		return {"panel": panel, "portrait": cr, "name": nm, "meta": mt, "status": st}
+
+	func _select_style(sid: int) -> void:
+		if _locked or _role_mode != PenaltyRole.ATTACKER:
+			return
+		AudioManager.play_click()
+		_selected_style = sid
+		_refresh_style_buttons()
+		if sid == MatchCommand.PenaltyStyle.PANENKA:
+			# Panenka always aims TOP_CENTER — lock in with one tap or let them tap TOP MID
+			_intel_label.text = "Panenka selected — tap TOP MID (or any zone) to chip down the middle!"
+		else:
+			_intel_label.text = "Pick your target zone inside the goalmouth"
+
+	func _refresh_style_buttons() -> void:
+		for i in range(_style_btns.size()):
+			var b: Button = _style_btns[i]
+			var active: bool = i == _selected_style
+			b.add_theme_font_size_override("font_size", 14)
+			if active:
+				var col: Color = Color.html("#FB923C") if i == 1 else (Color.html("#38BDF8") if i == 2 else UiTheme.ACCENT)
+				b.add_theme_stylebox_override("normal", UiTheme.make_panel(Color(col.r * 0.25, col.g * 0.25, col.b * 0.25, 1.0), 7, 8, 4, col, 2))
+				b.add_theme_color_override("font_color", UiTheme.TEXT_PRIMARY)
+			else:
+				b.add_theme_stylebox_override("normal", UiTheme.make_panel(UiTheme.BG_CARD, 7, 8, 4, UiTheme.HAIRLINE, 1))
+				b.add_theme_color_override("font_color", UiTheme.TEXT_SECONDARY)
+
+	func _on_zone_pressed(zone: int) -> void:
+		if _locked or _role_mode == PenaltyRole.SPECTATOR:
+			return
+		AudioManager.play_click()
+		_locked = true
+		var eff_zone: int = MatchCommand.PenaltyZone.TOP_CENTER if (_role_mode == PenaltyRole.ATTACKER and _selected_style == MatchCommand.PenaltyStyle.PANENKA) else zone
+		for i in range(_zone_btns.size()):
+			var b: Button = _zone_btns[i]
+			b.disabled = true
+			if i == eff_zone:
+				b.add_theme_stylebox_override("disabled", UiTheme.make_panel(Color(0.20, 0.70, 0.43, 0.45), 7, 4, 4, UiTheme.ACCENT, 2))
+				b.text = "LOCKED"
+			else:
+				b.modulate.a = 0.25
+		for sb in _style_btns:
+			sb.disabled = true
+		if _role_mode == PenaltyRole.ATTACKER:
+			_intel_label.text = "Locked in — waiting for keeper..."
+			aim_submitted.emit(eff_zone, _selected_style)
+		else:
+			_intel_label.text = "Dive locked in — waiting for shooter..."
+			dive_submitted.emit(eff_zone)
+
+	func open(
+		role_mode: int,
+		match_min: int,
+		shooter: MatchSimulationEngine.MatchAgent,
+		gk: MatchSimulationEngine.MatchAgent,
+		shooter_kit: AppearanceConfig,
+		gk_kit: AppearanceConfig,
+		shooter_is_captain: bool = false
+	) -> void:
+		_role_mode = role_mode
+		_selected_style = MatchCommand.PenaltyStyle.PLACED
 		_locked = false
-		_result_label.visible = false
-		_title_label.text = "Penalty — pick your shot" if attacker_home else "Penalty — dive to save"
+		_attacker_locked = false
+		_defender_locked = false
+		_result_banner.visible = false
+		_backdrop.net_flash_alpha = 0.0
+		_backdrop.queue_redraw()
+
+		_badge_label.text = "PENALTY · ATTACK" if role_mode == PenaltyRole.ATTACKER else ("PENALTY · SAVE" if role_mode == PenaltyRole.DEFENDER else "LIVE PENALTY DUEL")
+		_minute_label.text = "%d' · 6-Zone Blind Duel" % match_min
+
 		var sn: String = shooter.player.display_name if shooter != null else "Shooter"
 		var ss: int = shooter.player.shooting if shooter != null else 70
 		var gn: String = gk.player.display_name if gk != null else "Keeper"
 		var gr: int = gk.player.reflexes if gk != null else 68
-		_matchup_label.text = "%s (%d SHO)  vs  %s (%d REF)" % [sn, ss, gn, gr]
-		_gk_renderer.apply_appearance(gk_kit)
-		_gk_container.position = Vector2(180, 48)
+		var gd: int = gk.player.diving if gk != null else 68
+		_shooter_name.text = ("%s (C)" % sn) if shooter_is_captain else sn
+		_shooter_meta.text = "SHO %d%s" % [ss, " · +3.5 Composure" if shooter_is_captain else ""]
+		_shooter_status.text = "Aiming..."
+		_shooter_status.add_theme_color_override("font_color", Color.html("#FDE047"))
+		if shooter_kit != null:
+			_shooter_portrait.apply_appearance(shooter_kit)
+
+		_gk_name.text = gn
+		_gk_meta.text = "REF %d · DIV %d" % [gr, gd]
+		_gk_status.text = "Reading..."
+		_gk_status.add_theme_color_override("font_color", Color.html("#7DD3FC"))
+		if gk_kit != null:
+			_gk_card_portrait.apply_appearance(gk_kit)
+			_gk_renderer.apply_appearance(gk_kit)
+
+		_gk_container.position = Vector2(222, 64)
 		_gk_container.rotation = 0.0
-		_ball_marker.position = Vector2(203, 144)
-		for b in _zone_btns:
-			b.disabled = false; b.visible = true
+		_ball_marker.position = Vector2(242, 160)
+		_ball_marker.scale = Vector2.ONE
+		_ball_marker.spin = 0.2
+		_ball_marker.glow_col = Color(0, 0, 0, 0)
+
+		var z_att: Array[String] = ["TOP LEFT", "TOP MID", "TOP RIGHT", "LOW LEFT", "LOW MID", "LOW RIGHT"]
+		var z_def: Array[String] = ["DIVE TOP L", "HOLD HIGH", "DIVE TOP R", "DIVE LOW L", "HOLD LOW", "DIVE LOW R"]
+		var is_spec: bool = role_mode == PenaltyRole.SPECTATOR
+		for i in range(_zone_btns.size()):
+			var b: Button = _zone_btns[i]
+			b.visible = not is_spec
+			b.disabled = false
+			b.modulate = Color.WHITE
+			b.text = z_def[i] if role_mode == PenaltyRole.DEFENDER else z_att[i]
+			b.remove_theme_stylebox_override("disabled")
+
+		_style_row.visible = role_mode == PenaltyRole.ATTACKER
+		for sb in _style_btns:
+			sb.disabled = false
+		_refresh_style_buttons()
+
+		if role_mode == PenaltyRole.ATTACKER:
+			_intel_label.text = "Choose shot style & tap a goal zone to lock in"
+		elif role_mode == PenaltyRole.DEFENDER:
+			var pref_side: String = "Left" if (shooter != null and shooter.player.player_id.hash() % 2 == 0) else "Right"
+			_intel_label.text = "Scouting: %s favors %s corners · Hold Center to catch Panenkas" % [sn.split(" ")[-1], pref_side]
+		else:
+			_intel_label.text = "Live broadcast feed — waiting for both managers to lock in..."
+
 		_timer_fill.anchor_right = 1.0
+		_timer_fill.color = Color.html("#FACC15")
+		_timer_text.text = "5.0s"
 		visible = true
 
-	func update_timer(remaining: float, total: float) -> void:
-		_timer_fill.anchor_right = clampf(remaining / maxf(0.1, total), 0.0, 1.0)
-		_timer_text.text = "%ds remaining" % ceili(remaining)
+	func mark_side_locked(is_attacker: bool) -> void:
+		if is_attacker:
+			_attacker_locked = true
+			_shooter_status.text = "Locked in!"
+			_shooter_status.add_theme_color_override("font_color", UiTheme.POSITIVE)
+			if _role_mode == PenaltyRole.DEFENDER and not _locked:
+				_intel_label.text = "Shooter locked in! Pick your dive zone now!"
+		else:
+			_defender_locked = true
+			_gk_status.text = "Locked in!"
+			_gk_status.add_theme_color_override("font_color", UiTheme.POSITIVE)
+			if _role_mode == PenaltyRole.ATTACKER and not _locked:
+				_intel_label.text = "Keeper committed! Lock in your shot!"
 
-	func play_result_and_hide(aim: int, dive: int, outcome: String) -> void:
+	func update_timer(remaining: float, total: float) -> void:
+		var frac: float = clampf(remaining / maxf(0.1, total), 0.0, 1.0)
+		_timer_fill.anchor_right = frac
+		var urgent: bool = remaining <= 2.0
+		var col: Color = Color.html("#FB7185") if urgent else Color.html("#FACC15")
+		_timer_fill.color = col
+		_timer_text.add_theme_color_override("font_color", col)
+		_timer_text.text = "%.1fs" % maxf(0.0, remaining)
+
+	func play_result_and_hide(aim_zone: int, shot_style: int, dive_zone: int, outcome: String) -> void:
 		_locked = true
 		for b in _zone_btns: b.visible = false
-		var xs: Array[float] = [76.0, 203.0, 330.0]
-		var PZ := MatchCommand.PenaltyZone
-		var gk_x: float = 58.0 if dive == PZ.LEFT else (302.0 if dive == PZ.RIGHT else 180.0)
-		var gk_rot: float = -0.45 if dive == PZ.LEFT else (0.45 if dive == PZ.RIGHT else 0.0)
-		var bt := Vector2(xs[clampi(aim, 0, 2)] + ((-48.0 if aim == PZ.LEFT else 48.0) if outcome == "WIDE" else 0.0), 58.0)
+		_style_row.visible = false
 
+		var col_xs: Array[float] = [96.0, 244.0, 392.0]
+		var row_ys: Array[float] = [38.0, 96.0]
+		var a_col: int = MatchCommand.penalty_zone_col(aim_zone)
+		var a_top: bool = MatchCommand.penalty_zone_is_top(aim_zone)
+		var d_col: int = MatchCommand.penalty_zone_col(dive_zone)
+		var d_top: bool = MatchCommand.penalty_zone_is_top(dive_zone)
+
+		var target_ball := Vector2(col_xs[a_col], row_ys[0 if a_top else 1])
+		if outcome == "WIDE":
+			target_ball.x += -64.0 if a_col == 0 else (64.0 if a_col == 2 else 54.0)
+		elif outcome == "CROSSBAR":
+			target_ball.y = 12.0
+
+		var gk_xs: Array[float] = [84.0, 222.0, 360.0]
+		var gk_x: float = gk_xs[d_col]
+		var gk_y: float = 42.0 if (d_top and d_col != 1) else (64.0 if d_col == 1 else 74.0)
+		var gk_rot: float = -0.52 if d_col == 0 else (0.52 if d_col == 2 else 0.0)
+
+		var is_panenka: bool = shot_style == MatchCommand.PenaltyStyle.PANENKA
+		var is_power: bool = shot_style == MatchCommand.PenaltyStyle.POWER
+		if is_power:
+			_ball_marker.glow_col = Color.html("#FB923C")
+		elif is_panenka:
+			_ball_marker.glow_col = Color.html("#38BDF8")
+
+		var flight_dur: float = 0.44 if is_panenka else (0.24 if is_power else 0.32)
 		var tw := create_tween().set_parallel(true)
-		tw.tween_property(_ball_marker, "position", bt, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_gk_container, "position", Vector2(gk_x, 54.0), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(_gk_container, "rotation", gk_rot, 0.28)
+		tw.tween_property(_ball_marker, "position", target_ball, flight_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_ball_marker, "scale", Vector2(0.60, 0.60), flight_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_ball_marker, "spin", 7.5 if is_power else 4.5, flight_dur)
+		tw.tween_property(_gk_container, "position", Vector2(gk_x, gk_y), flight_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_gk_container, "rotation", gk_rot, flight_dur)
 
-		_result_label.text = "Goal" if outcome == "GOAL" else ("Saved" if outcome == "SAVED" else "Wide")
-		_result_label.add_theme_color_override("font_color", UiTheme.POSITIVE if outcome == "GOAL" else (Color.html("#67E8F9") if outcome == "SAVED" else UiTheme.TEXT_PRIMARY))
-		_result_label.visible = true
+		var is_goal: bool = outcome == "GOAL" or outcome == "PANENKA"
+		var is_save: bool = outcome == "SAVED" or outcome == "PARRIED"
+		var col_res: Color = UiTheme.POSITIVE if is_goal else (Color.html("#67E8F9") if is_save else Color.html("#FBBF24"))
+		_result_label.text = "PANENKA!" if outcome == "PANENKA" else ("GOAL!" if outcome == "GOAL" else (outcome + "!"))
+		_result_label.add_theme_color_override("font_color", col_res)
+		var style_txt: String = "Panenka chip" if is_panenka else ("Power strike" if is_power else "Placed finish")
+		_result_sub.text = "%s · %s" % [style_txt, "Into the net!" if is_goal else ("Denied by keeper!" if is_save else "Off target!")]
+		_result_banner.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.05, 0.07, 0.06, 0.93), 10, 12, 6, col_res, 2))
 
-		var hide_tw := create_tween()
-		hide_tw.tween_interval(0.95)
-		hide_tw.tween_callback(func() -> void: visible = false)
+		var post_tw := create_tween()
+		post_tw.tween_interval(flight_dur * 0.85)
+		post_tw.tween_callback(func() -> void:
+			_result_banner.visible = true
+			if is_goal:
+				_backdrop.net_flash_col = UiTheme.POSITIVE
+				_backdrop.net_flash_alpha = 1.0
+				_backdrop.queue_redraw()
+			elif outcome == "CROSSBAR":
+				_ball_marker.position.y -= 18.0
+		)
+		post_tw.tween_interval(1.05)
+		post_tw.tween_callback(func() -> void: visible = false)
 
 
 class GoalBroadcastOverlay extends PanelContainer:
@@ -870,11 +1222,12 @@ class LiveSubsOverlay extends Control:
 
 	func refresh() -> void:
 		if _engine == null: return
-		var left: int = MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used
-		_quota_label.text = "%d left" % left
-		_hint_label.text = "All 5 substitutions used for this match." if left <= 0 else (
-			"Drag any sub on the left onto a pitch position — or click starter then sub" if _selected_out_id.is_empty()
-			else "Now click any Matchday sub on the left to complete the swap"
+		var pend: int = _engine.get_pending_home_sub_count()
+		var left: int = maxi(0, MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used - pend)
+		_quota_label.text = ("%d left (%d queued)" % [left, pend]) if pend > 0 else ("%d left" % left)
+		_hint_label.text = "All 5 substitutions used or queued for this match." if left <= 0 else (
+			"Subs apply at the next stoppage (throw-in, corner, FK, goal, or HT) — drag or tap to queue" if _selected_out_id.is_empty()
+			else "Now click any Matchday sub on the left to queue the swap"
 		)
 
 		_suppress_tactics = true

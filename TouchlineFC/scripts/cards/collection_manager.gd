@@ -136,6 +136,23 @@ func end_batch() -> void:
 			changed.emit()
 
 
+var _deferred_save_pending: bool = false
+
+
+func _schedule_deferred_save() -> void:
+	if _deferred_save_pending:
+		return
+	_deferred_save_pending = true
+	_flush_deferred_save.call_deferred()
+
+
+func _flush_deferred_save() -> void:
+	if not _deferred_save_pending:
+		return
+	_deferred_save_pending = false
+	_write_save_file()
+
+
 func _commit_change(kind: int, invalidate_cache: bool = false) -> void:
 	if invalidate_cache:
 		_cache_valid = false
@@ -144,7 +161,11 @@ func _commit_change(kind: int, invalidate_cache: bool = false) -> void:
 		if _batch_max_kind < 0 or kind > _batch_max_kind:
 			_batch_max_kind = kind
 		return
-	_write_save_file()
+	if kind == ChangeKind.STATS:
+		_schedule_deferred_save()
+	else:
+		_deferred_save_pending = false
+		_write_save_file()
 	changed_detailed.emit(kind)
 	changed.emit()
 

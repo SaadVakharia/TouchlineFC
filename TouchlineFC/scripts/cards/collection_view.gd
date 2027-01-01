@@ -30,6 +30,7 @@ var _renderer_scene: PackedScene
 
 var _filtered: Array[CharacterData] = []
 var _active_cards: Dictionary = {} # index (int) -> CardView
+var _card_pool: Array[CardView] = []
 var _dirty: bool = true
 
 var _rows: int = 2
@@ -182,11 +183,37 @@ func _update_track_size() -> void:
 	_track.custom_minimum_size = Vector2(total_w, total_h)
 
 
+func _release_card_to_pool(card: CardView) -> void:
+	if not is_instance_valid(card):
+		return
+	card.visible = false
+	card.character = null
+	_card_pool.append(card)
+
+
+func _acquire_card_from_pool() -> CardView:
+	while not _card_pool.is_empty():
+		var pooled: CardView = _card_pool.pop_back() as CardView
+		if is_instance_valid(pooled):
+			pooled.visible = true
+			return pooled
+	var card := CARD_SCENE.instantiate() as CardView
+	_track.add_child(card)
+	card.pivot_offset = Vector2.ZERO
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.clicked.connect(_on_card_clicked)
+	return card
+
+
+func _on_card_clicked(cv: CardView) -> void:
+	if cv.character != null:
+		_player_modal.open_for_player(cv.character)
+
+
 func _clear_active_cards() -> void:
 	for k in _active_cards.keys():
-		var card: Node = _active_cards[k] as Node
-		if is_instance_valid(card):
-			card.queue_free()
+		var card: CardView = _active_cards[k] as CardView
+		_release_card_to_pool(card)
 	_active_cards.clear()
 	_last_vis_start_col = -1
 	_last_vis_end_col = -1
@@ -214,36 +241,27 @@ func _update_visible_window(force: bool = false) -> void:
 	var keep_idx_min: int = keep_start * _rows
 	var keep_idx_max: int = mini(_filtered.size() - 1, (keep_end + 1) * _rows - 1)
 
-	# Unload offscreen cards
+	# Recycle offscreen cards back into the pool (zero queue_free / instantiate hitches)
 	var to_remove: Array = []
 	for k in _active_cards.keys():
 		var idx: int = int(k)
 		if idx < keep_idx_min or idx > keep_idx_max:
 			to_remove.append(k)
 	for k in to_remove:
-		var old_card: Node = _active_cards[k] as Node
-		if is_instance_valid(old_card):
-			old_card.queue_free()
+		_release_card_to_pool(_active_cards[k] as CardView)
 		_active_cards.erase(k)
 
-	# Load visible + buffer cards
+	# Bind visible + buffer cards from pool
 	for idx in range(keep_idx_min, keep_idx_max + 1):
 		if _active_cards.has(idx):
 			continue
 		var col: int = int(idx / _rows)
 		var row: int = idx % _rows
 		var c: CharacterData = _filtered[idx]
-		var card := CARD_SCENE.instantiate() as CardView
-		_track.add_child(card)
-		card.setup(c, _renderer_scene, false)
-		card.pivot_offset = Vector2.ZERO
+		var card: CardView = _acquire_card_from_pool()
+		card.setup(c, _renderer_scene, false, "", Color(-1, -1, -1, -1), false, false)
 		card.scale = Vector2(_card_scale, _card_scale)
 		card.position = Vector2(8.0 + float(col) * stride, float(row) * (_cell_h + ROW_GAP))
-		card.mouse_filter = Control.MOUSE_FILTER_PASS
-		card.clicked.connect(func(cv: CardView) -> void:
-			if cv.character != null:
-				_player_modal.open_for_player(cv.character)
-		)
 		card.set_selected(false)
 		_active_cards[idx] = card
 
