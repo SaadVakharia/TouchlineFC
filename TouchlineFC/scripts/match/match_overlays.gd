@@ -1213,8 +1213,10 @@ class LiveSubsOverlay extends Control:
 		if visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
 			close(); get_viewport().set_input_as_handled()
 
-	func open(engine: MatchSimulationEngine) -> void:
-		_engine = engine; _selected_out_id = ""; refresh(); visible = true
+	var _is_home_team: bool = true
+
+	func open(engine: MatchSimulationEngine, is_home_team: bool = true) -> void:
+		_engine = engine; _is_home_team = is_home_team; _selected_out_id = ""; refresh(); visible = true
 
 	func close() -> void:
 		if not visible: return
@@ -1222,19 +1224,24 @@ class LiveSubsOverlay extends Control:
 
 	func refresh() -> void:
 		if _engine == null: return
-		var pend: int = _engine.get_pending_home_sub_count()
-		var left: int = maxi(0, MatchSimulationEngine.MAX_SUBS_PER_MATCH - _engine.home_subs_used - pend)
+		var pend: int = 0
+		for ps in _engine.pending_subs:
+			if ps.is_home == _is_home_team:
+				pend += 1
+		var used: int = _engine.home_subs_used if _is_home_team else _engine.away_subs_used
+		var left: int = maxi(0, MatchSimulationEngine.MAX_SUBS_PER_MATCH - used - pend)
 		_quota_label.text = ("%d left (%d queued)" % [left, pend]) if pend > 0 else ("%d left" % left)
 		_hint_label.text = "All 5 substitutions used or queued for this match." if left <= 0 else (
 			"Subs apply at the next stoppage (throw-in, corner, FK, goal, or HT) — drag or tap to queue" if _selected_out_id.is_empty()
 			else "Now click any Matchday sub on the left to queue the swap"
 		)
 
+		var tac: TacticsConfig = _engine.home_tactics if _is_home_team else _engine.away_tactics
 		_suppress_tactics = true
-		_style_opt.selected = _engine.home_tactics.style
-		_tackling_opt.selected = _engine.home_tactics.tackling
-		_mentality_slider.value = _engine.home_tactics.mentality; _mentality_val.text = str(_engine.home_tactics.mentality)
-		_pressing_slider.value = _engine.home_tactics.pressing; _pressing_val.text = str(_engine.home_tactics.pressing)
+		_style_opt.selected = tac.style
+		_tackling_opt.selected = tac.tackling
+		_mentality_slider.value = tac.mentality; _mentality_val.text = str(tac.mentality)
+		_pressing_slider.value = tac.pressing; _pressing_val.text = str(tac.pressing)
 		_suppress_tactics = false
 
 		for c in _pitch_canvas.get_children(): c.queue_free()
@@ -1242,12 +1249,12 @@ class LiveSubsOverlay extends Control:
 		_live_refs.clear()
 
 		var is_draw: bool = _engine.stats.home_goals == _engine.stats.away_goals
-		var is_win: bool = _engine.stats.home_goals > _engine.stats.away_goals
+		var is_win: bool = (_engine.stats.home_goals > _engine.stats.away_goals) if _is_home_team else (_engine.stats.away_goals > _engine.stats.home_goals)
 		var active_slots: Array[Dictionary] = SquadManager.get_active_slots()
 		var pitch_sz := Vector2(468.0, 428.0)
 
 		for a in _engine.agents:
-			if not a.is_home or a.sent_off: continue
+			if a.is_home != _is_home_team or a.sent_off: continue
 			var pid: String = a.player.player_id
 			var norm: Vector2 = (active_slots[a.index]["normalized_pos"] as Vector2) if (a.index >= 0 and a.index < active_slots.size()) else Vector2(a.anchor_y_ratio, 0.5)
 			var cx: float = clampf(norm.x * pitch_sz.x, CARD_SIZE.x * 0.5 + 8.0, pitch_sz.x - CARD_SIZE.x * 0.5 - 8.0)
@@ -1265,12 +1272,13 @@ class LiveSubsOverlay extends Control:
 				br.z_index = 10
 				_pitch_canvas.add_child(br)
 
-		if _engine.home_bench.is_empty():
+		var bench_list: Array[CharacterData] = _engine.home_bench if _is_home_team else _engine.away_bench
+		if bench_list.is_empty():
 			var empty := Label.new(); empty.text = "No subs remaining"
 			empty.add_theme_font_size_override("font_size", 17); empty.add_theme_color_override("font_color", UiTheme.TEXT_MUTED)
 			_bench_grid.add_child(empty); return
 
-		for sub in _engine.home_bench:
+		for sub in bench_list:
 			var can_pick: bool = left > 0 and not _selected_out_id.is_empty()
 			var card := _make_card(sub, CharacterEnums.position_to_str(sub.position), sub.overall, -1.0, -1.0, 0, 0, 0, 0, false, false, can_pick, false)
 			card.clicked = func(sub_id: String) -> void:

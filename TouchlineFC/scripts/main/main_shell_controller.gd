@@ -42,6 +42,7 @@ const MOBILE_NAV_BREAKPOINT: float = 1180.0
 
 var _current_tab: int = 5
 var _sim_safe_area: Array[int] = []
+var _mp_lobby: MultiplayerLobbyModal = null
 
 
 func _ready() -> void:
@@ -338,10 +339,24 @@ func _wire_shell_controls() -> void:
 
 func _mount_views() -> void:
 	_hub_view.navigate_requested.connect(show_tab)
+	_hub_view.open_multiplayer_requested.connect(func() -> void:
+		if _mp_lobby != null:
+			_mp_lobby.open()
+	)
 	_squad_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
 	_settings_view.open_club_designer_requested.connect(func() -> void: _club_designer.open())
 	_league_view.kickoff_requested.connect(func() -> void: show_tab(3))
-	_match_view.home_requested.connect(func() -> void: show_tab(5))
+	_match_view.home_requested.connect(func() -> void:
+		if MultiplayerClient.conn_state != MultiplayerClient.ConnState.DISCONNECTED:
+			MultiplayerClient.leave_room()
+		show_tab(5)
+	)
+	_mp_lobby = MultiplayerLobbyModal.new()
+	add_child(_mp_lobby)
+	_mp_lobby.online_match_ready.connect(func(seed_val: int, local_role: int) -> void:
+		_match_view.start_online_match(seed_val, local_role)
+		show_tab(3)
+	)
 
 
 func _update_club_brand_hud() -> void:
@@ -448,6 +463,10 @@ func _check_cli_modes() -> void:
 	var run_sp_test: bool = false
 	var run_perf: bool = false
 	var mobile_capture: bool = false
+	var mp_server_match: bool = false
+	var mp_ws_url: String = "ws://127.0.0.1:8787"
+	var mp_room_code: String = ""
+	var mp_seed: int = 1337
 
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-screens="):
@@ -482,6 +501,21 @@ func _check_cli_modes() -> void:
 			run_sp_test = true
 		elif arg == "--profile-perf":
 			run_perf = true
+		elif arg == "--mp-server-match":
+			mp_server_match = true
+		elif arg.begins_with("--ws-url="):
+			mp_ws_url = arg.substr("--ws-url=".length())
+		elif arg.begins_with("--room="):
+			mp_room_code = arg.substr("--room=".length())
+		elif arg.begins_with("--seed="):
+			mp_seed = arg.substr("--seed=".length()).to_int()
+
+	if mp_server_match:
+		var runner_script: GDScript = load("res://scripts/multiplayer/headless_match_runner.gd") as GDScript
+		var runner: Node = runner_script.new()
+		add_child(runner)
+		runner.call("start_runner", mp_ws_url, mp_room_code, mp_seed)
+		return
 
 	if run_sp_test:
 		var sp_ok: bool = _run_set_pieces_and_roles_test()

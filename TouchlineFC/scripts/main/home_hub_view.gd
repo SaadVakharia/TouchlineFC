@@ -6,6 +6,7 @@ extends Control
 
 signal navigate_requested(tab_index: int)
 signal open_club_designer_requested
+signal open_multiplayer_requested
 
 @onready var _main_box: BoxContainer = %MainHBox
 @onready var _hero_card: PanelContainer = %HeroMatchCard
@@ -34,6 +35,22 @@ signal open_club_designer_requested
 func _ready() -> void:
 	_kickoff_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(3))
 	_tactics_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(2))
+	var actions_row: Node = _tactics_btn.get_parent()
+	if actions_row != null:
+		var mp_btn := Button.new()
+		mp_btn.name = "HubOnline1v1Button"
+		mp_btn.text = "Online 1v1"
+		mp_btn.custom_minimum_size = Vector2(126, 56)
+		mp_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mp_btn.add_theme_stylebox_override("normal", UiTheme.make_panel(Color(0.08, 0.16, 0.12, 0.94), 10, 14, 8, Color(0.20, 0.70, 0.43, 0.55), 1))
+		mp_btn.add_theme_stylebox_override("hover", UiTheme.make_panel(Color(0.11, 0.22, 0.16, 0.98), 10, 14, 8, Color(0.32, 0.85, 0.55, 0.85), 1))
+		mp_btn.add_theme_color_override("font_color", Color.html("#86EFAC"))
+		mp_btn.add_theme_font_size_override("font_size", 18)
+		mp_btn.pressed.connect(func() -> void:
+			AudioManager.play_click()
+			open_multiplayer_requested.emit()
+		)
+		actions_row.add_child(mp_btn)
 	_squad_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(2))
 	_packs_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(0))
 	_album_btn.pressed.connect(func() -> void: AudioManager.play_click(); navigate_requested.emit(1))

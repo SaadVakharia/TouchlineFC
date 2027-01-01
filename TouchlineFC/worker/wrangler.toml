@@ -1,0 +1,12 @@
+name = "touchline-fc-worker"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[durable_objects]
+bindings = [
+  { name = "MATCH_HUB", class_name = "MatchHubDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MatchHubDO"]

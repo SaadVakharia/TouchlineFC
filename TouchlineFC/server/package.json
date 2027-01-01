@@ -1,0 +1,13 @@
+{
+  "name": "touchline-fc-server",
+  "version": "0.1.0",
+  "description": "Lightweight WebSocket room relay server for Touchline FC Live 1v1 Tactical Duels (Web <-> Android cross-play).",
+  "type": "module",
+  "main": "index.mjs",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

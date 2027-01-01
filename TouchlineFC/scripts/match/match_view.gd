@@ -513,6 +513,23 @@ var _reward_paid: bool = false
 var _commentary_lines: Array[String] = []
 var _callouts: Array[Dictionary] = []
 
+# Live 1v1 Multiplayer state (Host-authoritative 20Hz snapshots + Guest 60FPS interpolation)
+var _mp_active: bool = false
+var _mp_role: int = MultiplayerClient.Role.NONE
+var _mp_snap_accum: float = 0.0
+var _mp_last_wall_msec: int = 0
+var _mp_guest_targets: Array[Vector2] = []
+var _mp_guest_ball_target: Vector2 = Vector2.ZERO
+var _mp_guest_ball_h_target: float = 0.0
+var _mp_guest_has_snap: bool = false
+var _mp_disconnect_timer: float = 0.0
+var _mp_home_club_override: Dictionary = {}
+var _mp_away_club_override: Dictionary = {}
+var _mp_home_shirts: Dictionary = {}
+var _mp_away_shirts: Dictionary = {}
+var _mp_status_banner: PanelContainer = null
+var _mp_status_label: Label = null
+
 
 func _ready() -> void:
 	_renderer_scene = ResourceLoader.load(RENDERER_SCENE_PATH) as PackedScene
@@ -538,6 +555,10 @@ func _ready() -> void:
 	_engine.set_piece_spotlight.connect(_on_set_piece_spotlight)
 	_engine.match_finished.connect(_on_match_finished)
 	ClubIdentity.changed.connect(_on_club_identity_changed)
+	MultiplayerClient.snapshot_received.connect(_on_mp_snapshot_received)
+	MultiplayerClient.command_received.connect(_on_mp_command_received)
+	MultiplayerClient.opponent_left.connect(_on_mp_opponent_left)
+	MultiplayerClient.ping_updated.connect(_on_mp_ping_updated)
 
 	prepare_preview_match()
 
@@ -545,6 +566,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if ClubIdentity.changed.is_connected(_on_club_identity_changed):
 		ClubIdentity.changed.disconnect(_on_club_identity_changed)
+	if MultiplayerClient.snapshot_received.is_connected(_on_mp_snapshot_received):
+		MultiplayerClient.snapshot_received.disconnect(_on_mp_snapshot_received)
+	if MultiplayerClient.command_received.is_connected(_on_mp_command_received):
+		MultiplayerClient.command_received.disconnect(_on_mp_command_received)
+	if MultiplayerClient.opponent_left.is_connected(_on_mp_opponent_left):
+		MultiplayerClient.opponent_left.disconnect(_on_mp_opponent_left)
+	if MultiplayerClient.ping_updated.is_connected(_on_mp_ping_updated):
+		MultiplayerClient.ping_updated.disconnect(_on_mp_ping_updated)
 
 
 static func _make_carrier_style(border_col: Color) -> StyleBoxFlat:
@@ -622,16 +651,38 @@ func _process(delta: float) -> void:
 		_kickoff_walk_timer = maxf(0.0, _kickoff_walk_timer - dt)
 		if _kickoff_walk_timer <= 0.0:
 			AudioManager.play_whistle()
+	elif _is_mp_remote_sim():
+		_interpolate_guest_frame(dt)
 	elif _engine.is_running and not _paused:
+		var now_ms: int = Time.get_ticks_msec()
 		var rem: float = dt * _sim_speed
 		var max_step: float = 1.0 / 60.0
 		var max_substeps: int = int(ceilf(_sim_speed)) + 1
+		if _mp_active:
+			var wall_dt: float = dt
+			if _mp_last_wall_msec > 0:
+				wall_dt = clampf(float(now_ms - _mp_last_wall_msec) / 1000.0, 0.0, 1.5)
+			_mp_last_wall_msec = now_ms
+			rem = wall_dt
+			max_substeps = 90
 		var substeps: int = 0
 		while rem > 0.0 and _engine.is_running and substeps < max_substeps:
 			var s: float = minf(rem, max_step)
 			_engine.step(s)
 			rem -= s
 			substeps += 1
+		if _is_mp_local_sim_host():
+			_mp_snap_accum += (float(substeps) * max_step) if substeps > 0 else dt
+			if _mp_snap_accum >= 0.05:
+				_mp_snap_accum = 0.0
+				_send_mp_snapshot()
+
+	if _mp_active and _mp_disconnect_timer > 0.0:
+		_mp_disconnect_timer = maxf(0.0, _mp_disconnect_timer - dt)
+		if _mp_status_label != null:
+			_mp_status_label.text = "Opponent disconnected — forfeit win in %ds..." % ceili(_mp_disconnect_timer)
+		if _mp_disconnect_timer <= 0.0:
+			_award_mp_forfeit_win()
 
 	if _sub_board_timer > 0.0 and not _paused:
 		_sub_board_timer = maxf(0.0, _sub_board_timer - dt)
@@ -721,7 +772,7 @@ func _process(delta: float) -> void:
 			_carrier_is_home = owner.is_home
 			_carrier_label.add_theme_color_override("font_color", Color(0.90, 0.99, 0.93, 0.96) if owner.is_home else Color(1.0, 0.90, 0.91, 0.96))
 			_carrier_pill.add_theme_stylebox_override("panel", _carrier_style_home if owner.is_home else _carrier_style_away)
-		var c_num: int = SquadManager.get_jersey_number(owner.player) if owner.is_home else ((owner.index % 7) + 1)
+		var c_num: int = _get_agent_shirt_number(owner)
 		var tag_txt: String = "#%d %s" % [c_num, _surname(owner.player.display_name)]
 		if _carrier_label.text != tag_txt:
 			_carrier_label.text = tag_txt; _carrier_pill.reset_size()
@@ -967,10 +1018,17 @@ func _build_layout() -> void:
 	var pc := CenterContainer.new(); pc.anchor_right = 1.0; pc.anchor_bottom = 1.0; pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pitch_host.add_child(pc)
 	_penalty_overlay = MatchOverlays.PenaltyGoalOverlay.new(); _penalty_overlay.setup(_renderer_scene); _penalty_overlay.z_index = 60
 	_penalty_overlay.aim_submitted.connect(func(zone: int, style: int) -> void:
-		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.PENALTY_AIM, true, MatchCommand.pack_penalty_aim(zone, style)))
+		var packed: int = MatchCommand.pack_penalty_aim(zone, style)
+		if _is_mp_remote_sim():
+			MultiplayerClient.send_command("PENALTY_AIM", {"v": packed})
+		else:
+			_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.PENALTY_AIM, true, packed))
 	)
 	_penalty_overlay.dive_submitted.connect(func(zone: int) -> void:
-		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.GK_DIVE, true, zone))
+		if _is_mp_remote_sim():
+			MultiplayerClient.send_command("GK_DIVE", {"v": zone})
+		else:
+			_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.GK_DIVE, true, zone))
 	)
 	pc.add_child(_penalty_overlay)
 
@@ -980,9 +1038,19 @@ func _build_layout() -> void:
 	_replay_banner = %ReplayBanner
 	(%SkipReplayButton as Button).pressed.connect(_stop_goal_replay)
 
-	_ft_overlay = MatchOverlays.FullTimeSummaryOverlay.new(); _ft_overlay.setup(_renderer_scene); _ft_overlay.next_match_pressed.connect(start_new_live_match); add_child(_ft_overlay)
-	_subs_overlay = MatchOverlays.LiveSubsOverlay.new(); _subs_overlay.setup(_renderer_scene, func(p: CharacterData, is_gk: bool) -> AppearanceConfig: return _build_kit(p.appearance, true, is_gk))
+	_ft_overlay = MatchOverlays.FullTimeSummaryOverlay.new(); _ft_overlay.setup(_renderer_scene); _ft_overlay.next_match_pressed.connect(func() -> void:
+		if _mp_active:
+			MultiplayerClient.leave_room()
+			home_requested.emit()
+		else:
+			start_new_live_match()
+	); add_child(_ft_overlay)
+	_subs_overlay = MatchOverlays.LiveSubsOverlay.new(); _subs_overlay.setup(_renderer_scene, func(p: CharacterData, is_gk: bool) -> AppearanceConfig: return _build_kit(p.appearance, not (_mp_active and _mp_role == MultiplayerClient.Role.GUEST), is_gk))
 	_subs_overlay.substitution_requested.connect(func(out_id: String, in_id: String) -> void:
+		if _is_mp_remote_sim():
+			MultiplayerClient.send_command("SUBSTITUTE", {"out": out_id, "in": in_id})
+			_subs_overlay.close()
+			return
 		_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SUBSTITUTE, true, 0, out_id, in_id))
 		_engine.flush_pending_commands()
 		_subs_overlay.refresh()
@@ -990,12 +1058,13 @@ func _build_layout() -> void:
 	_subs_overlay.closed.connect(func() -> void:
 		if _paused_by_subs:
 			_paused_by_subs = false
-			if not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
+			if not _mp_active and not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
 				_paused = false
 				_style_secondary_action(_pause_btn, "Pause", "pause")
 	)
 	add_child(_subs_overlay)
 	_build_sub_board_overlay()
+	_build_mp_status_banner()
 	_detail_modal = preload("res://scenes/modals/PlayerDetailModal.tscn").instantiate() as PlayerDetailModal
 	_detail_modal.z_index = 75
 	add_child(_detail_modal)
@@ -1008,11 +1077,11 @@ func _build_layout() -> void:
 	_press_high_btn = %PressHighButton; _press_high_btn.pressed.connect(func() -> void: _set_live_pressing(85))
 	_subs_btn = %SubsButton
 	_subs_btn.pressed.connect(func() -> void:
-		if not _paused and not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
+		if not _mp_active and not _paused and not _waiting_for_kickoff and _engine.phase != MatchCommand.MatchPhase.FULL_TIME:
 			_paused = true
 			_paused_by_subs = true
 			_style_primary_action(_pause_btn, "Resume", "play")
-		_subs_overlay.open(_engine)
+		_subs_overlay.open(_engine, not (_mp_active and _mp_role == MultiplayerClient.Role.GUEST))
 	)
 	for k in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 		_subs_btn.add_theme_color_override(k, UiTheme.DARK_INK)
@@ -1143,24 +1212,45 @@ func _style_secondary_action(btn: Button, txt: String, icon_name: String) -> voi
 
 
 func _refresh_live_control_states() -> void:
-	var m: int = _engine.home_tactics.mentality; var p: int = _engine.home_tactics.pressing
+	var tac: TacticsConfig = _engine.away_tactics if (_mp_active and _mp_role == MultiplayerClient.Role.GUEST) else _engine.home_tactics
+	var m: int = tac.mentality; var p: int = tac.pressing
 	_style_emerald_pill(_defend_btn, m < 40); _style_emerald_pill(_balanced_btn, m >= 40 and m <= 70); _style_emerald_pill(_attack_btn, m > 70)
 	_style_emerald_pill(_press_low_btn, p < 40); _style_emerald_pill(_press_med_btn, p >= 40 and p <= 70); _style_emerald_pill(_press_high_btn, p > 70)
 
 
 func _set_live_mentality(val: int) -> void:
+	if _is_mp_remote_sim():
+		if _mp_role == MultiplayerClient.Role.GUEST:
+			_engine.away_tactics.mentality = val
+		else:
+			_engine.home_tactics.mentality = val
+		MultiplayerClient.send_command("SET_MENTALITY", {"v": val})
+		_refresh_live_control_states()
+		return
 	SquadManager.tactics.mentality = val
 	_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SET_MENTALITY, true, val))
 	_refresh_live_control_states()
 
 
 func _set_live_pressing(val: int) -> void:
+	if _is_mp_remote_sim():
+		if _mp_role == MultiplayerClient.Role.GUEST:
+			_engine.away_tactics.pressing = val
+		else:
+			_engine.home_tactics.pressing = val
+		MultiplayerClient.send_command("SET_PRESSING", {"v": val})
+		_refresh_live_control_states()
+		return
 	SquadManager.tactics.pressing = val
 	_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SET_PRESSING, true, val))
 	_refresh_live_control_states()
 
 
 func _cycle_speed() -> void:
+	if _mp_active:
+		_sim_speed = 1.0
+		_speed_btn.text = "1x"
+		return
 	_sim_speed = 2.0 if _sim_speed < 1.5 else (4.0 if _sim_speed < 3.0 else 1.0)
 	_speed_btn.text = "%dx" % int(_sim_speed)
 
@@ -1287,6 +1377,17 @@ func prepare_preview_match() -> void:
 
 
 func start_new_live_match() -> void:
+	_mp_active = false
+	_mp_role = MultiplayerClient.Role.NONE
+	_mp_home_club_override = {}
+	_mp_away_club_override = {}
+	_mp_home_shirts = {}
+	_mp_away_shirts = {}
+	_mp_disconnect_timer = 0.0
+	if _mp_status_banner != null: _mp_status_banner.visible = false
+	_speed_btn.disabled = false
+	_kickoff_btn.visible = true
+	_engine.penalty_remote_pvp = false
 	_reward_paid = false; _waiting_for_kickoff = false; _paused = false
 	_pause_btn.disabled = false; _style_secondary_action(_pause_btn, "Pause", "pause")
 	_summary_btn.visible = false; _replay_btn.visible = false; _stop_goal_replay()
@@ -1372,7 +1473,23 @@ func start_new_live_match() -> void:
 	_kickoff_btn.text = "Restart match"
 
 
+func _get_agent_shirt_number(a: MatchSimulationEngine.MatchAgent) -> int:
+	if a == null or a.player == null:
+		return 1
+	if _mp_active:
+		var smap: Dictionary = _mp_home_shirts if a.is_home else _mp_away_shirts
+		if smap.has(a.player.player_id):
+			return int(smap[a.player.player_id])
+	return SquadManager.get_jersey_number(a.player) if a.is_home else ((a.index % 7) + 1)
+
+
 func _build_kit(src: AppearanceConfig, is_home: bool, is_gk: bool) -> AppearanceConfig:
+	if _mp_active:
+		if is_home and not _mp_home_club_override.is_empty():
+			return ClubIdentity.apply_club_kit(src, _mp_home_club_override, is_gk, "")
+		if not is_home and not _mp_away_club_override.is_empty():
+			var clash_hex: String = str(_mp_home_club_override.get("GkPrimaryHex", "#F2B738")) if is_gk else str(_mp_home_club_override.get("KitPrimaryHex", "#1FA968"))
+			return ClubIdentity.apply_club_kit(src, _mp_away_club_override, is_gk, clash_hex)
 	return ClubIdentity.apply_home_kit(src, is_gk) if is_home else ClubIdentity.apply_away_kit(src, is_gk, _away_kit_hex, _away_kit_pattern)
 
 
@@ -1405,6 +1522,8 @@ func _rebuild_player_sprites() -> void:
 
 
 func _on_match_sound_triggered(kind: int) -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_SFX", {"k": kind})
 	if not is_visible_in_tree() or _paused: return
 	var K := MatchSimulationEngine.MatchSoundKind
 	match kind:
@@ -1449,9 +1568,15 @@ func _on_var_check_resolved(_reason: int, _for_home: bool, outcome: String, over
 
 
 func _on_goal_scored(home_scored: bool, scorer: MatchSimulationEngine.MatchAgent, assister: MatchSimulationEngine.MatchAgent) -> void:
-	_replay_btn.visible = _engine.last_goal_replay_frames.size() >= 6
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_GOAL", {
+			"h": home_scored,
+			"si": _engine.agents.find(scorer),
+			"ai": _engine.agents.find(assister),
+		})
+	_replay_btn.visible = (not _mp_active) and _engine.last_goal_replay_frames.size() >= 6
 	_trauma = 0.78; AudioManager.play_goal()
-	if home_scored:
+	if not _mp_active and home_scored:
 		CollectionManager.record_goal(scorer.player.player_id, assister.player.player_id if assister != null else "")
 	var is_draw: bool = _engine.stats.home_goals == _engine.stats.away_goals
 	var sw: bool = (_engine.stats.home_goals > _engine.stats.away_goals) if scorer.is_home else (_engine.stats.away_goals > _engine.stats.home_goals)
@@ -1554,6 +1679,8 @@ func _on_player_substituted(agent: MatchSimulationEngine.MatchAgent) -> void:
 
 
 func _on_half_time_started() -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_HT", {})
 	AudioManager.play_whistle()
 	var s := _engine.stats
 	_ht_score_label.text = "%s  %d – %d  %s" % [_engine.home_club_name, s.home_goals, s.away_goals, _engine.away_club_name]
@@ -1563,24 +1690,37 @@ func _on_half_time_started() -> void:
 
 
 func _on_second_half_started() -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_2H", {})
 	_half_time_overlay.visible = false; _tunnel_walk_progress = 0.0; _kickoff_walk_dur = 1.25; _kickoff_walk_timer = 1.25
 
 
 func _on_penalty_duel_started(att_home: bool, shooter: MatchSimulationEngine.MatchAgent, gk: MatchSimulationEngine.MatchAgent) -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_PEN_START", {
+			"ah": att_home,
+			"si": _engine.agents.find(shooter),
+			"gi": _engine.agents.find(gk),
+		})
 	AudioManager.play_whistle()
 	var PR := MatchOverlays.PenaltyGoalOverlay.PenaltyRole
-	var rmode: int = PR.SPECTATOR if spectator_live_feed_mode else (PR.ATTACKER if att_home else PR.DEFENDER)
+	var local_is_home: bool = not (_mp_active and _mp_role == MultiplayerClient.Role.GUEST)
+	var rmode: int = PR.SPECTATOR if spectator_live_feed_mode else (PR.ATTACKER if (att_home == local_is_home) else PR.DEFENDER)
 	var shooter_kit: AppearanceConfig = _build_kit(shooter.player.appearance, shooter.is_home, false) if shooter != null else AppearanceConfig.new()
 	var gk_kit: AppearanceConfig = _build_kit(gk.player.appearance, gk.is_home, true) if gk != null else AppearanceConfig.new()
 	_penalty_overlay.open(rmode, _engine.match_minute, shooter, gk, shooter_kit, gk_kit, _engine.is_agent_captain(shooter))
 
 
 func _on_penalty_side_locked(is_attacker: bool) -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_PEN_LOCK", {"a": is_attacker})
 	if _penalty_overlay != null and _penalty_overlay.visible:
 		_penalty_overlay.mark_side_locked(is_attacker)
 
 
 func _on_penalty_resolved(_att_home: bool, aim_zone: int, shot_style: int, dive_zone: int, outcome: String) -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_PEN_RES", {"az": aim_zone, "ss": shot_style, "dz": dive_zone, "o": outcome})
 	_penalty_overlay.play_result_and_hide(aim_zone, shot_style, dive_zone, outcome)
 
 
@@ -1607,6 +1747,8 @@ static func _strip_leading_clock(raw_line: String) -> String:
 
 
 func _on_commentary(line: String) -> void:
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_COMM", {"t": line})
 	var clean: String = _strip_leading_clock(line)
 	var info: Dictionary = _classify_commentary(clean)
 	var badge: String = str(info["badge"])
@@ -1651,8 +1793,20 @@ func _on_set_piece_spotlight(_sp_type: int, for_home: bool, _taker: MatchSimulat
 func _on_match_finished() -> void:
 	if _reward_paid: return
 	_reward_paid = true
+	if _is_mp_local_sim_host():
+		MultiplayerClient.send_command("EV_FT", {"hg": _engine.stats.home_goals, "ag": _engine.stats.away_goals})
 	AudioManager.play_whistle(); AudioManager.play_crowd_roar(); AudioManager.set_match_crowd_ambience(false)
-	var reward: int = 250 if _engine.stats.home_goals > _engine.stats.away_goals else (120 if _engine.stats.home_goals == _engine.stats.away_goals else 60)
+	var local_is_home: bool = not (_mp_active and _mp_role == MultiplayerClient.Role.GUEST)
+	var my_g: int = _engine.stats.home_goals if local_is_home else _engine.stats.away_goals
+	var opp_g: int = _engine.stats.away_goals if local_is_home else _engine.stats.home_goals
+	var reward: int = 300 if (_mp_active and my_g > opp_g) else (250 if my_g > opp_g else (140 if (_mp_active and my_g == opp_g) else (120 if my_g == opp_g else 75)))
+	if _mp_active:
+		_last_reward = reward; _summary_btn.visible = true; _pause_btn.disabled = true
+		CollectionManager.add_coins(reward)
+		_on_commentary("Online 1v1 Full Time · +%d coins" % reward)
+		_kickoff_btn.text = "Back to Hub"
+		_ft_overlay.open(_engine, reward, _agent_kit)
+		return
 	var lres: Dictionary = LeagueManager.record_user_match(_engine.stats.home_goals, _engine.stats.away_goals)
 	if bool(lres.get("season_finished", false)):
 		reward += int(lres.get("season_bonus", 0))
@@ -2167,3 +2321,379 @@ func debug_step_and_sync(seconds: float) -> void:
 		_engine.step(1.0 / 60.0)
 	_paused = true
 	_process(1.0 / 60.0)
+
+
+# ==============================================================================
+# Live 1v1 WebSocket Multiplayer (Host 20Hz Snapshots + Guest 60FPS Interpolation)
+# ==============================================================================
+
+func _is_mp_remote_sim() -> bool:
+	return _mp_active and (MultiplayerClient.server_authoritative or _mp_role == MultiplayerClient.Role.GUEST)
+
+
+func _is_mp_local_sim_host() -> bool:
+	return _mp_active and not MultiplayerClient.server_authoritative and _mp_role == MultiplayerClient.Role.HOST
+
+
+func _build_mp_status_banner() -> void:
+	_mp_status_banner = PanelContainer.new()
+	_mp_status_banner.visible = false
+	_mp_status_banner.z_index = 90
+	_mp_status_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_mp_status_banner.offset_top = 62
+	_mp_status_banner.offset_left = -220
+	_mp_status_banner.offset_right = 220
+	_mp_status_banner.add_theme_stylebox_override("panel", UiTheme.make_panel(Color(0.08, 0.16, 0.12, 0.94), 8, 12, 6, Color(0.20, 0.70, 0.43, 0.65), 1))
+	_mp_status_label = Label.new()
+	_mp_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mp_status_label.add_theme_font_size_override("font_size", 14)
+	_mp_status_label.add_theme_color_override("font_color", Color.html("#86EFAC"))
+	_mp_status_banner.add_child(_mp_status_label)
+	add_child(_mp_status_banner)
+
+
+func start_online_match(seed_val: int, local_role: int) -> void:
+	_mp_active = true
+	_mp_role = local_role
+	_mp_snap_accum = 0.0
+	_mp_last_wall_msec = Time.get_ticks_msec()
+	_mp_guest_targets.clear()
+	_mp_guest_has_snap = false
+	_mp_disconnect_timer = 0.0
+	_reward_paid = false
+	_waiting_for_kickoff = false
+	_paused = false
+	_sim_speed = 1.0
+	_speed_btn.text = "1x"
+	_speed_btn.disabled = true
+	_pause_btn.disabled = true
+	_style_secondary_action(_pause_btn, "Live", "play")
+	_kickoff_btn.visible = false
+	_summary_btn.visible = false; _replay_btn.visible = false; _stop_goal_replay()
+	_var_overlay.visible = false; _trauma = 0.0; _goal_banner_timer = 0.0; _was_goal_celeb = false
+	_goal_overlay.visible = false; _half_time_overlay.visible = false; _penalty_overlay.visible = false
+	_subs_overlay.visible = false; _ft_overlay.visible = false; _added_time_badge.visible = false
+	_commentary_lines.clear(); _commentary_box.text = ""
+	for c in _callouts: (c["label"] as Label).queue_free()
+	_callouts.clear()
+
+	var host_payload: Dictionary = MultiplayerClient.local_club_payload if local_role == MultiplayerClient.Role.HOST else MultiplayerClient.opponent_club_payload
+	var guest_payload: Dictionary = MultiplayerClient.opponent_club_payload if local_role == MultiplayerClient.Role.HOST else MultiplayerClient.local_club_payload
+
+	var host_d: Dictionary = MultiplayerClient.deserialize_squad_from_payload(host_payload)
+	var guest_d: Dictionary = MultiplayerClient.deserialize_squad_from_payload(guest_payload)
+
+	var host_club: Dictionary = host_d["club"] as Dictionary
+	var guest_club: Dictionary = guest_d["club"] as Dictionary
+	_mp_home_club_override = host_club.duplicate(true)
+	_mp_away_club_override = guest_club.duplicate(true)
+	_mp_home_shirts = (host_d.get("shirt_map", {}) as Dictionary).duplicate(true)
+	_mp_away_shirts = (guest_d.get("shirt_map", {}) as Dictionary).duplicate(true)
+
+	var host_form: Dictionary = _find_formation_by_id(str(host_d["formation_id"]))
+	var guest_form: Dictionary = _find_formation_by_id(str(guest_d["formation_id"]))
+	var home_lineup: Array = _build_mp_lineup(host_d["starters"] as Array, host_form)
+	var away_lineup: Array = _build_mp_lineup(guest_d["starters"] as Array, guest_form)
+
+	var home_name: String = str(host_club.get("ClubName", "Host FC"))
+	var away_name: String = str(guest_club.get("ClubName", "Guest FC"))
+	_away_kit_hex = str(guest_club.get("KitPrimaryHex", "#2563EB"))
+	_away_kit_pattern = str(guest_club.get("KitPatternId", "solid"))
+	_away_badge_shape = int(guest_club.get("BadgeShape", 1))
+	_away_badge_emblem = int(guest_club.get("BadgeEmblem", 0))
+
+	_home_badge.apply_from_club(host_club)
+	_away_badge.apply_from_club(guest_club)
+	_home_name_label.text = home_name
+	_away_name_label.text = away_name
+	_home_corner_hud.set_team_accent(Color.html(str(host_club.get("KitPrimaryHex", "#1FA968"))))
+	_away_corner_hud.set_team_accent(Color.html(_away_kit_hex))
+
+	_engine.penalty_remote_pvp = true
+	_engine.start_match("PVP-%d" % seed_val, home_name, home_lineup, host_d["tactics"] as TacticsConfig, away_name, away_lineup, guest_d["tactics"] as TacticsConfig)
+	_engine.set_home_specialist_roles(host_d["specialist_roles"] as Dictionary)
+	_engine.set_away_specialist_roles(guest_d["specialist_roles"] as Dictionary)
+	_engine.set_home_bench(host_d["subs"] as Array)
+	_engine.set_away_bench(guest_d["subs"] as Array)
+
+	_tunnel_walk_progress = 0.0; _kickoff_walk_dur = 1.0; _kickoff_walk_timer = 1.0
+	_pitch_drawer.show_tactical_lines = GameSettings.default_tactical_lines
+	_update_lines_button_visual()
+	for w in _walking_off: (w["node"] as CharacterRenderer).queue_free()
+	_walking_off.clear(); _walking_in.clear()
+	_paused_by_subs = false; _sub_board_timer = 0.0
+	if _sub_board_panel != null: _sub_board_panel.visible = false
+	_rebuild_player_sprites()
+	_refresh_live_control_states()
+
+	if _mp_status_banner != null:
+		_mp_status_banner.visible = true
+		var role_txt: String = "HOST (Home)" if local_role == MultiplayerClient.Role.HOST else "GUEST (Away)"
+		_mp_status_label.text = "ONLINE 1v1 · %s · Room %s · %d ms" % [role_txt, MultiplayerClient.room_code, MultiplayerClient.rtt_ms]
+
+
+static func _find_formation_by_id(fid: String) -> Dictionary:
+	var forms: Array[Dictionary] = MatchFormatConfig.get_formations()
+	for f in forms:
+		if str(f.get("id", "")) == fid:
+			return f
+	return forms[0]
+
+
+static func _build_mp_lineup(starters: Array, form: Dictionary) -> Array:
+	var slots: Array = form["slots"] as Array
+	var gen := CharacterGenerator.new()
+	var out: Array = []
+	for i in range(slots.size()):
+		var sl: Dictionary = slots[i] as Dictionary
+		var p: CharacterData = (starters[i] as CharacterData) if i < starters.size() else gen.generate_by_id("MP-FALLBACK-%d" % i, int(sl["position"]), CharacterEnums.PlayerRarity.COMMON)
+		out.append({"player": p, "slot": sl})
+	return out
+
+
+func _send_mp_snapshot() -> void:
+	var ag_flat: Array = []
+	for a in _engine.agents:
+		ag_flat.append(snappedf(a.position.x, 0.5))
+		ag_flat.append(snappedf(a.position.y, 0.5))
+		ag_flat.append(snappedf(a.velocity.x, 1.0))
+		ag_flat.append(snappedf(a.velocity.y, 1.0))
+		ag_flat.append(snappedf(a.stamina, 0.5))
+		ag_flat.append(1 if a.kick_anim_timer > 0.0 else 0)
+		ag_flat.append(1 if a.sent_off else 0)
+	var bo_idx: int = _engine.agents.find(_engine.ball_owner) if _engine.ball_owner != null else -1
+	var snap: Dictionary = {
+		"eps": snappedf(_engine.elapsed_play_seconds, 0.1),
+		"a1": _engine.first_half_added_minutes,
+		"a2": _engine.second_half_added_minutes,
+		"ph": _engine.phase,
+		"hg": _engine.stats.home_goals,
+		"ag": _engine.stats.away_goals,
+		"bp": [snappedf(_engine.ball_pos.x, 0.5), snappedf(_engine.ball_pos.y, 0.5)],
+		"bv": [snappedf(_engine.ball_vel.x, 1.0), snappedf(_engine.ball_vel.y, 1.0)],
+		"bh": snappedf(_engine.ball_height, 0.5),
+		"bo": bo_idx,
+		"gkh": _engine.gk_holding_ball,
+		"tih": _engine.throw_in_holding_ball,
+		"st": _engine.active_shot_type,
+		"sif": _engine.shot_in_flight,
+		"lth": _engine.last_touch_home,
+		"lgh": _engine.last_goal_home,
+		"htr": snappedf(_engine.half_time_remaining, 0.2),
+		"pt": snappedf(_engine.penalty_timer, 0.1),
+		"at": _engine.active_added_minutes,
+		"iat": _engine.in_added_time,
+		"ags": ag_flat,
+		"stats": [
+			_engine.stats.home_shots, _engine.stats.away_shots,
+			_engine.stats.home_saves, _engine.stats.away_saves,
+			_engine.stats.home_fouls, _engine.stats.away_fouls,
+			_engine.stats.home_passes, _engine.stats.away_passes,
+			_engine.stats.home_tackles, _engine.stats.away_tackles,
+			_engine.stats.home_possession_time, _engine.stats.away_possession_time,
+		],
+		"tact": [
+			_engine.home_tactics.mentality, _engine.home_tactics.pressing,
+			_engine.away_tactics.mentality, _engine.away_tactics.pressing,
+		],
+		"subs": [_engine.home_subs_used, _engine.away_subs_used],
+	}
+	MultiplayerClient.send_snapshot(snap)
+
+
+func _on_mp_snapshot_received(snap: Dictionary) -> void:
+	if not _is_mp_remote_sim():
+		return
+	_engine.elapsed_play_seconds = float(snap.get("eps", _engine.elapsed_play_seconds))
+	_engine.first_half_added_minutes = int(snap.get("a1", _engine.first_half_added_minutes))
+	_engine.second_half_added_minutes = int(snap.get("a2", _engine.second_half_added_minutes))
+	_engine.phase = int(snap.get("ph", _engine.phase))
+	_engine.stats.home_goals = int(snap.get("hg", _engine.stats.home_goals))
+	_engine.stats.away_goals = int(snap.get("ag", _engine.stats.away_goals))
+
+	var bp: Variant = snap.get("bp", [])
+	if bp is Array and (bp as Array).size() >= 2:
+		_mp_guest_ball_target = Vector2(float(bp[0]), float(bp[1]))
+		if not _mp_guest_has_snap:
+			_engine.ball_pos = _mp_guest_ball_target
+	var bv: Variant = snap.get("bv", [])
+	if bv is Array and (bv as Array).size() >= 2:
+		_engine.ball_vel = Vector2(float(bv[0]), float(bv[1]))
+	_mp_guest_ball_h_target = float(snap.get("bh", 0.0))
+
+	var bo_idx: int = int(snap.get("bo", -1))
+	_engine.ball_owner = _engine.agents[bo_idx] if (bo_idx >= 0 and bo_idx < _engine.agents.size()) else null
+	_engine.gk_holding_ball = bool(snap.get("gkh", false))
+	_engine.throw_in_holding_ball = bool(snap.get("tih", false))
+	_engine.active_shot_type = int(snap.get("st", 0))
+	_engine.shot_in_flight = bool(snap.get("sif", false))
+	_engine.last_touch_home = bool(snap.get("lth", true))
+	_engine.last_goal_home = bool(snap.get("lgh", true))
+	_engine.half_time_remaining = float(snap.get("htr", 0.0))
+	_engine.penalty_timer = float(snap.get("pt", 0.0))
+	_engine.active_added_minutes = int(snap.get("at", 0))
+	_engine.in_added_time = bool(snap.get("iat", false))
+
+	var ags: Variant = snap.get("ags", [])
+	if ags is Array:
+		var arr: Array = ags as Array
+		var count: int = mini(_engine.agents.size(), int(arr.size() / 7))
+		if _mp_guest_targets.size() != _engine.agents.size():
+			_mp_guest_targets.resize(_engine.agents.size())
+		for i in range(count):
+			var base: int = i * 7
+			var a: MatchSimulationEngine.MatchAgent = _engine.agents[i]
+			var tp := Vector2(float(arr[base]), float(arr[base + 1]))
+			_mp_guest_targets[i] = tp
+			if not _mp_guest_has_snap:
+				a.position = tp
+			a.velocity = Vector2(float(arr[base + 2]), float(arr[base + 3]))
+			a.stamina = float(arr[base + 4])
+			a.kick_anim_timer = 0.12 if int(arr[base + 5]) == 1 else 0.0
+			a.sent_off = int(arr[base + 6]) == 1
+
+	var st_arr: Variant = snap.get("stats", [])
+	if st_arr is Array and (st_arr as Array).size() >= 12:
+		var s: Array = st_arr as Array
+		_engine.stats.home_shots = int(s[0]); _engine.stats.away_shots = int(s[1])
+		_engine.stats.home_saves = int(s[2]); _engine.stats.away_saves = int(s[3])
+		_engine.stats.home_fouls = int(s[4]); _engine.stats.away_fouls = int(s[5])
+		_engine.stats.home_passes = int(s[6]); _engine.stats.away_passes = int(s[7])
+		_engine.stats.home_tackles = int(s[8]); _engine.stats.away_tackles = int(s[9])
+		_engine.stats.home_possession_time = float(s[10]); _engine.stats.away_possession_time = float(s[11])
+
+	var tact_arr: Variant = snap.get("tact", [])
+	if tact_arr is Array and (tact_arr as Array).size() >= 4:
+		_engine.home_tactics.mentality = int(tact_arr[0])
+		_engine.home_tactics.pressing = int(tact_arr[1])
+		_engine.away_tactics.mentality = int(tact_arr[2])
+		_engine.away_tactics.pressing = int(tact_arr[3])
+
+	var subs_arr: Variant = snap.get("subs", [])
+	if subs_arr is Array and (subs_arr as Array).size() >= 2:
+		_engine.home_subs_used = int(subs_arr[0])
+		_engine.away_subs_used = int(subs_arr[1])
+
+	_mp_guest_has_snap = true
+
+
+func _interpolate_guest_frame(dt: float) -> void:
+	if not _mp_guest_has_snap:
+		return
+	var alpha: float = clampf(dt * 18.0, 0.0, 1.0)
+	if _engine.ball_pos.distance_squared_to(_mp_guest_ball_target) > 32400.0:
+		_engine.ball_pos = _mp_guest_ball_target
+	else:
+		_engine.ball_pos = _engine.ball_pos.lerp(_mp_guest_ball_target, alpha)
+	_engine.ball_height = lerpf(_engine.ball_height, _mp_guest_ball_h_target, alpha)
+	for i in range(mini(_engine.agents.size(), _mp_guest_targets.size())):
+		if _engine.agents[i].position.distance_squared_to(_mp_guest_targets[i]) > 32400.0:
+			_engine.agents[i].position = _mp_guest_targets[i]
+		else:
+			_engine.agents[i].position = _engine.agents[i].position.lerp(_mp_guest_targets[i], alpha)
+
+
+func _on_mp_command_received(packet: Dictionary) -> void:
+	if not _mp_active:
+		return
+	var cmd_name: String = str(packet.get("cmd", ""))
+	var data: Dictionary = packet.get("data", {}) as Dictionary
+
+	if _is_mp_local_sim_host():
+		match cmd_name:
+			"SET_MENTALITY":
+				_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SET_MENTALITY, false, int(data.get("v", 55))))
+			"SET_PRESSING":
+				_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SET_PRESSING, false, int(data.get("v", 55))))
+			"SUBSTITUTE":
+				_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.SUBSTITUTE, false, 0, str(data.get("out", "")), str(data.get("in", ""))))
+				_engine.flush_pending_commands()
+			"PENALTY_AIM":
+				_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.PENALTY_AIM, false, int(data.get("v", 0))))
+			"GK_DIVE":
+				_engine.queue_command(MatchCommand.make(MatchCommand.CommandType.GK_DIVE, false, int(data.get("v", 0))))
+	elif _is_mp_remote_sim():
+		match cmd_name:
+			"EV_SFX":
+				_on_match_sound_triggered(int(data.get("k", 0)))
+			"EV_CALLOUT":
+				_on_pitch_callout(Vector2(float(data.get("x", 480.0)), float(data.get("y", 280.0))), str(data.get("t", "")), Color.html(str(data.get("c", "#EEF1EF"))))
+			"EV_ADDED":
+				_on_added_time_announced(int(data.get("e", 1)))
+			"EV_VAR_START":
+				_on_var_check_started(int(data.get("r", 0)), bool(data.get("h", true)), str(data.get("s", "")))
+			"EV_VAR_RES":
+				_on_var_check_resolved(int(data.get("r", 0)), bool(data.get("h", true)), str(data.get("o", "")), bool(data.get("ov", false)))
+			"EV_COMM":
+				_on_commentary(str(data.get("t", "")))
+			"EV_GOAL":
+				var si: int = int(data.get("si", -1))
+				var ai: int = int(data.get("ai", -1))
+				var sc: MatchSimulationEngine.MatchAgent = _engine.agents[si] if (si >= 0 and si < _engine.agents.size()) else null
+				var asst: MatchSimulationEngine.MatchAgent = _engine.agents[ai] if (ai >= 0 and ai < _engine.agents.size()) else null
+				if sc != null:
+					_on_goal_scored(bool(data.get("h", true)), sc, asst)
+			"EV_SUB":
+				var ag_i: int = int(data.get("ai", -1))
+				var in_id: String = str(data.get("in_id", ""))
+				if ag_i >= 0 and ag_i < _engine.agents.size() and not in_id.is_empty():
+					var ag: MatchSimulationEngine.MatchAgent = _engine.agents[ag_i]
+					var prev_p: CharacterData = ag.player
+					var bench: Array[CharacterData] = _engine.home_bench if ag.is_home else _engine.away_bench
+					for bi in range(bench.size()):
+						if bench[bi].player_id == in_id:
+							ag.player = bench[bi]
+							bench.remove_at(bi)
+							break
+					_on_player_substituted(ag)
+					_on_player_substituted_visual(ag, prev_p)
+			"EV_HT":
+				_on_half_time_started()
+			"EV_2H":
+				_on_second_half_started()
+			"EV_PEN_START":
+				var si2: int = int(data.get("si", -1))
+				var gi2: int = int(data.get("gi", -1))
+				var sh: MatchSimulationEngine.MatchAgent = _engine.agents[si2] if (si2 >= 0 and si2 < _engine.agents.size()) else null
+				var gk: MatchSimulationEngine.MatchAgent = _engine.agents[gi2] if (gi2 >= 0 and gi2 < _engine.agents.size()) else null
+				_on_penalty_duel_started(bool(data.get("ah", true)), sh, gk)
+			"EV_PEN_LOCK":
+				_on_penalty_side_locked(bool(data.get("a", true)))
+			"EV_PEN_RES":
+				_on_penalty_resolved(true, int(data.get("az", 0)), int(data.get("ss", 0)), int(data.get("dz", 0)), str(data.get("o", "")))
+			"EV_FT":
+				_engine.stats.home_goals = int(data.get("hg", _engine.stats.home_goals))
+				_engine.stats.away_goals = int(data.get("ag", _engine.stats.away_goals))
+				_engine.phase = MatchCommand.MatchPhase.FULL_TIME
+				_on_match_finished()
+
+
+func _on_mp_opponent_left(in_match: bool, grace_sec: int, _reason: String) -> void:
+	if not _mp_active or not in_match or _reward_paid:
+		return
+	if grace_sec > 0:
+		_mp_disconnect_timer = float(grace_sec)
+		if _mp_status_banner != null:
+			_mp_status_banner.visible = true
+			_mp_status_label.text = "Opponent disconnected — forfeit win in %ds..." % grace_sec
+	else:
+		_award_mp_forfeit_win()
+
+
+func _award_mp_forfeit_win() -> void:
+	if _reward_paid:
+		return
+	if _mp_role == MultiplayerClient.Role.HOST:
+		_engine.stats.home_goals = maxi(_engine.stats.home_goals, 3)
+	else:
+		_engine.stats.away_goals = maxi(_engine.stats.away_goals, 3)
+	_engine.phase = MatchCommand.MatchPhase.FULL_TIME
+	_engine.is_running = false
+	_on_commentary("Opponent disconnected — Match awarded by forfeit!")
+	_on_match_finished()
+
+
+func _on_mp_ping_updated(rtt: int) -> void:
+	if _mp_active and _mp_disconnect_timer <= 0.0 and _mp_status_label != null:
+		var role_txt: String = "HOST (Home)" if _mp_role == MultiplayerClient.Role.HOST else "GUEST (Away)"
+		_mp_status_label.text = "ONLINE 1v1 · %s · Room %s · %d ms" % [role_txt, MultiplayerClient.room_code, rtt]

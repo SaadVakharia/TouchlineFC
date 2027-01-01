@@ -92,19 +92,44 @@ func update_and_save(updated: Dictionary) -> void:
 
 func apply_home_kit(src: AppearanceConfig, is_gk: bool) -> AppearanceConfig:
 	ensure_loaded()
+	return apply_club_kit(src, data, is_gk, "")
+
+
+static func apply_club_kit(src: AppearanceConfig, club_data: Dictionary, is_gk: bool, clash_against_hex: String = "") -> AppearanceConfig:
 	var kit: AppearanceConfig = AppearanceConfig.from_dict(src.to_dict())
-	kit.jersey_pattern_id = "solid" if is_gk else str(data.get("KitPatternId", "stripes"))
+	var pattern_id: String = str(club_data.get("KitPatternId", "stripes"))
+	kit.jersey_pattern_id = "solid" if is_gk else pattern_id
 	kit.collar_id = "crew"
 	if is_gk:
-		kit.jersey_primary_hex = str(data.get("GkPrimaryHex", "#F2B738"))
-		kit.jersey_secondary_hex = str(data.get("GkSecondaryHex", "#181A2E"))
-		kit.shorts_color_hex = str(data.get("GkShortsHex", "#1E293B"))
-		kit.socks_color_hex = str(data.get("GkSocksHex", "#F2B738"))
+		var gk_pri: String = str(club_data.get("GkPrimaryHex", "#F2B738"))
+		var gk_sec: String = str(club_data.get("GkSecondaryHex", "#181A2E"))
+		if not clash_against_hex.is_empty():
+			var hc: Color = Color.html(clash_against_hex)
+			var gc: Color = Color.html(gk_pri)
+			if (absf(hc.r - gc.r) + absf(hc.g - gc.g) + absf(hc.b - gc.b)) < 0.55:
+				gk_pri = "#22D3EE"
+				gk_sec = "#0F172A"
+		kit.jersey_primary_hex = gk_pri
+		kit.jersey_secondary_hex = gk_sec
+		kit.shorts_color_hex = str(club_data.get("GkShortsHex", "#1E293B"))
+		kit.socks_color_hex = str(club_data.get("GkSocksHex", gk_pri))
 	else:
-		kit.jersey_primary_hex = str(data.get("KitPrimaryHex", "#1FA968"))
-		kit.jersey_secondary_hex = str(data.get("KitSecondaryHex", "#F8FAFC"))
-		kit.shorts_color_hex = str(data.get("ShortsHex", "#0F291E"))
-		kit.socks_color_hex = str(data.get("SocksHex", "#1FA968"))
+		var pri: String = str(club_data.get("KitPrimaryHex", "#1FA968"))
+		var sec: String = str(club_data.get("KitSecondaryHex", "#F8FAFC"))
+		var shorts: String = str(club_data.get("ShortsHex", "#0F291E"))
+		var socks: String = str(club_data.get("SocksHex", pri))
+		if not clash_against_hex.is_empty():
+			var hc: Color = Color.html(clash_against_hex)
+			var ac: Color = Color.html(pri)
+			if (absf(hc.r - ac.r) + absf(hc.g - ac.g) + absf(hc.b - ac.b)) < 0.55:
+				pri = "#1E293B" if hc.get_luminance() > 0.55 else "#F8FAFC"
+				sec = "#181A2E" if Color.html(pri).get_luminance() > 0.65 else "#F8FAFC"
+				shorts = "#1E293B" if pri == "#F8FAFC" else "#0F172A"
+				socks = pri
+		kit.jersey_primary_hex = pri
+		kit.jersey_secondary_hex = sec
+		kit.shorts_color_hex = shorts
+		kit.socks_color_hex = socks
 	return kit
 
 

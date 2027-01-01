@@ -30,6 +30,7 @@ CollectionManager="*res://scripts/cards/collection_manager.gd"
 ClubIdentity="*res://scripts/squad/club_identity.gd"
 SquadManager="*res://scripts/squad/squad_manager.gd"
 LeagueManager="*res://scripts/systems/league_manager.gd"
+MultiplayerClient="*res://scripts/multiplayer/multiplayer_client.gd"
 
 [display]
 

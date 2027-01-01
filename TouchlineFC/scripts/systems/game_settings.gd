@@ -23,8 +23,11 @@ var gui_scale_preset: int = GuiScalePreset.AUTO
 var master_muted: bool = false
 var sfx_volume: float = 1.0
 var crowd_volume: float = 1.0
+const DEFAULT_MP_SERVER_URL: String = "wss://touchline-fc-worker.touchline-fc-worker.workers.dev"
+
 var reduce_motion: bool = false
 var default_tactical_lines: bool = false
+var mp_server_url: String = DEFAULT_MP_SERVER_URL
 
 var _loaded: bool = false
 
@@ -122,6 +125,17 @@ func set_default_tactical_lines(enabled: bool) -> void:
 	changed.emit()
 
 
+func set_mp_server_url(url: String) -> void:
+	var clean: String = url.strip_edges()
+	if clean.is_empty():
+		clean = DEFAULT_MP_SERVER_URL
+	if mp_server_url == clean:
+		return
+	mp_server_url = clean
+	save_now()
+	changed.emit()
+
+
 func reset_defaults() -> void:
 	gui_scale_preset = GuiScalePreset.AUTO
 	master_muted = false
@@ -161,6 +175,7 @@ func save_now() -> void:
 		"crowd_volume": crowd_volume,
 		"reduce_motion": reduce_motion,
 		"default_tactical_lines": default_tactical_lines,
+		"mp_server_url": mp_server_url,
 	}
 	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
@@ -188,3 +203,6 @@ func load_save() -> void:
 	crowd_volume = clampf(float(d.get("crowd_volume", 1.0)), 0.0, 1.0)
 	reduce_motion = bool(d.get("reduce_motion", false))
 	default_tactical_lines = bool(d.get("default_tactical_lines", false))
+	mp_server_url = str(d.get("mp_server_url", DEFAULT_MP_SERVER_URL))
+	if mp_server_url.is_empty() or (mp_server_url == "ws://127.0.0.1:8787" and not OS.is_debug_build()):
+		mp_server_url = DEFAULT_MP_SERVER_URL

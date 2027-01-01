@@ -37,3 +37,8 @@ build/
 *.aab
 *.pck
 export_credentials.cfg
+
+# Multiplayer server & Cloudflare Worker local artifacts
+TouchlineFC/server/node_modules/
+TouchlineFC/worker/node_modules/
+TouchlineFC/worker/.wrangler/

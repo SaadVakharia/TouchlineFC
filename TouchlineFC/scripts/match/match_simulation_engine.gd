@@ -509,6 +509,10 @@ func set_home_specialist_roles(roles: Dictionary) -> void:
 	home_specialist_roles = roles.duplicate()
 
 
+func set_away_specialist_roles(roles: Dictionary) -> void:
+	away_specialist_roles = roles.duplicate()
+
+
 func is_agent_captain(a: MatchAgent) -> bool:
 	if a == null or a.sent_off:
 		return false
@@ -3336,7 +3340,7 @@ func _update_away_ai_tactics() -> void:
 
 
 func _try_queue_away_sub() -> void:
-	if away_subs_used >= MAX_SUBS_PER_MATCH or away_bench.is_empty():
+	if penalty_remote_pvp or away_subs_used >= MAX_SUBS_PER_MATCH or away_bench.is_empty():
 		return
 	var tired: MatchAgent = null
 	var min_stam: float = 82.0
